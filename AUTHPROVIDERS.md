@@ -335,8 +335,8 @@ can sign the user back in without another password prompt.
 
 ### OIDC discovery or token validation fails
 
-- Set `AUTH_OIDC_ISSUER` to the issuer, not directly to
-  `.well-known/openid-configuration`.
+- Set `AUTH_OIDC_ISSUER` to the exact `issuer` from
+  `/.well-known/openid-configuration` (Authentik includes a trailing `/`).
 - Use HTTPS except for a provider running on localhost during development.
 - Confirm the provider exposes discovery metadata and signing keys.
 - Confirm the client supports the authorization-code flow and PKCE.
