@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import { requirePermission } from "@/lib/api-auth";
@@ -18,7 +19,7 @@ export async function GET(request: Request, context: Context) {
   try {
     const order = await getOrder(authorization.identity.organizationId, id);
     return order
-      ? Response.json({ order })
+      ? inventoryJson(authorization.identity, { order })
       : Response.json({ error: "Not found" }, { status: 404 });
   } catch (error) {
     const failure = orderHttpError(error, "Unable to load this order.");
@@ -56,7 +57,7 @@ export async function PATCH(request: Request, context: Context) {
       parsed.data,
     );
     return order
-      ? Response.json({ order })
+      ? inventoryJson(authorization.identity, { order })
       : Response.json({ error: "Not found" }, { status: 404 });
   } catch (error) {
     const failure = orderHttpError(error, "Unable to update this order.");

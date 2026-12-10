@@ -12,7 +12,7 @@ public struct ResourceCreateRequest: Codable, Equatable, Sendable {
     public var location: String?
     public var serialNumber: String?
     public var valueCents: Int?
-    public var currency: String
+    public var currency: String?
     public var priority: Int
     public var tags: [String]
     public var categories: [InventoryResourceCategory]
@@ -35,7 +35,7 @@ public struct ResourceCreateRequest: Codable, Equatable, Sendable {
         location: String? = nil,
         serialNumber: String? = nil,
         valueCents: Int? = nil,
-        currency: String = "EUR",
+        currency: String? = "EUR",
         priority: Int = 3,
         tags: [String] = [],
         categories: [InventoryResourceCategory] = [],

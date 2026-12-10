@@ -171,6 +171,7 @@ export function InventoryClient({
   initialPageSize,
   developerMode = false,
   favoritesOnly = false,
+  fieldAccess,
   canViewStock = false,
   canManageStock = false,
 }: {
@@ -178,6 +179,7 @@ export function InventoryClient({
   initialPageSize?: number;
   developerMode?: boolean;
   favoritesOnly?: boolean;
+  fieldAccess: { price: boolean; location: boolean };
   canViewStock?: boolean;
   canManageStock?: boolean;
 }) {
@@ -193,12 +195,17 @@ export function InventoryClient({
     total: 0,
     pages: 1,
   });
+  const fieldVisible = (key: string) =>
+    (key !== "location" || fieldAccess.location) && (key !== "valueCents" || fieldAccess.price);
+  const availableColumns = ["name", "quantity", "location", "status", "sku", "valueCents"].filter(fieldVisible);
+  const defaultColumns = ["name", "quantity", "location", "status"].filter(fieldVisible);
   const list = useListView(favoritesOnly ? "inventory.favorites" : "inventory", {
     query: normalizedInitialQuery, sort: "updatedAt", direction: "desc",
     layout: "grid", density: "compact", pageSize: normalizedInitialPageSize,
     filters: { type: "all", status: "all", priority: "all", tag: "all", category: "all", excludeCategory: "all" },
-    columns: ["name", "quantity", "location", "status"],
-  }, ["name", "quantity", "location", "status", "sku", "valueCents"]);
+    columns: defaultColumns,
+  }, availableColumns);
+  const visibleColumns = list.config.columns.filter(fieldVisible);
   const { patch } = list;
   const query = list.config.query;
   const type = list.config.filters.type ?? "all";
@@ -209,7 +216,8 @@ export function InventoryClient({
   const excludeCategory = list.config.filters.excludeCategory ?? "all";
   const pageSize = normalizeInventoryPageSize(list.config.pageSize);
   const view = list.config.layout;
-  const { sort, direction } = list.config;
+  const sort = fieldVisible(list.config.sort) ? list.config.sort : "updatedAt";
+  const { direction } = list.config;
   const setPageSize = (pageSize: InventoryPageSize) => patch({ pageSize });
   const [debouncedQuery, setDebouncedQuery] = useState(normalizedInitialQuery);
   const [page, setPage] = useState(1);
@@ -439,7 +447,7 @@ export function InventoryClient({
     if (batchForm.status) changes.status = batchForm.status;
     if (batchForm.type) changes.type = batchForm.type;
     if (batchForm.priority) changes.priority = Number(batchForm.priority);
-    if (applyLocation) changes.location = batchForm.location.trim() || null;
+    if (fieldAccess.location && applyLocation) changes.location = batchForm.location.trim() || null;
     const addTags = batchForm.addTags
       .split(",")
       .map((tag) => tag.trim().toLowerCase())
@@ -489,8 +497,8 @@ export function InventoryClient({
         total={pagination.total}
         layouts
         pageSizes={INVENTORY_PAGE_SIZE_OPTIONS}
-        columns={["name", "quantity", "location", "status", "sku", "valueCents"].map((value) => ({ value, label: t("common:listView.fields." + value) }))}
-        sorts={["updatedAt", "name", "type", "status", "sku", "location", "quantity", "valueCents", "priority", "createdAt"].map((value) => ({ value, label: t("common:listView.fields." + value) }))}
+        columns={availableColumns.map((value) => ({ value, label: t("common:listView.fields." + value) }))}
+        sorts={["updatedAt", "name", "type", "status", "sku", "location", "quantity", "valueCents", "priority", "createdAt"].filter(fieldVisible).map((value) => ({ value, label: t("common:listView.fields." + value) }))}
         filters={[
           { key: "type", label: t("filters.typeLabel"), options: typeOptions.map((option) => ({ value: option.key, label: option.label })) },
           {
@@ -514,7 +522,7 @@ export function InventoryClient({
         actions={
           <>
             <button type="button"
-              onClick={() => patch({ layout: "table", density: "compact", columns: ["name", "quantity", "location", "status"] })}
+              onClick={() => patch({ layout: "table", density: "compact", columns: defaultColumns })}
               className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold text-muted-strong">
               <Columns3 size={15} />{t("workspace.workView")}
             </button>
@@ -681,7 +689,7 @@ export function InventoryClient({
                     className="mt-1.5 h-10 w-full rounded-lg border border-border bg-surface px-3 text-xs text-foreground outline-none placeholder:text-muted focus:border-success focus:ring-4 focus:ring-success-border"
                   />
                 </label>
-                <div className="text-xs font-semibold text-muted-strong">
+                {fieldAccess.location && <div className="text-xs font-semibold text-muted-strong">
                   <span>{t("batchSelection.fields.location")}</span>
                   <label className="mt-1.5 flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-3">
                     <input
@@ -692,8 +700,8 @@ export function InventoryClient({
                     />
                     {t("batchSelection.changeLocation")}
                   </label>
-                </div>
-                {applyLocation ? (
+                </div>}
+                {fieldAccess.location && applyLocation ? (
                   <label className="text-xs font-semibold text-muted-strong sm:col-span-2 lg:col-span-3">
                     {t("batchSelection.locationValue")}
                     <input
@@ -831,12 +839,12 @@ export function InventoryClient({
                     </div>
                   ) : null}
                   <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
-                    <div className="flex min-w-0 items-center gap-1.5 text-muted">
+                    {fieldAccess.location && <div className="flex min-w-0 items-center gap-1.5 text-muted">
                       <MapPin size={13} className="shrink-0" />
                       <span className="truncate">
                         {resource.location || t("item.noLocation")}
                       </span>
-                    </div>
+                    </div>}
                     <span className="ml-3 shrink-0 font-semibold text-muted-strong">
                       {t("item.units", { count: resource.quantity, value: integer.format(resource.quantity) })}
                     </span>
@@ -903,9 +911,9 @@ export function InventoryClient({
           })}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border bg-surface" style={{ "--list-min-width": `${(canViewStock ? 504 : 324) + (list.config.columns.length - 1) * 116}px` } as React.CSSProperties}>
-          <div className="hidden gap-4 border-b border-border bg-surface-subtle/80 px-4 py-3 text-[12px] font-semibold uppercase tracking-wider text-muted lg:grid lg:min-w-[var(--list-min-width)]" style={{ gridTemplateColumns: list.config.columns.map((key) => key === "name" ? "minmax(240px,2fr)" : "minmax(100px,1fr)").join(" ") + (canViewStock && !selectionMode ? " 216px" : " 36px") }}>
-            {list.config.columns.map((key) => <span key={key}>{t("common:listView.fields." + key)}</span>)}
+        <div className="overflow-x-auto rounded-xl border border-border bg-surface" style={{ "--list-min-width": `${(canViewStock ? 504 : 324) + (visibleColumns.length - 1) * 116}px` } as React.CSSProperties}>
+          <div className="hidden gap-4 border-b border-border bg-surface-subtle/80 px-4 py-3 text-[12px] font-semibold uppercase tracking-wider text-muted lg:grid lg:min-w-[var(--list-min-width)]" style={{ gridTemplateColumns: visibleColumns.map((key) => key === "name" ? "minmax(240px,2fr)" : "minmax(100px,1fr)").join(" ") + (canViewStock && !selectionMode ? " 216px" : " 36px") }}>
+            {visibleColumns.map((key) => <span key={key}>{t("common:listView.fields." + key)}</span>)}
             <span />
           </div>
           <div className="divide-y divide-border lg:min-w-[var(--list-min-width)]">
@@ -935,7 +943,7 @@ export function InventoryClient({
                     <div className="min-w-0">
                       <div title={resourceTitleText(resource)} className="truncate text-sm font-semibold text-foreground"><ResourceTitle resource={resource} /></div>
                       <div className="mt-0.5 truncate text-xs text-muted">
-                        {typeLabel(resource.type)}{!list.config.columns.includes("quantity") ? ` · ${t("item.units", { count: resource.quantity, value: integer.format(resource.quantity) })}` : ""}
+                        {typeLabel(resource.type)}{!visibleColumns.includes("quantity") ? ` · ${t("item.units", { count: resource.quantity, value: integer.format(resource.quantity) })}` : ""}
                       </div>
                       <ResourceTags tags={resource.tags} />
                       {developerMode ? (
@@ -955,8 +963,8 @@ export function InventoryClient({
                 location: <span className="flex items-center gap-1 truncate text-xs text-muted"><MapPin size={13} className="shrink-0" aria-hidden="true" />{resource.location || t("item.noLocation")}</span>,
                 valueCents: <span className="text-xs font-semibold text-muted-strong">{formatValue(resource.valueCents, resource.currency, locale)}</span>,
               };
-              const content = <>{list.config.columns.map((key) => <div key={key} className={`min-w-0 ${key === "name" ? "col-span-2 lg:col-span-1" : ""}`}>{cells[key]}</div>)}<span className="hidden lg:block" /></>;
-              const rowStyle = { "--list-columns": list.config.columns.map((key) => key === "name" ? "minmax(240px,2fr)" : "minmax(100px,1fr)").join(" ") + (canViewStock && !selectionMode ? " 216px" : " 36px") } as React.CSSProperties;
+              const content = <>{visibleColumns.map((key) => <div key={key} className={`min-w-0 ${key === "name" ? "col-span-2 lg:col-span-1" : ""}`}>{cells[key]}</div>)}<span className="hidden lg:block" /></>;
+              const rowStyle = { "--list-columns": visibleColumns.map((key) => key === "name" ? "minmax(240px,2fr)" : "minmax(100px,1fr)").join(" ") + (canViewStock && !selectionMode ? " 216px" : " 36px") } as React.CSSProperties;
               const rowClass = `group grid w-full grid-cols-2 gap-3 px-4 py-3 text-left transition lg:grid-cols-[var(--list-columns)] lg:items-center lg:gap-4 ${
                 selected ? "bg-success-soft/70" : "hover:bg-surface-subtle"
               }`;

@@ -1,19 +1,14 @@
-import { baseUrl, getJson, bool, text, envelope } from '../lib/http.js';
+import { loadTemplate } from '../lib/templates.js';
+import { getJson, bool, text, envelope } from '../lib/http.js';
+import { loadBookingData,loadBookingDisplay } from '../lib/bookings.js';
+import { inventoryApiUrl } from '../lib/connection.js';
+export { inventoryApiUrl } from '../lib/connection.js';
 
 const tr = (q, de, en) => String(q.language || 'de').startsWith('de') ? de : en;
 const clean = (v, max = 120) => String(v ?? '').replace(/<[^>]*>/g, '').trim().slice(0, max);
 const finite = (v) => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null;
 const metric = (label, value, tone = 'accent', unit = '') => ({ label, value, tone, unit });
 const state = (item) => item.quantity === null ? 'unknown' : item.quantity <= 0 ? 'empty' : item.minimumStock > 0 && item.quantity <= item.minimumStock ? 'low' : 'ok';
-
-export function inventoryApiUrl(value) {
-  try {
-    const root = baseUrl(value);
-    return /\/api\/v1$/.test(root) ? root : `${root}/api/v1`;
-  } catch {
-    throw new Error('Enter an Open Inventory HTTP(S) URL without credentials, query or fragment.');
-  }
-}
 
 export function parseStock(payload) {
   if (!Array.isArray(payload?.items) || payload.items.length > 5000) {
@@ -98,6 +93,7 @@ export function normalizeStock(items, q = {}) {
     metrics,
     total: ordered.length,
     rows: ordered.slice(0, limit).map((item) => ({
+      resourceId: item.resourceId, sku: item.sku, quantity: item.quantity, minimumStock: item.minimumStock, onOrder: item.onOrder, unitName: item.unitName,
       title: item.name,
       detail: [item.sku, `${tr(q, 'Min.', 'Min.')} ${format(item.minimumStock)}`, `${tr(q, 'Bestellt', 'On order')} ${format(item.onOrder)}`].filter(Boolean).join(' · '),
       badge: `${format(item.quantity)} ${item.unitName} · ${labels[state(item)]}`.trim(),
@@ -110,7 +106,14 @@ export function normalizeStock(items, q = {}) {
 }
 
 export async function loadData(q = {}, fetchJson = getJson) {
-  return envelope(normalizeStock(await fetchInventory(q, fetchJson), q), bool(q.sampleData), 'Open Inventory');
+  if(q.view === 'room-display') return loadBookingDisplay(q, fetchJson);
+  const data = q.view === 'room-booking' ? await loadBookingData(q, fetchJson)
+    : envelope(normalizeStock(await fetchInventory(q, fetchJson), q), bool(q.sampleData), 'Open Inventory');
+  if (q.designMode !== 'visual') return data;
+  const template = await loadTemplate(q, fetchJson);
+  const root = bool(q.sampleData) ? 'https://inventory.example.com' : inventoryApiUrl(q.baseUrl).replace(/\/api\/v1$/, '');
+  return {...data, template, screenUrl: data.bookingUrl || (data.rows?.length === 1 && data.total === 1
+    ? root + '/inventory/' + encodeURIComponent(data.rows[0].resourceId) : root + '/inventory')};
 }
 
 export default async function handler({ query, request }) {

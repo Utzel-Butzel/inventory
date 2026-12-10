@@ -1,3 +1,4 @@
+import { inventoryFieldAccess } from "@/lib/inventory-field-access";
 import { InventoryClient } from "@/components/inventory-client";
 import { getSessionIdentity } from "@/lib/api-auth";
 
@@ -16,6 +17,7 @@ export default async function InventoryPage({ searchParams }: InventoryPageProps
 
   return (
     <InventoryClient
+      fieldAccess={inventoryFieldAccess(identity)}
       initialQuery={initialQuery ?? ""}
       initialPageSize={identity?.inventoryPageSize}
       developerMode={identity?.developerMode ?? false}

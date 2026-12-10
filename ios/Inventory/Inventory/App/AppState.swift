@@ -85,6 +85,8 @@ final class AppState: ObservableObject {
 
     var isConfigured: Bool { client != nil && hasStoredToken }
     var canReadInventory: Bool { allows("inventory.read", legacyScope: "read") }
+    var canReadItemPrice: Bool { allows("inventory.price.read", legacyScope: "read") }
+    var canReadItemLocation: Bool { allows("inventory.location.read", legacyScope: "read") }
     var canCreateInventory: Bool { allows("inventory.create", legacyScope: "write") }
     var canUpdateInventory: Bool { allows("inventory.update", legacyScope: "write") }
     var canDeleteInventory: Bool { allows("inventory.delete", legacyScope: "write") }
@@ -97,8 +99,8 @@ final class AppState: ObservableObject {
     var canReadRequests: Bool { allows("requests.read", legacyScope: "read") }
     var canCreateRequests: Bool { allows("requests.create", legacyScope: "write") }
     var canManageRequests: Bool { allows("requests.manage", legacyScope: "write") }
-    var canReadSpatial: Bool { allows("spatial.read", legacyScope: "read") }
-    var canManageSpatial: Bool { allows("spatial.manage", legacyScope: "write") }
+    var canReadSpatial: Bool { canReadItemLocation && allows("spatial.read", legacyScope: "read") }
+    var canManageSpatial: Bool { canReadItemLocation && allows("spatial.manage", legacyScope: "write") }
     var canUseAI: Bool {
         hasGranularPermissions
             ? grantedPermissions.contains { $0.hasPrefix("ai.") }

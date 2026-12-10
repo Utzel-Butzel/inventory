@@ -1,3 +1,4 @@
+import { inventoryFieldAccess } from "@/lib/inventory-field-access";
 import { InventoryClient } from "@/components/inventory-client";
 import { getSessionIdentity } from "@/lib/api-auth";
 
@@ -18,6 +19,7 @@ export default async function FavoritesPage({
 
   return (
     <InventoryClient
+      fieldAccess={inventoryFieldAccess(identity)}
       favoritesOnly
       initialQuery={initialQuery ?? ""}
       initialPageSize={identity?.inventoryPageSize}

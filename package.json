@@ -49,6 +49,7 @@
     "test:route-motion": "node --test tests/route-motion.test.mjs",
     "test:webhooks": "node --experimental-strip-types --test tests/webhook-contract.test.mjs",
     "test:woocommerce": "node --experimental-strip-types --experimental-loader ./tests/support/typescript-paths-loader.mjs --test tests/woocommerce-connection-contract.test.mjs tests/woocommerce-stock-sync-contract.test.mjs",
+    "build:paperlesspaper": "node --experimental-strip-types scripts/build-paperlesspaper-artwork.mjs",
     "test:paperlesspaper": "node --test tests/paperlesspaper-integration.test.mjs",
     "qa:paperlesspaper": "node scripts/check-paperlesspaper-integration.mjs",
     "test:exports": "node --experimental-strip-types --test tests/inventory-export.test.mjs",
@@ -97,10 +98,12 @@
     "test:sso": "node --experimental-strip-types --experimental-loader ./tests/support/auth-loader.mjs --test tests/auth-provider-config.test.mjs tests/supabase-auth.test.mjs",
     "i18n:sync-native": "node scripts/sync-native-locales.mjs",
     "test:native-auth": "node --experimental-strip-types --experimental-test-module-mocks --experimental-loader ./tests/support/auth-loader.mjs --test tests/native-auth-contract.test.mjs tests/native-browser-auth.test.mjs tests/native-demo-auth.test.mjs",
-    "test:inventory-migration": "node --experimental-strip-types --experimental-test-module-mocks --experimental-loader ./tests/support/auth-loader.mjs --test tests/inventory-migration*.test.mjs"
+    "test:inventory-migration": "node --experimental-strip-types --experimental-test-module-mocks --experimental-loader ./tests/support/auth-loader.mjs --test tests/inventory-migration*.test.mjs",
+    "test:bookings": "node --experimental-transform-types --experimental-loader ./tests/support/typescript-paths-loader.mjs --test tests/room-bookings*.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.42.0",
+    "@js-temporal/polyfill": "^0.5.1",
     "@mdxeditor/editor": "3.54.0",
     "@modelcontextprotocol/sdk": "^1.30.0",
     "@techstark/opencv-js": "^5.0.0-release.1",
@@ -121,6 +124,7 @@
     "next": "16.4.1",
     "next-auth": "^5.0.0-beta.30",
     "next-i18next": "^16.0.10",
+    "node-ical": "^0.27.6",
     "nodemailer": "^8.0.11",
     "openai": "^7.4.0",
     "pdfkit": "^0.17.2",
@@ -152,6 +156,7 @@
     "@types/three": "^0.185.4",
     "@types/web-push": "^3.6.4",
     "drizzle-kit": "^0.31.10",
+    "esbuild": "0.28.0",
     "eslint": "^9.39.4",
     "eslint-config-next": "16.1.6",
     "pdf-lib": "^1.17.1",

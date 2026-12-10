@@ -1,5 +1,7 @@
 export const appPermissions = [
   "inventory.read",
+  "inventory.price.read",
+  "inventory.location.read",
   "inventory.create",
   "inventory.update",
   "inventory.delete",
@@ -132,6 +134,8 @@ export const permissionGroups: Array<{
     description: "Core item records and bulk data transfer.",
     permissions: [
       { key: "inventory.read", label: "View items", description: "Browse, search, and open inventory items." },
+      { key: "inventory.price.read", label: "View item prices", description: "See item values and related inventory costs." },
+      { key: "inventory.location.read", label: "View item locations", description: "See item locations, coordinates, and map placements." },
       { key: "inventory.create", label: "Create items", description: "Add new inventory items." },
       { key: "inventory.update", label: "Update items", description: "Edit item fields, media, relations, and bills of materials." },
       { key: "inventory.delete", label: "Delete items", description: "Permanently delete or merge inventory items." },
@@ -206,6 +210,8 @@ export const permissionGroups: Array<{
 
 const viewerPermissions: AppPermission[] = [
   "inventory.read",
+  "inventory.price.read",
+  "inventory.location.read",
   "contacts.read",
   "stock.read",
   "assignments.read",

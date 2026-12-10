@@ -265,6 +265,7 @@
     "greenscreenDescription": "Uses one chroma-green pass. Faster, but green items and fine edges can show artifacts.",
     "generateNewCover": "Generate new cover",
     "findOrCreateImage": "Find or create image",
+    "ownImageForAnalysis": "To fill in details from photos, save a photo on this variant.",
     "imageRequired": "Upload and save an image to fill details or create a cover automatically.",
     "lastModel": "Model used",
     "automaticProcessing": "Automatic processing",

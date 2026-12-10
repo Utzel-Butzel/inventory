@@ -10,7 +10,7 @@ export type LabelStockUnit = {
 export type LabelResource = Pick<
   ClientResource,
   "id" | "name" | "sku" | "barcode" | "location" | "type" | "quantity"
-> & { cover: { url: string; altText: string } | null; subtitle?: string; stockUnit?: LabelStockUnit; previewOnly?: boolean };
+> & { cover: { url: string; altText: string } | null; subtitle?: string; stockUnit?: LabelStockUnit; previewOnly?: boolean; screen?: { url: string; fields: Record<string, string> } };
 
 export type LabelTextOverride = { name?: string; subtitle?: string };
 
@@ -30,6 +30,7 @@ export const labelTargetName = (resource: LabelResource) =>
     : resource.name;
 
 export const labelTargetUrl = (origin: string, resource: LabelResource) => {
+  if (resource.screen) return resource.screen.url;
   const url = resourceShortUrl(origin, resource.id);
   return resource.stockUnit
     ? `${url}?unit=${resourceShortCode(resource.stockUnit.id)}`
@@ -38,6 +39,7 @@ export const labelTargetUrl = (origin: string, resource: LabelResource) => {
 
 // Keep text URL fields unchanged; only QR elements carry the scan-source marker.
 export const labelQrUrl = (origin: string, resource: LabelResource) => {
+  if (resource.screen) return resource.screen.url;
   const url = labelTargetUrl(origin, resource);
   return `${url}${url.includes("?") ? "&" : "?"}src=qr`;
 };

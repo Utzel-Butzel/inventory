@@ -1,3 +1,4 @@
+import { inventoryJson, type InventoryFieldReader } from "@/lib/inventory-field-access";
 import "server-only";
 import { requirePermission } from "@/lib/api-auth";
 import { chainRunInputSchema, runActionChain } from "@/lib/action-chain-engine";
@@ -41,6 +42,7 @@ export async function chainConfiguration(request: Request, workflowId?: string, 
 export async function chainRequest(request: Request, preview: boolean, triggerId?: string) {
   let organizationId: string;
   let actor: string;
+  let reader: InventoryFieldReader | null = null;
   let publicWorkflow;
   if (triggerId) {
     if (!isSameOriginRequest(request)) return Response.json({ error: "Cross-origin action requests are not allowed." }, { status: 403, headers });
@@ -54,6 +56,7 @@ export async function chainRequest(request: Request, preview: boolean, triggerId
     if (authorization.response) return authorization.response;
     organizationId = authorization.identity.organizationId;
     actor = authorization.identity.subject;
+    reader = authorization.identity;
   }
   const raw = await request.json().catch(() => null);
   const parsed = chainRunInputSchema.safeParse(raw);
@@ -68,7 +71,7 @@ export async function chainRequest(request: Request, preview: boolean, triggerId
   if (!preview && !idempotency.key) return Response.json({ error: "Idempotency-Key muss eine UUID sein." }, { status: 400, headers });
   try {
     const report = await runActionChain(input, organizationId, { actor, key: idempotency.key ?? undefined, publicTriggerId: triggerId, requestHash: hashIdempotentPayload({ actor, input }) }, preview);
-    return Response.json(report, { status: preview || report.replayed ? 200 : 201, headers: { ...headers, ...(!preview && idempotency.key ? idempotencyResponseHeaders(idempotency.key, report.replayed ?? false) : {}) } });
+    return inventoryJson(reader, report, { status: preview || report.replayed ? 200 : 201, headers: { ...headers, ...(!preview && idempotency.key ? idempotencyResponseHeaders(idempotency.key, report.replayed ?? false) : {}) } });
   } catch (error) {
     const failure = scanWorkflowHttpError(error, "Der Ablauf konnte nicht ausgeführt werden.");
     return Response.json({ error: failure.message, details: failure.details }, { status: failure.status, headers });

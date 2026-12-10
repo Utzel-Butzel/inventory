@@ -16,6 +16,7 @@ export default async function LabelsLayout({ children }: { children: ReactNode }
   const identity = await getSessionIdentity();
   return <>
     <LabelPrinter
+      canDesignScreens={Boolean(identity?.permissions.includes("inventory.update"))}
       canWrite={Boolean(identity?.permissions.includes("labels.manage"))}
       canManagePrinters={Boolean(identity?.permissions.includes("tokens.manage"))}
     />

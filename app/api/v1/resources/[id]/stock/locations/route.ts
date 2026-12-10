@@ -17,6 +17,9 @@ export async function GET(request: Request, context: Context) {
     id.data,
   );
   if (authorization.response) return authorization.response;
+  if (!authorization.identity.permissions.includes("inventory.location.read")) {
+    return Response.json({ error: "Missing permission to view item locations." }, { status: 403 });
+  }
   const [breakdown, availableLocations] = await Promise.all([
     getStockLocationBreakdown(
       authorization.identity.organizationId,

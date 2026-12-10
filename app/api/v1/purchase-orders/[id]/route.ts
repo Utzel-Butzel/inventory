@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import { requirePermission } from "@/lib/api-auth";
@@ -40,7 +41,7 @@ export async function GET(request: Request, context: Context) {
       id,
     );
     if (!order) return Response.json({ error: "Not found" }, { status: 404 });
-    return Response.json({ order });
+    return inventoryJson(authorization.identity, { order });
   } catch (error) {
     const failure = purchaseOrderHttpError(error, "Unable to load this purchase order.");
     return Response.json({ error: failure.message }, { status: failure.status });
@@ -87,7 +88,7 @@ export async function PATCH(request: Request, context: Context) {
       },
     );
     if (!order) return Response.json({ error: "Not found" }, { status: 404 });
-    return Response.json({ order });
+    return inventoryJson(authorization.identity, { order });
   } catch (error) {
     const failure = purchaseOrderHttpError(error, "Unable to update this purchase order.");
     return Response.json({ error: failure.message }, { status: failure.status });

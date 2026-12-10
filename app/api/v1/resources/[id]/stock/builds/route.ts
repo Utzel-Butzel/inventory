@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import {
@@ -103,7 +104,7 @@ export async function GET(request: Request, context: Context) {
       { limit },
     );
     if (!result) return Response.json({ error: "Not found" }, { status: 404 });
-    return Response.json(result);
+    return inventoryJson(authorization.identity, result);
   } catch (error) {
     const failure = assemblyHttpError(error, "Unable to load assembly builds.");
     return Response.json({ error: failure.message }, { status: failure.status });
@@ -167,7 +168,7 @@ export async function POST(request: Request, context: Context) {
           resource,
         ),
     );
-    return Response.json(result.response, {
+    return inventoryJson(authorization.identity, result.response, {
       status: result.replayed ? 200 : 201,
       headers: idempotencyResponseHeaders(idempotency.key, result.replayed),
     });

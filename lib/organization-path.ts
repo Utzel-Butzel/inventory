@@ -8,6 +8,7 @@ export const ORGANIZATION_SLUG_MAX_LENGTH = 48;
 export const ORGANIZATION_ROUTE_SLUG_MAX_LENGTH = 80;
 
 export const ORGANIZATION_ROUTE_ROOTS = new Set([
+  "bookings",
   "dashboard",
   "inventory",
   "stock",
@@ -34,6 +35,8 @@ export const RESERVED_ORGANIZATION_SLUGS = new Set([
   "r",
   "q",
   "share",
+  "booking",
+  "booking-response",
 ]);
 
 export function isOrganizationId(value: string) {

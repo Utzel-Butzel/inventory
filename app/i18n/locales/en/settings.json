@@ -1078,6 +1078,14 @@
         "label": "View items",
         "description": "Browse, search, and open inventory items."
       },
+      "inventory_price_read": {
+        "label": "View item prices",
+        "description": "See item values and related inventory costs."
+      },
+      "inventory_location_read": {
+        "label": "View item locations",
+        "description": "See item locations, coordinates, and map placements."
+      },
       "inventory_create": {
         "label": "Create items",
         "description": "Add new inventory items."

@@ -1,4 +1,5 @@
 "use client";
+import { BookingResourcePanel } from "@/components/booking-resource-panel";
 
 import { ResourceTitle } from "@/components/resource-title";
 import dynamic from "next/dynamic";
@@ -135,7 +136,15 @@ async function loadEveryResource() {
   return [first, ...remaining].flatMap((result) => result.resources);
 }
 
-export function InventoryMap({ canEdit }: { canEdit: boolean }) {
+export function InventoryMap({
+  canEdit,
+  canReadBookings = false,
+  canBook = false,
+}: {
+  canEdit: boolean;
+  canReadBookings?: boolean;
+  canBook?: boolean;
+}) {
   const organizationHref = useOrganizationHref();
   const { t, i18n } = useT("spatial");
   const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -185,6 +194,7 @@ export function InventoryMap({ canEdit }: { canEdit: boolean }) {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setActiveStructureId(params.get("structure"));
+    setActiveResourceId(params.get("resource"));
     setActiveFloorIdentifier(params.get("floor"));
   }, []);
 
@@ -700,6 +710,13 @@ export function InventoryMap({ canEdit }: { canEdit: boolean }) {
                     <Link href={`/inventory/${activeResource.id}`} className="shrink-0 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-semibold text-muted hover:bg-surface-hover">{t("map.resource.open")}</Link>
                   </div>
 
+                  {canReadBookings && !isEditing && (
+                    <BookingResourcePanel
+                      key={activeResource.id}
+                      resourceId={activeResource.id}
+                      canBook={canBook}
+                    />
+                  )}
                   {isEditing ? (
                     <div className="rounded-xl border border-border bg-surface-subtle p-2.5">
                       <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{t("map.draw.title")}</p>

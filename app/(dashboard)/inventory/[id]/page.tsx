@@ -63,6 +63,7 @@ export default async function InventoryItemPage({ params, searchParams }: Props)
       ) : null}
       {resource ? (
         <ResourceConnectionDiagram
+          canViewPrice={identity?.permissions.includes("inventory.price.read") ?? false}
           canEdit={canEdit}
           canCreate={canCreate}
           canViewStock={canViewStock}

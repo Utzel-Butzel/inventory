@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import { getResourceRecords } from "@/lib/access-control";
@@ -18,7 +19,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const authorization = await requirePermission(request, "inventory.read");
   if (authorization.response) return authorization.response;
-  return Response.json({
+  return inventoryJson(authorization.identity, {
     duplicates: await findDuplicateResources(
       authorization.identity.organizationId,
     ),
@@ -87,7 +88,7 @@ export async function POST(request: Request) {
       },
     );
     if (!resource) return Response.json({ error: "Not found" }, { status: 404 });
-    return Response.json({ resource });
+    return inventoryJson(authorization.identity, { resource });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to merge items.";
     if (message === "RESOURCE_PERMISSION_DENIED") {

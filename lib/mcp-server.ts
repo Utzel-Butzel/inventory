@@ -1,3 +1,4 @@
+import { forbiddenItemField, inventoryFieldAccess, visibleInventoryData } from "@/lib/inventory-field-access";
 import "server-only";
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -280,7 +281,7 @@ export function createInventoryMcpServer(options: {
           auditError,
         });
       }
-      return successResult(execution);
+      return successResult({ ...execution, data: visibleInventoryData(options.identity, execution.data) });
     } catch (error) {
       const failure = publicToolError(error);
       try {
@@ -384,6 +385,7 @@ export function createInventoryMcpServer(options: {
       runTool("search_inventory", args, async () => {
         requirePermission(options.identity, "inventory.read");
         const result = await listResources({
+          fieldAccess: inventoryFieldAccess(options.identity),
           organizationId: options.identity.organizationId,
           favoriteUserId: options.identity.userId,
           query: args.query,
@@ -541,6 +543,8 @@ export function createInventoryMcpServer(options: {
       runTool("create_inventory_item", args, async () => {
         requirePermission(options.identity, "inventory.create");
         const { idempotencyKey, confirm: _confirmed, slugs, ...resourceInput } = args;
+        const forbidden = forbiddenItemField(options.identity, resourceInput, true);
+        if (forbidden) throw new InventoryMcpError(`Missing permission for ${forbidden}.`, "forbidden");
         const requestHash = hashIdempotentPayload({
           actor: options.identity.subject,
           resource: { slugs, ...resourceInput },
@@ -618,6 +622,8 @@ export function createInventoryMcpServer(options: {
           slugs,
           ...resourcePatch
         } = args;
+        const forbidden = forbiddenItemField(options.identity, resourcePatch);
+        if (forbidden) throw new InventoryMcpError(`Missing permission for ${forbidden}.`, "forbidden");
         if (!Object.keys(resourcePatch).length && slugs === undefined) {
           throw new InventoryMcpError("No fields to update.", "invalid_request");
         }

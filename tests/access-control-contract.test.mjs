@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {
+  forbiddenItemField,
+  inventoryJson,
+} from "../lib/inventory-field-access.ts";
 
 import {
   accessRuleFields,
@@ -275,6 +279,8 @@ test("built-in roles have the intended default permission boundaries", () => {
 
   assert.deepEqual(builtinRolePermissions.viewer, [
     "inventory.read",
+    "inventory.price.read",
+    "inventory.location.read",
     "contacts.read",
     "stock.read",
     "assignments.read",
@@ -319,4 +325,35 @@ test("permissions map to deterministic API scopes", () => {
     "ai.translate",
     "ai.rooms",
   ]);
+});
+
+test("item field grants independently protect nested payloads, replays and explicit clears", async () => {
+  const item = {
+    valueCents: 0, location: "Shelf A", gpsLatitude: 0, mapFeatures: [{ id: "pin" }],
+    customFields: { location: "custom value" },
+  };
+  const replay = { resource: item, movements: [{ acquisitionCostCents: 125, locationResourceId: "shelf" }] };
+  for (const price of [false, true]) {
+    for (const location of [false, true]) {
+      const reader = { permissions: [
+        "inventory.update", ...(price ? ["inventory.price.read"] : []),
+        ...(location ? ["inventory.location.read"] : []),
+      ] };
+      const response = inventoryJson(reader, replay, { status: 201, headers: { "Idempotency-Replayed": "true" } });
+      assert.equal(response.status, 201);
+      assert.equal(response.headers.get("Idempotency-Replayed"), "true");
+      assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+      const { resource, movements } = await response.json();
+      assert.equal(resource.valueCents, price ? 0 : null);
+      assert.equal(movements[0].acquisitionCostCents, price ? 125 : null);
+      assert.equal(resource.gpsLatitude, location ? 0 : null);
+      assert.deepEqual(resource.mapFeatures, location ? [{ id: "pin" }] : []);
+      assert.equal(resource.location, location ? "Shelf A" : null);
+      assert.equal(movements[0].locationResourceId, location ? "shelf" : null);
+      assert.deepEqual(resource.customFields, item.customFields);
+      assert.equal(forbiddenItemField(reader, { valueCents: null }), price ? undefined : "valueCents");
+      assert.equal(forbiddenItemField(reader, { mapFeatures: [] }), location ? undefined : "mapFeatures");
+      assert.equal(forbiddenItemField(reader, { name: "Updated" }), undefined);
+    }
+  }
 });

@@ -265,6 +265,7 @@
     "greenscreenDescription": "Verwendet einen chromagrünen Durchlauf. Bei grünen Objekten und feinen Kanten können Artefakte entstehen.",
     "generateNewCover": "Neues Titelbild erstellen",
     "findOrCreateImage": "Bild finden oder erstellen",
+    "ownImageForAnalysis": "Für „Angaben übernehmen“ braucht die Variante ein eigenes gespeichertes Foto.",
     "imageRequired": "Lade ein Bild hoch und speichere es, um Angaben oder ein Titelbild automatisch zu erstellen.",
     "lastModel": "Verwendetes Modell",
     "automaticProcessing": "Automatische Verarbeitung",

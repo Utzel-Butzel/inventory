@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import { requirePermission } from "@/lib/api-auth";
@@ -123,7 +124,7 @@ export async function POST(request: Request, context: Context) {
         }),
       },
     );
-    return Response.json(result.response, {
+    return inventoryJson(authorization.identity, result.response, {
       status: result.replayed ? 200 : 201,
       headers: idempotencyResponseHeaders(idempotency.key, result.replayed),
     });

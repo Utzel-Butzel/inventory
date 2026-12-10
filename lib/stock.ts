@@ -1073,6 +1073,7 @@ export async function updateStockMovement(
   resourceId: string,
   movementId: string,
   input: StockMovementUpdateInput,
+  fieldAccess = { price: true, location: true },
 ) {
   return db.transaction(async (transaction) => {
     const [resource] = await transaction
@@ -1148,8 +1149,10 @@ export async function updateStockMovement(
         409,
       );
     }
-    const totalPriceCents = input.totalPriceCents ?? null;
-    const priceCurrency = input.priceCurrency?.toUpperCase() ?? null;
+    // A redacted edit form cannot supply the previous price or location.
+    // Preserve those fields from the locked movement when saving other changes.
+    const totalPriceCents = fieldAccess.price ? input.totalPriceCents ?? null : movement.totalPriceCents;
+    const priceCurrency = fieldAccess.price ? input.priceCurrency?.toUpperCase() ?? null : movement.priceCurrency;
     if (
       totalPriceCents !== null &&
       priceCurrency !== resource.currency
@@ -1224,7 +1227,7 @@ export async function updateStockMovement(
         contactId: input.contactId ?? null,
         reason: input.reason ?? null,
         note: input.note ?? "",
-        location: input.location ?? null,
+        location: fieldAccess.location ? input.location ?? null : movement.location,
         occurredAt,
       })
       .where(

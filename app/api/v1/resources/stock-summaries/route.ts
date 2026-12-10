@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import { canAccessResource, requirePermission } from "@/lib/api-auth";
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
     item.allowed ? [item.id] : [],
   );
 
-  return Response.json({
+  return inventoryJson(authorization.identity, {
     stock: await getConnectionStockSummaries(
       authorization.identity.organizationId,
       visibleIds,

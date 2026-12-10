@@ -33,14 +33,33 @@
         <button id="connect" type="button" data-label="connect"></button>
         <label><span data-label="resourceId"></span><select id="resourceId"></select></label>
         <div class="pair">
-          <label><span data-label="view"></span><select id="view"><option value="stock" data-label="stock"></option><option value="low-stock" data-label="lowStock"></option></select></label>
+          <label><span data-label="view"></span><select id="view"><option value="stock" data-label="stock"></option><option value="low-stock" data-label="lowStock"></option><option value="room-booking" data-label="roomBooking"></option><option value="room-display" data-label="roomDisplay"></option></select></label>
           <label><span data-label="maxItems"></span><input id="maxItems" type="number" min="1" max="50" step="1" /></label>
         </div>
         <label><span data-label="search"></span><input id="search" maxlength="120" /></label>
         <label><span data-label="title"></span><input id="title" maxlength="80" /></label>
         <label><span data-label="timeZone"></span><input id="timeZone" maxlength="100" /></label>
         <label class="check"><input id="sampleData" type="checkbox" /><span data-label="sampleData"></span></label>
-      </form>
+      <fieldset id="screenSettings">
+        <legend data-label="design"></legend>
+        <label><span data-label="designMode"></span><select id="designMode"><option value="standard" data-label="standard"></option><option value="visual" data-label="visual"></option><option value="html">HTML / CSS</option></select></label>
+        <div id="visualSettings" hidden>
+          <button type="button" id="loadTemplates" data-label="loadTemplates"></button>
+          <label><span data-label="template"></span><select id="templateId"></select></label>
+          <button id="previewTemplate" type="button" data-label="previewTemplate"></button>
+          <div id="visualPreview" aria-live="polite" hidden style="width:100%;aspect-ratio:5/3;border:1px solid var(--pp-border)"></div>
+          <p id="visualPreviewStatus" role="status"></p>
+          <a id="editTemplate" target="_blank" rel="noopener noreferrer" data-label="editTemplate"></a>
+        </div>
+        <div id="sourceSettings" hidden>
+          <label>HTML<textarea rows="8" id="screenHtml" maxlength="16000"></textarea></label>
+          <label>CSS<textarea rows="5" id="screenCss" maxlength="16000"></textarea></label>
+          <p data-label="sourceHint"></p>
+          <p data-label="previewLabel"></p><p id="sourceError" role="status"></p>
+          <iframe id="sourcePreview" title="Layout preview" sandbox="" style="width:100%;aspect-ratio:5/3;border:1px solid var(--pp-border)"></iframe>
+        </div>
+      </fieldset>
+      <section><h3 data-label="pushTitle"></h3><p data-label="pushHint"></p><input id="pushPairCode" type="password" autocomplete="off" maxlength="64" aria-label="Pairing code"><button id="pushConnect" type="button" data-label="pushConnect"></button><p id="pushStatus" role="status"></p></section></form>
       <p id="status" role="status" aria-live="polite"></p>
     </main>
     <script type="module" src="./assets/settings.js"></script>

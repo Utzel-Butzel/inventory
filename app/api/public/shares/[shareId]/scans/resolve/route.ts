@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { stockScanResolveSchema } from "@/lib/scan-workflow-contract";
 import {
   listPublicShareWorkflows,
@@ -52,7 +53,7 @@ export async function POST(request: Request, context: Context) {
     );
   }
   try {
-    return Response.json(
+    return inventoryJson(null,
       await resolveStockScan(
         authorization.share.organizationId,
         parsed.data.workflowId,

@@ -1,3 +1,4 @@
+import { forbiddenItemField, forbiddenItemFieldResponse } from "@/lib/inventory-field-access";
 import { createHash } from "node:crypto";
 import { migrateInventoryRows, parseInventorySystem, parseMigrationCsv } from "@/lib/inventory-migration";
 
@@ -567,6 +568,23 @@ export async function POST(request: Request) {
       { status: 403 },
     );
   }
+
+  const importFieldNames: Record<string, string> = {
+    value_cents: "valueCents", gps_latitude: "gpsLatitude", gps_longitude: "gpsLongitude",
+    gps_altitude: "gpsAltitude", map_features: "mapFeatures",
+  };
+  // External converters add empty inventory columns and a default currency.
+  // Import creates items, so empty cells cannot clear an existing value.
+  const fields = Object.fromEntries(headers.flatMap((header, index) => {
+    const supplied = dataRows.some((row) => {
+      const value = row.cells[index]?.trim();
+      return value && !(header === "currency" && value === "EUR") &&
+        !(header === "map_features" && value === "[]");
+    });
+    return supplied ? [[importFieldNames[header] ?? header, true]] : [];
+  }));
+  const forbidden = forbiddenItemField(authorization.identity, fields);
+  if (forbidden) return forbiddenItemFieldResponse(forbidden);
 
   const batchHash = hashIdempotentPayload({
     actor: authorization.identity.subject,

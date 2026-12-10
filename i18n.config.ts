@@ -31,6 +31,7 @@ export function resolveUiLanguage(
 }
 
 export const UI_NAMESPACES = [
+  "bookings",
   "common",
   "auth",
   "shell",

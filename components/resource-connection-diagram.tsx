@@ -417,7 +417,9 @@ export function ResourceConnectionDiagram({
   canEdit,
   canCreate,
   canViewStock,
+  canViewPrice,
 }: {
+  canViewPrice: boolean;
   resource: ConnectionDiagramResource;
   canEdit: boolean;
   canCreate: boolean;
@@ -995,7 +997,7 @@ export function ResourceConnectionDiagram({
                             />
                           ) : null}
                         </label>
-                        <label className="flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-2.5 text-[12px] font-semibold text-muted-strong">
+                        {canViewPrice && <label className="flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-2.5 text-[12px] font-semibold text-muted-strong">
                           <input
                             type="checkbox"
                             checked={showPriceFlow}
@@ -1013,10 +1015,10 @@ export function ResourceConnectionDiagram({
                               aria-label={t("connectionDiagram.priceFlow.loading")}
                             />
                           ) : null}
-                        </label>
+                        </label>}
                       </>
                     ) : null}
-                    {!analysisActive ? <label className="flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-2.5 text-[12px] font-semibold text-muted-strong">
+                    {canViewPrice && !analysisActive ? <label className="flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-2.5 text-[12px] font-semibold text-muted-strong">
                       <input
                         type="checkbox"
                         checked={showCostStructure}

@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import { requireResourcePermission } from "@/lib/api-auth";
@@ -44,7 +45,7 @@ export async function GET(request: Request, context: Context) {
       { limit, before },
     );
     if (!movements) return Response.json({ error: "Not found" }, { status: 404 });
-    return Response.json({ movements });
+    return inventoryJson(authorization.identity, { movements });
   } catch {
     return Response.json(
       { error: "Unable to load stock movements." },
@@ -99,7 +100,7 @@ export async function POST(request: Request, context: Context) {
           }
         : undefined,
     );
-    return Response.json(result.response, {
+    return inventoryJson(authorization.identity, result.response, {
       status: result.replayed ? 200 : 201,
       headers: idempotency.key
         ? idempotencyResponseHeaders(idempotency.key, result.replayed)

@@ -20,7 +20,7 @@ import { Badge, Button, Card, EmptyState, Skeleton } from "@/components/ui";
 type DashboardStats = {
   resources: number;
   units: number;
-  valueCents: number;
+  valueCents: number | null;
   available: number;
   attention: number;
   byType: Array<{ type: string; value: number }>;

@@ -7,8 +7,8 @@ import { Bold, Italic, Underline, Strikethrough, RemoveFormatting, CornerDownLef
 import { LABEL_FONT_WEIGHTS, LABEL_FONT_STACKS, labelFontWeights } from "@/lib/label-typography";
 import { labelTextContentSchema, type LabelTextRun, type LabelFontFamily } from "@/lib/label-setup-contract";
 import {
-  LABEL_TEXT_PLACEHOLDERS, formatLabelText, normalizeLabelText, replaceLabelText, labelTextDecoration,
-  type LabelTextFormat, type LabelTextPlaceholder,
+  formatLabelText, normalizeLabelText, replaceLabelText, labelTextDecoration,
+  type LabelTextFormat,
 } from "@/lib/label-rich-text";
 
 type TextSelection = { start: number; end: number };
@@ -91,7 +91,7 @@ function writeEditor(root: HTMLElement, runs: LabelTextRun[]) {
 export function LabelRichTextEditor({ value, onChange, placeholderValues, fontFamily = "sans", fontWeight = 400 }: {
   value: LabelTextRun[];
   onChange: (value: LabelTextRun[]) => void;
-  placeholderValues: Record<LabelTextPlaceholder, string>;
+  placeholderValues: Record<string, string>;
   fontFamily?: LabelFontFamily;
   fontWeight?: number;
 }) {
@@ -249,9 +249,9 @@ export function LabelRichTextEditor({ value, onChange, placeholderValues, fontFa
         {t("designer.richText.insertPlaceholder")}
         <select value="" onChange={event => { if (event.target.value) insert(`[${event.target.value}]`); }} className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-xs text-foreground">
           <option value="">{t("designer.richText.choosePlaceholder")}</option>
-          {LABEL_TEXT_PLACEHOLDERS.map(key => <option key={key} value={key}>{t("designer.richText.placeholderExample", {
-            name: t(`designer.richText.placeholders.${key}`),
-            example: placeholderValues[key] || t(`designer.richText.examples.${key}`),
+          {Object.keys(placeholderValues).map(key => <option key={key} value={key}>{t("designer.richText.placeholderExample", {
+            name: t(`designer.richText.placeholders.${key}`, { defaultValue: key }),
+            example: placeholderValues[key] || t(`designer.richText.examples.${key}`, { defaultValue: "—" }),
           })}</option>)}
         </select>
       </label>

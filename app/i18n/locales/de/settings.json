@@ -1078,6 +1078,14 @@
         "label": "Einträge anzeigen",
         "description": "Einträge durchsuchen, suchen und öffnen."
       },
+      "inventory_price_read": {
+        "label": "Artikelpreise sehen",
+        "description": "Artikelwerte und zugehörige Bestandskosten einsehen."
+      },
+      "inventory_location_read": {
+        "label": "Artikelstandorte sehen",
+        "description": "Standorte, Koordinaten und Kartenpositionen der Artikel einsehen."
+      },
       "inventory_create": {
         "label": "Einträge erstellen",
         "description": "Neue Einträge hinzufügen."

@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { and, asc, eq, sql } from "drizzle-orm";
 
 import {
@@ -489,7 +490,7 @@ export async function PATCH(request: Request, context: Context) {
       },
     });
   });
-  return Response.json({
+  return inventoryJson(authorization.identity, {
     resource: await getResource(authorization.identity.organizationId, id),
   });
 }

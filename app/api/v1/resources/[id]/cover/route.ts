@@ -25,6 +25,7 @@ import {
   paidAiRateLimitHeaders,
 } from "@/lib/ai-rate-limit";
 import { requireResourcePermission } from "@/lib/api-auth";
+import { coverSourceImages, selectCoverSource } from "@/lib/cover-generation-contract";
 import { db } from "@/lib/db";
 import { hashIdempotentPayload, readIdempotencyKey } from "@/lib/idempotency";
 import { resolveImageGenerationModel } from "@/lib/image-generation-models";
@@ -76,7 +77,7 @@ export async function POST(request: Request, context: Context) {
       }),
     });
     if (claim.kind !== "claimed") {
-      return respondToAiOperationClaim(claim, idempotency.key);
+      return respondToAiOperationClaim(claim, idempotency.key, authorization.identity);
     }
     operationId = claim.operationId;
   }
@@ -96,6 +97,7 @@ export async function POST(request: Request, context: Context) {
       });
     }
     return respondToFinishedAiOperation({
+      reader: authorization.identity,
       body,
       status,
       headers,
@@ -118,6 +120,7 @@ export async function POST(request: Request, context: Context) {
       }
     }
     return respondToFinishedAiOperation({
+      reader: authorization.identity,
       body,
       status,
       headers,
@@ -151,12 +154,11 @@ export async function POST(request: Request, context: Context) {
     return finishTransient({ error: "Prompt templates are temporarily unavailable." }, 503);
   }
 
-  const source = parsed.data.sourceMediaId
-    ? resource.media.find((item) => item.id === parsed.data.sourceMediaId)
-    : (resource.media.find(
-        (item) => item.kind === "image" && item.source !== "ai",
-      ) ?? resource.media.find((item) => item.kind === "image"));
-  if (!source || source.kind !== "image") {
+  const source = selectCoverSource(
+    coverSourceImages(resource.media, resource.cover),
+    parsed.data.sourceMediaId,
+  );
+  if (!source) {
     return finish(
       { error: "Choose an image to use as the cover source." },
       400,
@@ -350,6 +352,7 @@ export async function POST(request: Request, context: Context) {
       throw error;
     }
     return respondToFinishedAiOperation({
+      reader: authorization.identity,
       body: responseBody,
       status: 200,
       idempotencyKey: idempotency.key,

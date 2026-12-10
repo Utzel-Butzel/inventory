@@ -77,7 +77,7 @@ export async function POST(request: Request, context: Context) {
       }),
     });
     if (claim.kind !== "claimed") {
-      return respondToAiOperationClaim(claim, idempotency.key);
+      return respondToAiOperationClaim(claim, idempotency.key, authorization.identity);
     }
     operationId = claim.operationId;
   }
@@ -97,6 +97,7 @@ export async function POST(request: Request, context: Context) {
       });
     }
     return respondToFinishedAiOperation({
+      reader: authorization.identity,
       body: responseBody,
       status,
       headers,
@@ -119,6 +120,7 @@ export async function POST(request: Request, context: Context) {
       }
     }
     return respondToFinishedAiOperation({
+      reader: authorization.identity,
       body: responseBody,
       status,
       headers,
@@ -190,7 +192,7 @@ export async function POST(request: Request, context: Context) {
       categories: resource.categories,
       serialNumber: resource.serialNumber,
       barcode: resource.barcode,
-      valueCents: resource.valueCents,
+      valueCents: authorization.identity.permissions.includes("inventory.price.read") ? resource.valueCents : null,
       currency: resource.currency,
       notes: resource.notes,
       imageAltTexts: resource.media
@@ -212,7 +214,14 @@ export async function POST(request: Request, context: Context) {
     });
     const researchPatch = buildInventoryResearchValues(resource, result);
     const values: Partial<NewResource> = { ...researchPatch.values };
-    const generatedFields = [...researchPatch.generatedFields];
+    const canReadPrice = authorization.identity.permissions.includes("inventory.price.read");
+    if (!canReadPrice) {
+      delete values.valueCents;
+      delete values.currency;
+    }
+    const generatedFields = researchPatch.generatedFields.filter(
+      (field) => canReadPrice || (field !== "valueCents" && field !== "currency"),
+    );
 
     for (const field of ["sku", "barcode"] as const) {
       const identifier = values[field];

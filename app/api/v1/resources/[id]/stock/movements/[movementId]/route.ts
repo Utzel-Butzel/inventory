@@ -1,3 +1,4 @@
+import { inventoryFieldAccess, inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import { requireResourcePermission } from "@/lib/api-auth";
@@ -68,8 +69,9 @@ export async function PATCH(request: Request, context: Context) {
           ? new Date(parsed.data.occurredAt)
           : undefined,
       },
+      inventoryFieldAccess(authorization.identity),
     );
-    return Response.json(result);
+    return inventoryJson(authorization.identity, result);
   } catch (error) {
     const failure = stockHttpError(
       error,

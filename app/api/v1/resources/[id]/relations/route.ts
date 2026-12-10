@@ -27,11 +27,11 @@ export async function GET(request: Request, context: Context) {
     id.data,
   );
   if (authorization.response) return authorization.response;
+  const relations = await listResourceRelations(authorization.identity.organizationId, id.data);
   return Response.json({
-    relations: await listResourceRelations(
-      authorization.identity.organizationId,
-      id.data,
-    ),
+    relations: authorization.identity.permissions.includes("inventory.location.read")
+      ? relations
+      : relations.filter((relation) => relation.relationTypeKey !== "contains"),
   });
 }
 
@@ -56,6 +56,9 @@ export async function POST(request: Request, context: Context) {
       { error: "Invalid relationship.", details: parsed.error.flatten() },
       { status: 422 },
     );
+  }
+  if (parsed.data.relationTypeKey === "contains" && !authorization.identity.permissions.includes("inventory.location.read")) {
+    return Response.json({ error: "Missing permission to place items." }, { status: 403 });
   }
   if (![parsed.data.sourceResourceId, parsed.data.targetResourceId].includes(id.data)) {
     return Response.json(

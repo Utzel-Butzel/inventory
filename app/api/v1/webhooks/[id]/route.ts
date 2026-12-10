@@ -1,3 +1,4 @@
+import { inventoryFieldAccess } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import { requireSessionPermission } from "@/lib/api-auth";
@@ -37,6 +38,11 @@ export async function PATCH(request: Request, context: Context) {
   if (authorization.response) return authorization.response;
   const id = await validId(context);
   if (!id) return Response.json({ error: "Invalid webhook id." }, { status: 422 });
+  // Webhook subscriptions deliver complete organization-level inventory events.
+  const fields = inventoryFieldAccess(authorization.identity);
+  if (!fields.price || !fields.location) {
+    return Response.json({ error: "Configuring inventory webhooks requires access to item prices and locations." }, { status: 403 });
+  }
   let payload: unknown;
   try {
     payload = await request.json();

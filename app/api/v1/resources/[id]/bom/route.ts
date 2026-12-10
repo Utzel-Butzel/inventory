@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import { canAccessResource, requireResourcePermission } from "@/lib/api-auth";
@@ -77,7 +78,7 @@ export async function GET(request: Request, context: Context) {
         canAccessResource(authorization.identity, "inventory.read", resource),
     });
     if (!result) return Response.json({ error: "Not found" }, { status: 404 });
-    return Response.json(result);
+    return inventoryJson(authorization.identity, result);
   } catch (error) {
     const failure = assemblyHttpError(error, "Unable to load this bill of materials.");
     return Response.json({ error: failure.message }, { status: failure.status });
@@ -111,7 +112,7 @@ export async function PUT(request: Request, context: Context) {
   }
 
   try {
-    return Response.json(
+    return inventoryJson(authorization.identity,
       await replaceBom(
         authorization.identity.organizationId,
         id,
@@ -137,7 +138,7 @@ export async function DELETE(request: Request, context: Context) {
   if (authorization.response) return authorization.response;
 
   try {
-    return Response.json(
+    return inventoryJson(authorization.identity,
       await resetVariantBomOverrides(
         authorization.identity.organizationId,
         id,

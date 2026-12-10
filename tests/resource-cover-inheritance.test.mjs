@@ -40,7 +40,7 @@ test("variant covers fall back dynamically without inheriting editable files", {
   assert.deepEqual(result.media.map((item) => item.id), [document.id]);
   assert.equal((await getResource(org.id, unrelated)).cover, null);
   for (const mediaMode of ["all", "cover"]) {
-    const list = await listResources({ organizationId: org.id, mediaMode });
+    const list = await listResources({ organizationId: org.id, mediaMode, fieldAccess: { price: true, location: true } });
     assert.equal(list.resources.find((item) => item.id === variant).cover.id, original.id);
   }
   const summaries = await getResourceCovers(org.id, [variant, variant, primary, unrelated]);

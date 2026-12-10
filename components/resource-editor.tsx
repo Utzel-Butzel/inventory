@@ -81,7 +81,7 @@ import {
   type CustomFieldDefinition,
   type CustomFieldValues,
 } from "@/lib/custom-field-contract";
-import type { CoverTransparencyMethod } from "@/lib/cover-generation-contract";
+import { coverSourceImages, selectCoverSource, type CoverTransparencyMethod } from "@/lib/cover-generation-contract";
 import { getObjectCaptureUploadState } from "@/lib/object-capture-presentation";
 import { canonicalUsdzMimeType, isUsdzMedia } from "@/lib/usdz";
 import {
@@ -197,11 +197,6 @@ const customFieldDefinitionsFromResponse = (payload: unknown) => {
   const candidate = (payload as { definitions?: unknown }).definitions;
   return Array.isArray(candidate) ? (candidate as CustomFieldDefinition[]) : [];
 };
-
-const defaultCoverSourceMediaId = (media: ClientMedia[]) =>
-  media.find((item) => item.kind === "image" && item.source !== "ai")?.id ??
-  media.find((item) => item.kind === "image")?.id ??
-  null;
 
 function CoverReferencePicker({
   name,
@@ -458,6 +453,7 @@ export function ResourceEditor({
   resourceId,
   canDelete = false,
   canPrintLabels = false,
+  fieldAccess,
   canViewStock = false,
   canUseAi = false,
   canAnalyzeAi = canUseAi,
@@ -470,6 +466,7 @@ export function ResourceEditor({
   resourceId?: string;
   canDelete?: boolean;
   canPrintLabels?: boolean;
+  fieldAccess: { price: boolean; location: boolean };
   canViewStock?: boolean;
   canUseAi?: boolean;
   canAnalyzeAi?: boolean;
@@ -530,9 +527,10 @@ export function ResourceEditor({
   const [autoAnalyze, setAutoAnalyze] = useState(canAnalyzeAi);
   const [autoResearch, setAutoResearch] = useState(false);
   const [autoCover, setAutoCover] = useState(false);
-  const [coverSourceMediaId, setCoverSourceMediaId] = useState<string | null>(
-    null,
-  );
+  const [chosenCoverSourceId, setChosenCoverSourceId] = useState<string | null>(null);
+  const coverSources = resource ? coverSourceImages(resource.media, resource.cover) : [];
+  const coverSource = selectCoverSource(coverSources, chosenCoverSourceId ?? undefined)
+    ?? selectCoverSource(coverSources);
   const [coverSourceFileIndex, setCoverSourceFileIndex] = useState<number | null>(
     null,
   );
@@ -596,11 +594,6 @@ export function ResourceEditor({
       setForm(toForm(response.resource));
       setCustomFields(response.resource.customFields ?? {});
       setImageSearchQuery((current) => current || response.resource.name);
-      setCoverSourceMediaId((current) =>
-        current && response.resource.media.some((item) => item.id === current)
-          ? current
-          : defaultCoverSourceMediaId(response.resource.media),
-      );
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : t("errors.load"));
     } finally {
@@ -799,7 +792,7 @@ export function ResourceEditor({
 
     const firstImage = prepared.find((file) => file.type.startsWith("image/"));
     if (
-      canManageSpatial &&
+      fieldAccess.location && canManageSpatial &&
       firstImage &&
       !form.gpsLatitude &&
       !form.gpsLongitude
@@ -840,11 +833,13 @@ export function ResourceEditor({
     sku: form.sku.trim() || null,
     // Existing stock is changed through dated bookings so the audit trail stays intact.
     quantity: isNew ? Number(form.quantity || 1) : undefined,
-    location: form.location.trim() || null,
+    ...(fieldAccess.location && { location: form.location.trim() || null }),
     serialNumber: form.serialNumber.trim() || null,
     barcode: form.barcode.trim() || null,
-    valueCents: form.value ? Math.round(Number(form.value) * 100) : null,
-    currency: form.currency.toUpperCase(),
+    ...(fieldAccess.price && {
+      valueCents: form.value ? Math.round(Number(form.value) * 100) : null,
+      currency: form.currency.toUpperCase(),
+    }),
     priority: Number(form.priority),
     tags: form.tags
       .split(",")
@@ -856,9 +851,11 @@ export function ResourceEditor({
       .filter(Boolean)
       .map((name) => ({ name })),
     customFields: payloadCustomFields,
-    gpsLatitude: form.gpsLatitude ? Number(form.gpsLatitude) : null,
-    gpsLongitude: form.gpsLongitude ? Number(form.gpsLongitude) : null,
-    gpsAltitude: form.gpsAltitude ? Number(form.gpsAltitude) : null,
+    ...(fieldAccess.location && canManageSpatial && {
+      gpsLatitude: form.gpsLatitude ? Number(form.gpsLatitude) : null,
+      gpsLongitude: form.gpsLongitude ? Number(form.gpsLongitude) : null,
+      gpsAltitude: form.gpsAltitude ? Number(form.gpsAltitude) : null,
+    }),
     notes: form.notes.trim(),
   });
 
@@ -959,7 +956,7 @@ export function ResourceEditor({
 
   const runCover = async (
     id = resourceId,
-    sourceMediaId = coverSourceMediaId ?? undefined,
+    sourceMediaId = coverSource?.id,
   ) => {
     if (!id) return null;
     setAiAction("cover");
@@ -1026,11 +1023,6 @@ export function ResourceEditor({
       setResource(response.resource);
       setForm(toForm(response.resource));
       setCustomFields(response.resource.customFields ?? {});
-      setCoverSourceMediaId((current) =>
-        current && response.resource.media.some((item) => item.id === current)
-          ? current
-          : defaultCoverSourceMediaId(response.resource.media),
-      );
       setNotice(
         imageAcquisitionMode === "search"
           ? t("notices.imageSearchComplete")
@@ -1629,7 +1621,7 @@ export function ResourceEditor({
                   <option value="archived">{t("statuses.archived")}</option>
                 </select>
               </label>
-              <label className={`${labelClass} sm:col-span-2`}>
+              {fieldAccess.location && <label className={`${labelClass} sm:col-span-2`}>
                 {t("operations.location")}
                 <input
                   value={form.location}
@@ -1637,7 +1629,7 @@ export function ResourceEditor({
                   placeholder={t("operations.locationPlaceholder")}
                   className={inputClass}
                 />
-              </label>
+              </label>}
               <div className="sm:col-span-2">
                 <p className={`${labelClass} mb-1.5`}>
                   {t("details.itemDescription")}
@@ -1949,7 +1941,7 @@ export function ResourceEditor({
                 </div>
               )}
               <label className={labelClass}>{t("operations.priority")}<select value={form.priority} onChange={(event) => setField("priority", event.target.value)} className={inputClass}><option value="1">1 · {t("operations.priorityLow")}</option><option value="2">2</option><option value="3">3 · {t("operations.priorityNormal")}</option><option value="4">4</option><option value="5">5 · {t("operations.priorityHigh")}</option></select></label>
-              <label className={labelClass}>{t("operations.value")}<div className="mt-1.5 flex items-center"><input type="number" min="0" step="0.01" value={form.value} onChange={(event) => setField("value", event.target.value)} className={`${inputBaseClass} min-w-0 rounded-r-none`} /><input value={form.currency} onChange={(event) => setField("currency", event.target.value.slice(0, 3))} className="h-11 w-20 shrink-0 rounded-r-xl border border-l-0 border-border bg-surface-subtle px-3 text-center text-xs font-bold uppercase text-muted outline-none" aria-label={t("operations.currency")} /></div></label>
+              {fieldAccess.price && <label className={labelClass}>{t("operations.value")}<div className="mt-1.5 flex items-center"><input type="number" min="0" step="0.01" value={form.value} onChange={(event) => setField("value", event.target.value)} className={`${inputBaseClass} min-w-0 rounded-r-none`} /><input value={form.currency} onChange={(event) => setField("currency", event.target.value.slice(0, 3))} className="h-11 w-20 shrink-0 rounded-r-xl border border-l-0 border-border bg-surface-subtle px-3 text-center text-xs font-bold uppercase text-muted outline-none" aria-label={t("operations.currency")} /></div></label>}
               <label className={`${labelClass} sm:col-span-2 lg:col-span-3`}>{t("operations.notes")}<textarea value={form.notes} onChange={(event) => setField("notes", event.target.value)} rows={4} className={`${inputClass} h-auto py-3`} /></label>
             </div>
           </section>
@@ -2038,7 +2030,7 @@ export function ResourceEditor({
                   </button> : null}
                   {canGenerateImagesAi ? <button
                     type="button"
-                    disabled={!hasImage || Boolean(aiAction)}
+                    disabled={!coverSource || Boolean(aiAction)}
                     onClick={() => setAiDialog("cover")}
                     className="flex min-h-16 min-w-0 flex-col items-start justify-center gap-1.5 rounded-xl border border-border bg-surface-subtle px-3 py-2.5 text-left text-xs font-semibold leading-4 text-muted-strong transition hover:border-border-strong hover:bg-surface-muted disabled:text-muted disabled:opacity-50"
                   >
@@ -2058,14 +2050,18 @@ export function ResourceEditor({
                     <span>{t("ai.findOrCreateImage")}</span>
                   </button> : null}
                 </div>
-                {!hasImage ? <p className="text-[12px] text-warning">{t("ai.imageRequired")}</p> : null}
+                {!coverSource ? (
+                  <p className="text-[12px] text-warning">{t("ai.imageRequired")}</p>
+                ) : inheritedCover && canAnalyzeAi ? (
+                  <p className="text-[12px] text-muted">{t("ai.ownImageForAnalysis")}</p>
+                ) : null}
                 <p className="text-[12px] leading-4 text-muted">{t("ai.modalHint")}</p>
               </div>
             )}
           </section>
           ) : null}
 
-          {canManageSpatial ? (
+          {fieldAccess.location && canManageSpatial ? (
           <details className="group rounded-2xl border border-border bg-surface p-5">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-foreground marker:content-none">
               <span className="flex items-center gap-2"><MapPin size={16} className="text-success" />{t("position.mapDetails")}</span>
@@ -2189,7 +2185,7 @@ export function ResourceEditor({
         actionLabel={t("ai.generateNewCover")}
         actionIcon={<ImageIcon size={15} />}
         busy={aiAction === "cover"}
-        actionDisabled={!hasImage || !coverSourceMediaId}
+        actionDisabled={!coverSource}
         estimatedCost={coverCostEstimate}
         onClose={() => setAiDialog(null)}
         onAction={() => {
@@ -2200,21 +2196,15 @@ export function ResourceEditor({
       >
         <CoverReferencePicker
           name="existing-cover-reference-modal"
-          options={itemMedia.flatMap((item) =>
-            item.kind === "image"
-              ? [
-                  {
-                    id: item.id,
-                    url: item.url,
-                    label: item.name,
-                    isAi: item.source === "ai",
-                  },
-                ]
-              : [],
-          )}
-          selectedId={coverSourceMediaId}
+          options={coverSources.map((item) => ({
+            id: item.id,
+            url: item.url,
+            label: item.resourceId === resourceId ? item.name : t("media.inheritedCover"),
+            isAi: item.source === "ai",
+          }))}
+          selectedId={coverSource?.id ?? null}
           disabled={aiAction === "cover"}
-          onSelect={setCoverSourceMediaId}
+          onSelect={setChosenCoverSourceId}
         />
         {promptPicker(transparentCover ? "transparentCover" : "cover")}
         <details className="group rounded-xl border border-border bg-surface px-3 py-2.5">

@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { readHandoverRequest, HandoverBodyError } from "@/lib/loan-handover-contract";
 import { z } from "zod";
 
@@ -32,7 +33,7 @@ export async function GET(request: Request, context: Context) {
     );
   }
   try {
-    return Response.json(
+    return inventoryJson(authorization.identity,
       await listOrderLineUnits(
         authorization.identity.organizationId,
         ids.id,
@@ -79,7 +80,7 @@ export async function POST(request: Request, context: Context) {
     );
   }
   try {
-    return Response.json(
+    return inventoryJson(authorization.identity,
       await executeOrderLineUnitAction(
         authorization.identity.organizationId,
         ids.id,

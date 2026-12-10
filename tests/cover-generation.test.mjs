@@ -7,6 +7,8 @@ import sharp from "sharp";
 import { encodeOpaqueCoverImage } from "../lib/cover-image-output.ts";
 import {
   coverPromptForTransparency,
+  coverSourceImages,
+  selectCoverSource,
   differenceMattingBlackPassPrompt,
 } from "../lib/cover-generation-contract.ts";
 import {
@@ -22,6 +24,25 @@ import {
 } from "../lib/image-generation-input.ts";
 import { resolveImageGenerationSize } from "../lib/image-generation-size.ts";
 import { coverInputSchema } from "../lib/validators.ts";
+
+test("variants can use their displayed inherited cover until they have an image of their own", () => {
+  const original = { id: "parent-cover", kind: "image", source: "upload" };
+  const doc = { id: "manual", kind: "document", source: "upload" };
+  const sources = coverSourceImages([doc], original);
+  assert.deepEqual(sources, [original]);
+  assert.equal(selectCoverSource(sources), original);
+  assert.equal(selectCoverSource(sources, original.id), original);
+  assert.equal(selectCoverSource(sources, "unrelated"), undefined);
+  assert.deepEqual(coverSourceImages([doc], null), []);
+
+  const generated = { id: "variant-cover", kind: "image", source: "ai" };
+  const upload = { id: "variant-photo", kind: "image", source: "upload" };
+  const own = coverSourceImages([generated, doc, upload], generated);
+  assert.deepEqual(own, [generated, upload]);
+  assert.equal(selectCoverSource(own), upload);
+  assert.equal(selectCoverSource(own, generated.id), generated);
+  assert.equal(selectCoverSource(own, original.id), undefined);
+});
 
 test("cover requests accept both transparent-background methods", () => {
   assert.deepEqual(

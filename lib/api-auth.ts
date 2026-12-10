@@ -504,7 +504,7 @@ export async function requirePermission(
     permissionScope(permission),
   );
   if (authorization.response) return authorization;
-  if (!authorization.identity.permissions.includes(permission)) {
+  if (!authorization.identity.permissions.includes(permission) || !canReadSpatialFields(authorization.identity, permission)) {
     return {
       identity: null,
       response: Response.json(
@@ -534,12 +534,17 @@ export async function requireSessionPermission(
   return authorization;
 }
 
+function canReadSpatialFields(identity: RequestIdentity, permission: AppPermission) {
+  return !(permission.startsWith("spatial.") || permission === "ai.rooms") ||
+    identity.permissions.includes("inventory.location.read");
+}
+
 export async function canAccessResource(
   identity: RequestIdentity,
   permission: AppPermission,
   resource: ResourceRecord,
 ) {
-  if (resource.organizationId !== identity.organizationId) return false;
+  if (resource.organizationId !== identity.organizationId || !canReadSpatialFields(identity, permission)) return false;
   // This check deliberately precedes direct and conditional grants.
   if (
     !organizationAllowsPermission(

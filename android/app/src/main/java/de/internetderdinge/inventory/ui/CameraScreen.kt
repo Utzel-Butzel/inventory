@@ -216,16 +216,16 @@ import kotlin.coroutines.resumeWithException
                 } }
                 TextInput(L10n.text(R.string.ui_name_optional_with_ai_analysis_0de80eda), name, { name = it })
                 Choice(L10n.text(R.string.ui_type_1b024183), captureType, types) { captureType = it }
-                TextInput(L10n.text(R.string.ui_location_ecf34cc8), captureLocation, { captureLocation = it })
+                if (api.session.allows("inventory.location.read")) TextInput(L10n.text(R.string.ui_location_ecf34cc8), captureLocation, { captureLocation = it })
                 TextInput("SKU", sku, { sku = it }); TextInput(L10n.text(R.string.ui_barcode_a401f372), barcode, { barcode = it }); TextInput(L10n.text(R.string.ui_serial_number_760abc3d), serial, { serial = it })
                 if (api.session.allows("ai.analyze", "ai")) Toggle(L10n.text(R.string.ui_analyze_after_upload_448a880a), analyze) { analyze = it }
                 if (api.session.allows("ai.research", "ai")) Toggle(L10n.text(R.string.ui_research_after_upload_8f2b77b2), research) { research = it }
                 if (api.session.allows("ai.images", "ai")) Toggle(L10n.text(R.string.ui_create_ai_cover_91b69886), cover) { cover = it }
-                Toggle(L10n.text(R.string.ui_save_gps_location_a584c5fd), gps) { if (it) locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) else gps = false }
+                if (api.session.allows("inventory.location.read")) Toggle(L10n.text(R.string.ui_save_gps_location_a584c5fd), gps) { if (it) locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) else gps = false }
                 Button(enabled = photos.isNotEmpty() && !working && ((analyze && photos.any { it.mime.startsWith("image/") }) || name.isNotBlank()), onClick = { run {
                     val body = obj("name" to name.ifBlank { L10n.text(R.string.ui_new_item_c325efcf) }, "type" to captureType, "status" to "available", "quantity" to 1)
-                    if (sku.isNotBlank()) body.put("sku", sku); if (barcode.isNotBlank()) body.put("barcode", barcode); if (serial.isNotBlank()) body.put("serialNumber", serial); if (captureLocation.isNotBlank()) body.put("location", captureLocation)
-                    if (gps) { val location = currentLocation(context); body.put("gpsLatitude", location.latitude).put("gpsLongitude", location.longitude); if (location.hasAltitude()) body.put("gpsAltitude", location.altitude) }
+                    if (sku.isNotBlank()) body.put("sku", sku); if (barcode.isNotBlank()) body.put("barcode", barcode); if (serial.isNotBlank()) body.put("serialNumber", serial); if (api.session.allows("inventory.location.read") && captureLocation.isNotBlank()) body.put("location", captureLocation)
+                    if (api.session.allows("inventory.location.read") && gps) { val location = currentLocation(context); body.put("gpsLatitude", location.latitude).put("gpsLongitude", location.longitude); if (location.hasAltitude()) body.put("gpsAltitude", location.altitude) }
                     val hasImages = photos.any { it.mime.startsWith("image/") }
                     model.app.queue.enqueue(api.session, body, photos, analyze && hasImages, if (cover && hasImages) model.coverBody() else null, model.analysisBody().put("overwrite", overwrite), research = research, submissionId = submissionId)
                     submissionId = uuid()

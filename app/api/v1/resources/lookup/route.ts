@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import { requirePermission } from "@/lib/api-auth";
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
     if (!result) {
       return Response.json({ error: "No inventory item matches this code." }, { status: 404 });
     }
-    return Response.json(result);
+    return inventoryJson(authorization.identity, result);
   } catch (error) {
     if (error instanceof AmbiguousResourceCodeError) {
       return Response.json(

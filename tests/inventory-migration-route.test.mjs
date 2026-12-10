@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
 import { hashIdempotentPayload } from "../lib/idempotency.ts";
 
-let denied, created, replayed, exported, resourceRows;
+let fieldPermissions, denied, created, replayed, exported, resourceRows;
 beforeEach(() => {
+  fieldPermissions = ["inventory.price.read", "inventory.location.read"];
   denied = false;
   created = [];
   replayed = new Map();
@@ -19,7 +20,7 @@ mock.module("../lib/api-auth.ts", {
             identity: {
               organizationId: "org-a",
               subject: "user-a",
-              permissions: [permission],
+              permissions: [permission, ...fieldPermissions],
             },
           },
   },
@@ -200,4 +201,12 @@ test("external export scopes reads, provides target filename and refuses lossy o
   );
   assert.equal(invalid.status, 422);
   assert.match((await invalid.json()).error, /exactly one unit/);
+});
+
+test("restricted imports reject protected values before writing any rows", async () => {
+  fieldPermissions = [];
+  assert.equal((await send("HB.name,HB.purchase_price\nA,12.99")).status, 403);
+  assert.equal((await send("name,location\nA,\nB,Shelf", "")).status, 403);
+  assert.equal(created.length, 0);
+  assert.equal((await send("HB.name\nA")).status, 201);
 });

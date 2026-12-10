@@ -130,7 +130,7 @@ const navigation: NavigationItem[] = [
     href: "/operations/purchases",
     icon: ClipboardList,
     permission: "orders.read",
-    activeHrefs: ["/operations", "/requests", "/contacts"],
+    activeHrefs: ["/operations", "/requests", "/contacts", "/bookings"],
     children: [
       {
         labelKey: "navigation.purchases",
@@ -156,6 +156,11 @@ const navigation: NavigationItem[] = [
         labelKey: "navigation.reservationCalendar",
         href: "/requests/calendar",
         permission: "requests.read",
+      },
+      {
+        labelKey: "navigation.roomBookings",
+        href: "/bookings",
+        permission: "assignments.read",
       },
       {
         labelKey: "navigation.contacts",
@@ -186,6 +191,7 @@ const navigation: NavigationItem[] = [
 ];
 
 const pageNames: Record<string, string> = {
+  bookings: "navigation.roomBookings",
   dashboard: "navigation.overview",
   inventory: "navigation.inventory",
   favorites: "navigation.favorites",

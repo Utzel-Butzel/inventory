@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { requirePermission } from "@/lib/api-auth";
 import { stockScanResolveSchema } from "@/lib/scan-workflow-contract";
 import {
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    return Response.json(
+    return inventoryJson(authorization.identity,
       await resolveStockScan(
         authorization.identity.organizationId,
         parsed.data.workflowId,

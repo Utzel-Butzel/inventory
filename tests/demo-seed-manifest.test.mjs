@@ -40,6 +40,8 @@ test("demo manifest is coherent, fixed, and read-only by contract", () => {
   });
   assert.deepEqual(VIEWER_PERMISSIONS, [
     "inventory.read",
+    "inventory.price.read",
+    "inventory.location.read",
     "stock.read",
     "assignments.read",
     "counts.read",

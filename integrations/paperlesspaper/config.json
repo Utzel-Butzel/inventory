@@ -1,8 +1,8 @@
 {
   "name": "Open Inventory",
-  "version": "0.1.0",
+  "version": "0.6.0",
   "status": "alpha",
-  "description": "Stock levels, low-stock alerts and individual inventory items from your Open Inventory instance.",
+  "description": "Inventory stock and room booking displays with availability, upcoming meetings and a booking QR code.",
   "renderPage": "./render.html",
   "settingsPage": "./settings.html",
   "icon": "./assets/icon.png",
@@ -21,7 +21,11 @@
     "resourceId": "",
     "view": "stock",
     "search": "",
-    "maxItems": 12
+    "maxItems": 12,
+    "designMode": "standard",
+    "templateId": "",
+    "screenHtml": "",
+    "screenCss": ""
   },
   "formSchema": {
     "type": "object",
@@ -54,7 +58,9 @@
         "title": "View",
         "enum": [
           "stock",
-          "low-stock"
+          "low-stock",
+          "room-booking",
+          "room-display"
         ],
         "default": "stock",
         "inStettingsPage": true
@@ -91,6 +97,30 @@
         "type": "boolean",
         "title": "Use labelled demo data",
         "default": false,
+        "inStettingsPage": true
+      },
+      "designMode": {
+        "type": "string",
+        "title": "designMode",
+        "default": "standard",
+        "inStettingsPage": true
+      },
+      "templateId": {
+        "type": "string",
+        "title": "templateId",
+        "default": "",
+        "inStettingsPage": true
+      },
+      "screenHtml": {
+        "type": "string",
+        "title": "screenHtml",
+        "default": "",
+        "inStettingsPage": true
+      },
+      "screenCss": {
+        "type": "string",
+        "title": "screenCss",
+        "default": "",
         "inStettingsPage": true
       }
     }
@@ -149,6 +179,87 @@
         "1600x1200": "./screenshots/open-inventory-item-1600x1200.png",
         "1200x1600": "./screenshots/open-inventory-item-1200x1600.png"
       }
+    },
+    {
+      "color": "blue-light",
+      "title": "",
+      "sampleData": true,
+      "timeZone": "Europe/Berlin",
+      "baseUrl": "",
+      "apiKey": "",
+      "resourceId": "00000000-0000-4000-8000-000000000001",
+      "view": "room-booking",
+      "search": "",
+      "maxItems": 12,
+      "screenshots": {
+        "800x480": "./screenshots/open-inventory-room-busy-800x480.png",
+        "480x800": "./screenshots/open-inventory-room-busy-480x800.png",
+        "1600x1200": "./screenshots/open-inventory-room-busy-1600x1200.png",
+        "1200x1600": "./screenshots/open-inventory-room-busy-1200x1600.png"
+      }
+    },
+    {
+      "color": "blue-light",
+      "title": "",
+      "sampleData": true,
+      "timeZone": "Europe/Berlin",
+      "baseUrl": "",
+      "apiKey": "",
+      "resourceId": "00000000-0000-4000-8000-000000000002",
+      "view": "room-booking",
+      "search": "",
+      "maxItems": 12,
+      "screenshots": {
+        "800x480": "./screenshots/open-inventory-room-free-800x480.png",
+        "480x800": "./screenshots/open-inventory-room-free-480x800.png",
+        "1600x1200": "./screenshots/open-inventory-room-free-1600x1200.png",
+        "1200x1600": "./screenshots/open-inventory-room-free-1200x1600.png"
+      }
+    },
+    {
+      "color": "blue-light",
+      "title": "",
+      "sampleData": true,
+      "timeZone": "Europe/Berlin",
+      "baseUrl": "",
+      "apiKey": "",
+      "resourceId": "demo-display-grid",
+      "view": "room-display",
+      "search": "",
+      "maxItems": 12,
+      "screenshots": {
+        "800x480": "./screenshots/open-inventory-rooms-grid-800x480.png",
+        "480x800": "./screenshots/open-inventory-rooms-grid-480x800.png",
+        "1600x1200": "./screenshots/open-inventory-rooms-grid-1600x1200.png",
+        "1200x1600": "./screenshots/open-inventory-rooms-grid-1200x1600.png"
+      }
+    },
+    {
+      "color": "blue-light",
+      "title": "",
+      "sampleData": true,
+      "timeZone": "Europe/Berlin",
+      "baseUrl": "",
+      "apiKey": "",
+      "resourceId": "demo-display-list",
+      "view": "room-display",
+      "search": "",
+      "maxItems": 12,
+      "screenshots": {
+        "800x480": "./screenshots/open-inventory-rooms-list-800x480.png",
+        "480x800": "./screenshots/open-inventory-rooms-list-480x800.png",
+        "1600x1200": "./screenshots/open-inventory-rooms-list-1600x1200.png",
+        "1200x1600": "./screenshots/open-inventory-rooms-list-1200x1600.png"
+      }
     }
-  ]
+  ],
+  "requiredPermissions": [
+    "paper:content:write",
+    "paper:delivery:read"
+  ],
+  "capabilities": {
+    "contentPush": {
+      "callbackPath": "./api/paper-status"
+    }
+  }
 }

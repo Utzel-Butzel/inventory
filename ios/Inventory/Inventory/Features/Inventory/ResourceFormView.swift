@@ -273,7 +273,9 @@ struct ResourceFormView: View {
                     TextField(L10n.text("ui_serial_number_760abc3d"), text: $serialNumber)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    TextField(L10n.text("ui_location_shelf_or_room_5161bf8f"), text: $location)
+                    if state.canReadItemLocation {
+                        TextField(L10n.text("ui_location_shelf_or_room_5161bf8f"), text: $location)
+                    }
                     if resource == nil {
                         Stepper(L10n.text("ui_quantity_0_ae0b74e1", quantity), value: $quantity, in: 0 ... 1_000_000)
                     } else {
@@ -291,11 +293,13 @@ struct ResourceFormView: View {
                 .disabled(createdResource != nil)
 
                 Section(L10n.text("ui_value_and_priority_9c9275fa")) {
-                    TextField(L10n.text("ui_value_7e347daa"), text: $value)
-                        .keyboardType(.decimalPad)
-                    TextField(L10n.text("ui_currency_e_g_eur_452eecb5"), text: $currency)
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
+                    if state.canReadItemPrice {
+                        TextField(L10n.text("ui_value_7e347daa"), text: $value)
+                            .keyboardType(.decimalPad)
+                        TextField(L10n.text("ui_currency_e_g_eur_452eecb5"), text: $currency)
+                            .textInputAutocapitalization(.characters)
+                            .autocorrectionDisabled()
+                    }
                     Picker(L10n.text("ui_priority_787e02f4"), selection: $priority) {
                         ForEach(1 ... 5, id: \.self) { value in
                             Text("\(value)").tag(value)
@@ -304,16 +308,17 @@ struct ResourceFormView: View {
                 }
                 .disabled(createdResource != nil)
 
-                Section(L10n.text("ui_gps_position_6c51aa33")) {
-                    TextField(L10n.text("ui_latitude_c5049879"), text: $gpsLatitude)
-                        .keyboardType(.numbersAndPunctuation)
-                    TextField(L10n.text("ui_longitude_4c9aacde"), text: $gpsLongitude)
-                        .keyboardType(.numbersAndPunctuation)
-                    TextField(L10n.text("ui_altitude_in_meters_5e8e9876"), text: $gpsAltitude)
-                        .keyboardType(.numbersAndPunctuation)
+                if state.canReadItemLocation {
+                    Section(L10n.text("ui_gps_position_6c51aa33")) {
+                        TextField(L10n.text("ui_latitude_c5049879"), text: $gpsLatitude)
+                            .keyboardType(.numbersAndPunctuation)
+                        TextField(L10n.text("ui_longitude_4c9aacde"), text: $gpsLongitude)
+                            .keyboardType(.numbersAndPunctuation)
+                        TextField(L10n.text("ui_altitude_in_meters_5e8e9876"), text: $gpsAltitude)
+                            .keyboardType(.numbersAndPunctuation)
+                    }
+                    .disabled(createdResource != nil)
                 }
-                .disabled(createdResource != nil)
-
                 if !applicableCustomFieldDefinitions.isEmpty {
                     CustomFieldEditorSection(
                         definitions: applicableCustomFieldDefinitions,
@@ -571,17 +576,17 @@ struct ResourceFormView: View {
                             status: status,
                             sku: nullable(sku),
                             barcode: nullable(barcode),
-                            location: nullable(location),
+                            location: state.canReadItemLocation ? nullable(location) : .unchanged,
                             serialNumber: nullable(serialNumber),
-                            valueCents: formValues.valueCents.map(NullablePatch.value) ?? .null,
-                            currency: formValues.currency,
+                            valueCents: state.canReadItemPrice ? (formValues.valueCents.map(NullablePatch.value) ?? .null) : .unchanged,
+                            currency: state.canReadItemPrice ? formValues.currency : nil,
                             priority: priority,
                             tags: parsedTags,
                             categories: formValues.categories,
                             customFields: formValues.customFields,
-                            gpsLatitude: formValues.gpsLatitude.map(NullablePatch.value) ?? .null,
-                            gpsLongitude: formValues.gpsLongitude.map(NullablePatch.value) ?? .null,
-                            gpsAltitude: formValues.gpsAltitude.map(NullablePatch.value) ?? .null,
+                            gpsLatitude: state.canReadItemLocation ? (formValues.gpsLatitude.map(NullablePatch.value) ?? .null) : .unchanged,
+                            gpsLongitude: state.canReadItemLocation ? (formValues.gpsLongitude.map(NullablePatch.value) ?? .null) : .unchanged,
+                            gpsAltitude: state.canReadItemLocation ? (formValues.gpsAltitude.map(NullablePatch.value) ?? .null) : .unchanged,
                             notes: normalized(notes)
                         )
                     )
@@ -600,17 +605,17 @@ struct ResourceFormView: View {
                                 sku: optional(sku),
                                 barcode: optional(barcode),
                                 quantity: quantity,
-                                location: optional(location),
+                                location: state.canReadItemLocation ? optional(location) : nil,
                                 serialNumber: optional(serialNumber),
-                                valueCents: formValues.valueCents,
-                                currency: formValues.currency,
+                                valueCents: state.canReadItemPrice ? formValues.valueCents : nil,
+                                currency: state.canReadItemPrice ? formValues.currency : nil,
                                 priority: priority,
                                 tags: parsedTags,
                                 categories: formValues.categories,
                                 customFields: formValues.customFields,
-                                gpsLatitude: formValues.gpsLatitude,
-                                gpsLongitude: formValues.gpsLongitude,
-                                gpsAltitude: formValues.gpsAltitude,
+                                gpsLatitude: state.canReadItemLocation ? formValues.gpsLatitude : nil,
+                                gpsLongitude: state.canReadItemLocation ? formValues.gpsLongitude : nil,
+                                gpsAltitude: state.canReadItemLocation ? formValues.gpsAltitude : nil,
                                 notes: normalized(notes)
                             ),
                             idempotencyKey: createOperationID

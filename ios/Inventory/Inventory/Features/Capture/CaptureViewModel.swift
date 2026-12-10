@@ -282,13 +282,14 @@ final class CaptureViewModel: ObservableObject {
     }
 
     func makeSubmission(
+        includeLocation: Bool = true,
         imageModelID: String? = nil,
         maximumAIGeneratedImagePixelSize: Int = ImageSizePreferences
             .defaultAIGeneratedPixelSize,
         analysisPrompt: String? = nil,
         coverPrompt: String? = nil
     ) -> IntakeSubmission {
-        let coordinates = locationService.coordinates
+        let coordinates = includeLocation ? locationService.coordinates : nil
         let normalizedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let request = ResourceCreateRequest(
             name: normalizedName.isEmpty
@@ -297,7 +298,7 @@ final class CaptureViewModel: ObservableObject {
             type: resourceType,
             sku: sku.nilIfBlank,
             barcode: barcode.nilIfBlank,
-            location: locationName.nilIfBlank,
+            location: includeLocation ? locationName.nilIfBlank : nil,
             serialNumber: serialNumber.nilIfBlank,
             gpsLatitude: coordinates?.latitude,
             gpsLongitude: coordinates?.longitude,
@@ -316,7 +317,7 @@ final class CaptureViewModel: ObservableObject {
                 .validatedAIGeneratedPixelSize(maximumAIGeneratedImagePixelSize),
             analysisPrompt: AIPromptPreferences.validatedPrompt(analysisPrompt),
             coverPrompt: AIPromptPreferences.validatedPrompt(coverPrompt),
-            spatialPlacement: spatialPlacement,
+            spatialPlacement: includeLocation ? spatialPlacement : nil,
             research: autoResearch,
             analysisOverwrite: analysisOverwrite
         )

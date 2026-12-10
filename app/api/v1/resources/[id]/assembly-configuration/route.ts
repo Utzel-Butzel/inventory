@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 import { canAccessResource, requireResourcePermission } from "@/lib/api-auth";
 import { assemblyHttpError, customizeAssemblyConfiguration, previewAssemblyConfiguration } from "@/lib/assemblies";
@@ -31,7 +32,7 @@ async function handle(request: Request, context: Context, customize: boolean) {
     const result = customize
       ? await customizeAssemblyConfiguration(authorization.identity.organizationId, id, parsed.data, authorization.identity.subject, authorize)
       : await previewAssemblyConfiguration(authorization.identity.organizationId, id, parsed.data, authorize);
-    return Response.json(result);
+    return inventoryJson(authorization.identity, result);
   } catch (error) {
     const failure = assemblyHttpError(error, "Unable to resolve the finished configuration.");
     return Response.json({ error: failure.message }, { status: failure.status });

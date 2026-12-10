@@ -445,24 +445,28 @@ struct CaptureView: View {
                 .padding(10)
                 .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 13))
 
-                Button {
-                    model.locationService.requestCurrentLocation()
-                } label: {
-                    Label(
-                        model.locationService.coordinates == nil ? "GPS" : L10n.text("ui_gps_set_8af94f20"),
-                        systemImage: model.locationService.coordinates == nil ? "location" : "location.fill"
-                    )
-                    .frame(maxWidth: .infinity)
+                if state.canReadItemLocation && state.canManageSpatial {
+                    Button {
+                        model.locationService.requestCurrentLocation()
+                    } label: {
+                        Label(
+                            model.locationService.coordinates == nil ? "GPS" : L10n.text("ui_gps_set_8af94f20"),
+                            systemImage: model.locationService.coordinates == nil ? "location" : "location.fill"
+                        )
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(InventoryTheme.ink)
                 }
-                .buttonStyle(.bordered)
-                .tint(InventoryTheme.ink)
             }
 
-            TextField(L10n.text("ui_location_shelf_or_room_5161bf8f"), text: $model.locationName)
-                .padding(13)
-                .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 13))
+            if state.canReadItemLocation {
+                TextField(L10n.text("ui_location_shelf_or_room_5161bf8f"), text: $model.locationName)
+                    .padding(13)
+                    .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 13))
+            }
 
-            if let placement = model.spatialPlacement {
+            if state.canReadItemLocation, let placement = model.spatialPlacement {
                 HStack(spacing: 10) {
                     Image(systemName: "mappin.and.ellipse")
                         .foregroundStyle(InventoryTheme.accent)
@@ -584,6 +588,7 @@ struct CaptureView: View {
     private func submitCapture() {
         guard (!state.canUseAI || model.aiDefaultsLoaded), model.canSubmit, model.processingCount == 0 else { return }
         let submission = model.makeSubmission(
+            includeLocation: state.canReadItemLocation,
             imageModelID: state.selectedImageModelID,
             maximumAIGeneratedImagePixelSize: state.maximumAIGeneratedImagePixelSize,
             analysisPrompt: state.analysisPrompt,

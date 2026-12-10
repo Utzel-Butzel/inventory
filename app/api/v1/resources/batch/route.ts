@@ -1,3 +1,4 @@
+import { forbiddenItemField, forbiddenItemFieldResponse } from "@/lib/inventory-field-access";
 import { canAccessResource, requireIdentity } from "@/lib/api-auth";
 import { getResourceRecords } from "@/lib/access-control";
 import {
@@ -29,6 +30,8 @@ export async function PATCH(request: Request) {
     );
   }
 
+  const forbidden = forbiddenItemField(authorization.identity, parsed.data.changes);
+  if (forbidden) return forbiddenItemFieldResponse(forbidden);
   const selectedResources = await getResourceRecords(
     parsed.data.ids,
     authorization.identity.organizationId,
