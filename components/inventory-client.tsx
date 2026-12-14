@@ -3,7 +3,7 @@
 import { resourceTitleText } from "@/lib/resource-title";
 import { ResourceTitle } from "@/components/resource-title";
 import { OrganizationLink as Link } from "@/components/organization-routing";
-import { ResponsiveMediaImage } from "@/components/responsive-media-image";
+import { SquareCoverImage } from "@/components/responsive-media-image";
 import { Alert } from "@/components/ui";
 import { ListViewToolbar, ListViewResults, useListView } from "@/components/list-view";
 import { useT } from "next-i18next/client";
@@ -116,7 +116,7 @@ function ResourceVisual({
   const Icon = typeIcons[resource.type as keyof typeof typeIcons] ?? Box;
   if (resource.cover?.url) {
     return (
-      <ResponsiveMediaImage
+      <SquareCoverImage
         media={resource.cover}
         alt={resource.cover.altText || resource.name}
         widths={compact ? [96, 192] : [384, 640, 960]}

@@ -506,9 +506,15 @@ export const coverInputSchema = z.object({
 export const inventoryImageInputSchema = z.discriminatedUnion("mode", [
   z
     .object({
-      mode: z.literal("search"),
+      mode: z.enum(["search", "preview"]),
       ignoreLicense: z.boolean().optional(),
       query: z.string().trim().min(1).max(500).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      mode: z.literal("attach"),
+      token: z.string().min(1).max(32_768),
     })
     .strict(),
   z

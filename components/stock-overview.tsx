@@ -23,7 +23,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useT } from "next-i18next/client";
 
 import { Badge, Button, Card, EmptyState, Skeleton, cn } from "@/components/ui";
-import { ResponsiveMediaImage } from "@/components/responsive-media-image";
+import { SquareCoverImage } from "@/components/responsive-media-image";
 
 type StockFilter = "all" | "low" | "out" | "healthy" | "incoming";
 type StockState = "low" | "out" | "healthy";
@@ -151,7 +151,7 @@ function StockItemVisual({ item, state }: { item: StockItem; state: StockState }
   if (imageUrl && imageUrl !== failedUrl) {
     return (
       <span className="block size-12 shrink-0 overflow-hidden rounded-xl bg-surface-muted ring-1 ring-inset ring-border">
-        <ResponsiveMediaImage
+        <SquareCoverImage
           media={item.cover!}
           alt={item.cover?.altText || item.name}
           widths={[96, 192]}

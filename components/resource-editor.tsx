@@ -49,6 +49,7 @@ import {
 import { useT } from "next-i18next/client";
 
 import { AiPromptPicker, useAiPromptTemplates } from "@/components/ai-prompt-picker";
+import type { WebImagePreview } from "@/lib/inventory-web-image-search-contract";
 import type { AiPromptKind, AiPromptSelection } from "@/lib/ai-prompt-templates";
 import {
   ApiRequestError,
@@ -449,6 +450,82 @@ function AiActionModal({
   );
 }
 
+function ImageSelectionModal({
+  previews, busy, error, onAttach, onBack, onClose,
+}: {
+  previews: WebImagePreview[];
+  busy: boolean;
+  error: string | null;
+  onAttach: (token: string) => void;
+  onBack: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useT("resource");
+  const [selected, setSelected] = useState<WebImagePreview | null>(null);
+  return (
+    <AiActionModal
+      title={t("ai.selectImage")}
+      description={t("ai.selectImageHelp")}
+      actionLabel={t("ai.attachImage")}
+      actionDisabled={!selected}
+      actionIcon={<Paperclip size={15} />}
+      busy={busy}
+      onClose={onClose}
+      onAction={() => selected && onAttach(selected.token)}
+    >
+      <button
+        type="button"
+        onClick={onBack}
+        disabled={busy}
+        className="inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline"
+      >
+        <ArrowLeft size={15} />{t("ai.editImageSearch")}
+      </button>
+      {error && <p role="alert" className="text-sm text-warning">{error}</p>}
+      <fieldset disabled={busy} className="grid min-w-0 grid-cols-2 gap-3">
+        <legend className="sr-only">{t("ai.selectImage")}</legend>
+        {previews.map((item) => (
+          <div
+            key={item.token}
+            className={`min-w-0 overflow-hidden rounded-2xl border-2 focus-within:ring-2 focus-within:ring-brand-solid ${selected === item
+              ? "border-brand-solid bg-brand-soft"
+              : "border-border bg-surface-subtle hover:border-brand-border"}`}
+          >
+            <label className="block cursor-pointer">
+              <span className="relative block bg-white p-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={item.thumbnail} alt={item.altText} className="h-28 w-full object-contain sm:h-40" />
+                <input
+                  type="radio"
+                  name="web-image"
+                  checked={selected === item}
+                  onChange={() => setSelected(item)}
+                  className="absolute right-2 top-2 size-5 accent-brand-solid"
+                />
+              </span>
+              <span className="block break-words px-3 pt-2 text-xs font-semibold text-foreground">
+                {item.title}
+              </span>
+              {item.suggestedModel && (
+                <span className="mt-1 block break-words px-3 text-xs font-medium text-warning">
+                  {t("ai.suggestedModel", { model: item.suggestedModel })}
+                </span>
+              )}
+            </label>
+            <div className="space-y-1 break-words px-3 pb-3 pt-1 text-xs text-muted">
+              <a href={item.sourcePageUrl} target="_blank" rel="noopener noreferrer" className="text-brand underline">
+                {new URL(item.sourcePageUrl).hostname}
+              </a>
+              <p>{item.license || t("ai.unknownImageLicense")}</p>
+              {item.attribution && <p>{item.attribution}</p>}
+            </div>
+          </div>
+        ))}
+      </fieldset>
+    </AiActionModal>
+  );
+}
+
 export function ResourceEditor({
   resourceId,
   canDelete = false,
@@ -520,6 +597,8 @@ export function ResourceEditor({
     "search" | "generate"
   >("search");
   const [imageSearchQuery, setImageSearchQuery] = useState("");
+  const [imageResults, setImageResults] = useState<WebImagePreview[]>([]);
+  const [imageError, setImageError] = useState<string | null>(null);
   const [imageIgnoreLicense, setImageIgnoreLicense] = useState(false);
   const promptLibrary = useAiPromptTemplates();
   const [promptSelections, setPromptSelections] = useState<Partial<Record<AiPromptKind, AiPromptSelection>>>({});
@@ -593,7 +672,6 @@ export function ResourceEditor({
       setResource(response.resource);
       setForm(toForm(response.resource));
       setCustomFields(response.resource.customFields ?? {});
-      setImageSearchQuery((current) => current || response.resource.name);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : t("errors.load"));
     } finally {
@@ -935,6 +1013,8 @@ export function ResourceEditor({
 
   const imageGenerationErrorMessage = (error: unknown, fallback: string) => {
     if (error instanceof ApiRequestError) {
+      if (error.details.code === "AI_IMAGE_SELECTION_EXPIRED") return t("errors.imageSelectionExpired");
+      if (error.details.code === "AI_IMAGE_SELECTION_UNAVAILABLE") return t("errors.imageSelectionUnavailable");
       if (error.details.code === "AI_IMAGE_NOT_FOUND") return t("errors.imageNotFound");
       if (error.details.code === "AI_REUSABLE_IMAGE_NOT_FOUND") return t("errors.reusableImageNotFound");
       if (error.details.code === "AI_IMAGE_GENERATION_DISABLED") {
@@ -993,47 +1073,50 @@ export function ResourceEditor({
     }
   };
 
-  const runImageAcquisition = async (id = resourceId) => {
-    if (!id) return null;
+  const clearImageResults = () => {
+    setImageResults([]);
+    setImageError(null);
+  };
+
+  const closeImageDialog = () => {
+    clearImageResults();
+    setAiDialog(null);
+  };
+
+  const runImageAcquisition = async (token?: string) => {
+    if (!resourceId || aiAction) return;
     setAiAction("image");
-    setError(null);
+    setImageError(null);
+    const input = token
+      ? { mode: "attach", token }
+      : imageAcquisitionMode === "search"
+        ? { mode: "preview", query: imageSearchQuery.trim() || undefined, ignoreLicense: imageIgnoreLicense }
+        : {
+            mode: "generate",
+            ...promptSelections.image,
+            ...(imageModelPreference.selectedModelId
+              ? { modelId: imageModelPreference.selectedModelId }
+              : {}),
+          };
     try {
-      const response = await fetchJson<{ resource: ClientResource }>(
-        `/api/v1/resources/${id}/image`,
+      const response = await fetchJson<{ previews: WebImagePreview[] } | { resource: ClientResource }>(
+        `/api/v1/resources/${resourceId}/image`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(
-            imageAcquisitionMode === "search"
-              ? {
-                  mode: "search",
-                  query: imageSearchQuery.trim() || undefined,
-                  ignoreLicense: imageIgnoreLicense,
-                }
-              : {
-                  mode: "generate",
-                  ...promptSelections.image,
-                  ...(imageModelPreference.selectedModelId
-                    ? { modelId: imageModelPreference.selectedModelId }
-                    : {}),
-                },
-          ),
+          body: JSON.stringify(input),
         },
       );
+      if ("previews" in response) {
+        setImageResults(response.previews);
+        return;
+      }
+      if (!("resource" in response)) throw new Error(t("errors.image"));
       setResource(response.resource);
-      setForm(toForm(response.resource));
-      setCustomFields(response.resource.customFields ?? {});
-      setNotice(
-        imageAcquisitionMode === "search"
-          ? t("notices.imageSearchComplete")
-          : t("notices.imageGenerationComplete"),
-      );
-      return response.resource;
-    } catch (imageError) {
-      setError(
-        imageGenerationErrorMessage(imageError, t("errors.image")),
-      );
-      return null;
+      setNotice(token ? t("notices.imageSearchComplete") : t("notices.imageGenerationComplete"));
+      closeImageDialog();
+    } catch (error) {
+      setImageError(imageGenerationErrorMessage(error, t("errors.image")));
     } finally {
       setAiAction(null);
     }
@@ -2042,6 +2125,7 @@ export function ResourceEditor({
                     disabled={Boolean(aiAction)}
                     onClick={() => {
                       setImageAcquisitionMode(canResearchAi ? "search" : "generate");
+                      setImageSearchQuery(form.name.trim() || resource?.name || "");
                       setAiDialog("image");
                     }}
                     className="flex min-h-16 min-w-0 flex-col items-start justify-center gap-1.5 rounded-xl border border-border bg-surface-subtle px-3 py-2.5 text-left text-xs font-semibold leading-4 text-muted-strong transition hover:border-brand-border hover:bg-brand-soft hover:text-brand disabled:text-muted disabled:opacity-50"
@@ -2237,7 +2321,16 @@ export function ResourceEditor({
         </details>
       </AiActionModal>
     ) : null}
-    {aiDialog === "image" ? (
+    {aiDialog === "image" && imageResults.length > 0 ? (
+      <ImageSelectionModal
+        previews={imageResults}
+        busy={aiAction === "image"}
+        error={imageError}
+        onAttach={runImageAcquisition}
+        onBack={clearImageResults}
+        onClose={closeImageDialog}
+      />
+    ) : aiDialog === "image" ? (
       <AiActionModal
         title={t("ai.imageModalTitle")}
         description={t("ai.imageModalDescription")}
@@ -2259,13 +2352,10 @@ export function ResourceEditor({
             ? aiCostEstimates?.imageSearch
             : generatedImageCostEstimate
         }
-        onClose={() => setAiDialog(null)}
-        onAction={() => {
-          void runImageAcquisition(resourceId).then((result) => {
-            if (result) setAiDialog(null);
-          });
-        }}
+        onClose={closeImageDialog}
+        onAction={() => void runImageAcquisition()}
       >
+        {imageError && <p role="alert" className="text-sm text-warning">{imageError}</p>}
         <fieldset disabled={aiAction === "image"}>
           <legend className="text-xs font-semibold text-muted-strong">
             {t("ai.imageSource")}
@@ -2291,7 +2381,7 @@ export function ResourceEditor({
                     name="image-acquisition-mode"
                     value={mode}
                     checked={selected}
-                    onChange={() => setImageAcquisitionMode(mode)}
+                    onChange={() => { setImageError(null); setImageAcquisitionMode(mode); }}
                     className="sr-only"
                   />
                   <span className="flex items-center gap-2 text-xs font-semibold text-muted-strong">
@@ -2317,6 +2407,12 @@ export function ResourceEditor({
               <input
                 value={imageSearchQuery}
                 onChange={(event) => setImageSearchQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    void runImageAcquisition();
+                  }
+                }}
                 disabled={aiAction === "image"}
                 placeholder={resource?.name ?? t("ai.imageSearchPlaceholder")}
                 maxLength={500}

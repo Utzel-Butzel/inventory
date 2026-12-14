@@ -28,7 +28,12 @@ import {
 } from "@/lib/ai-rate-limit";
 import { requireResourcePermission } from "@/lib/api-auth";
 import { db } from "@/lib/db";
-import { downloadExternalImage } from "@/lib/external-image";
+import {
+  downloadSelection,
+  readWebImageSelection,
+  resolveWebImages,
+  webImagePreviews,
+} from "@/lib/web-image-selection";
 import { hashIdempotentPayload, readIdempotencyKey } from "@/lib/idempotency";
 import { resolveImageGenerationModel } from "@/lib/image-generation-models";
 import { getResource } from "@/lib/resources";
@@ -66,20 +71,35 @@ export async function POST(request: Request, context: Context) {
   }
   const authorization = await requireResourcePermission(
     request,
-    parsed.data.mode === "search" ? "ai.research" : "ai.images",
+    parsed.data.mode === "generate" ? "ai.images" : "ai.research",
     id,
   );
   if (authorization.response) return authorization.response;
+  const scope = {
+    organizationId: authorization.identity.organizationId,
+    resourceId: id,
+    actor: authorization.identity.subject,
+  };
+  const selection = parsed.data.mode === "attach"
+    ? readWebImageSelection(scope, parsed.data.token)
+    : null;
+  if (parsed.data.mode === "attach" && !selection) {
+    return Response.json(
+      { error: "Please search again.", code: "AI_IMAGE_SELECTION_EXPIRED" },
+      { status: 422 },
+    );
+  }
   const idempotency = readIdempotencyKey(request);
   if (idempotency.error) return idempotency.error;
 
-  const operation = parsed.data.mode === "search" ? "research" : "cover";
+  const key = idempotency.key ?? selection?.key ?? null;
+  const operation = parsed.data.mode === "generate" ? "cover" : "research";
   let operationId: string | null = null;
-  if (idempotency.key) {
+  if (key) {
     const claim = await claimAiOperation({
       organizationId: authorization.identity.organizationId,
       operation,
-      idempotencyKey: idempotency.key,
+      idempotencyKey: key,
       resourceId: id,
       requestHash: hashIdempotentPayload({
         actor: authorization.identity.subject,
@@ -88,7 +108,7 @@ export async function POST(request: Request, context: Context) {
       }),
     });
     if (claim.kind !== "claimed") {
-      return respondToAiOperationClaim(claim, idempotency.key, authorization.identity);
+      return respondToAiOperationClaim(claim, key, authorization.identity);
     }
     operationId = claim.operationId;
   }
@@ -112,7 +132,7 @@ export async function POST(request: Request, context: Context) {
       body: responseBody,
       status,
       headers,
-      idempotencyKey: idempotency.key,
+      idempotencyKey: key,
     });
   };
   const finishTransient = async (
@@ -135,7 +155,7 @@ export async function POST(request: Request, context: Context) {
       body: responseBody,
       status,
       headers,
-      idempotencyKey: idempotency.key,
+      idempotencyKey: key,
     });
   };
 
@@ -170,37 +190,39 @@ export async function POST(request: Request, context: Context) {
   }
 
   let limit;
-  try {
-    limit = await consumePaidAiRateLimit({
-      organizationId: authorization.identity.organizationId,
-      operation,
-      identity: authorization.identity,
-    });
-  } catch (error) {
-    console.error("Unable to check the AI image rate limit.", error);
-    return finishTransient(
-      { error: "AI rate limiting is temporarily unavailable." },
-      503,
-    );
-  }
-  if (!limit.allowed) {
-    return finishTransient(
-      {
-        error: limit.disabled
-          ? "AI image acquisition is disabled by the administrator."
-          : parsed.data.mode === "search"
-            ? "AI research limit reached. Try again shortly."
-            : "Image generation limit reached. Try again later.",
-        code: parsed.data.mode === "generate"
-          ? limit.disabled ? "AI_IMAGE_GENERATION_DISABLED" : "AI_IMAGE_RATE_LIMIT_REACHED"
-          : "AI_RESEARCH_RATE_LIMIT_REACHED",
-        limit: limit.limit,
-        retryAfterSeconds: limit.retryAfterSeconds,
-        resetsAt: limit.resetsAt.toISOString(),
-      },
-      429,
-      paidAiRateLimitHeaders(limit),
-    );
+  if (!selection) {
+    try {
+      limit = await consumePaidAiRateLimit({
+        organizationId: authorization.identity.organizationId,
+        operation,
+        identity: authorization.identity,
+      });
+    } catch (error) {
+      console.error("Unable to check the AI image rate limit.", error);
+      return finishTransient(
+        { error: "AI rate limiting is temporarily unavailable." },
+        503,
+      );
+    }
+    if (!limit.allowed) {
+      return finishTransient(
+        {
+          error: limit.disabled
+            ? "AI image acquisition is disabled by the administrator."
+            : parsed.data.mode !== "generate"
+              ? "AI research limit reached. Try again shortly."
+              : "Image generation limit reached. Try again later.",
+          code: parsed.data.mode === "generate"
+            ? limit.disabled ? "AI_IMAGE_GENERATION_DISABLED" : "AI_IMAGE_RATE_LIMIT_REACHED"
+            : "AI_RESEARCH_RATE_LIMIT_REACHED",
+          limit: limit.limit,
+          retryAfterSeconds: limit.retryAfterSeconds,
+          resetsAt: limit.resetsAt.toISOString(),
+        },
+        429,
+        paidAiRateLimitHeaders(limit),
+      );
+    }
   }
 
   try {
@@ -216,31 +238,54 @@ export async function POST(request: Request, context: Context) {
       details: Record<string, unknown>;
     };
 
-    if (parsed.data.mode === "search") {
-      const searchInput = parsed.data;
-      const searchContext = {
-        name: resource.name,
-        description: resource.description,
-        type: resource.type,
-        sku: resource.sku,
-        serialNumber: resource.serialNumber,
-        barcode: resource.barcode,
-        tags: resource.tags,
-        categories: resource.categories,
-      };
-      const { candidate, model } = await trackAiUsage({
-        organizationId: authorization.identity.organizationId,
-        estimate: aiUsageEstimate({ action: "image_search" }),
-        actor: authorization.identity,
-        resourceId: id,
-        metadata: { kind: "web_image_search" },
-        run: () => searchInventoryWebImage({
-          resource: searchContext,
-          query: searchInput.query,
-          ignoreLicense: searchInput.ignoreLicense,
-        }),
-      });
-      const downloaded = await downloadExternalImage(candidate.imageUrl);
+    if (parsed.data.mode !== "generate") {
+      let webImage;
+      if (parsed.data.mode === "attach") {
+        const downloaded = await downloadSelection(selection!);
+        if (!downloaded) {
+          return finish({
+            error: "The selected image changed or became unavailable.",
+            code: "AI_IMAGE_SELECTION_UNAVAILABLE",
+          }, 422);
+        }
+        webImage = { ...selection!, downloaded };
+      } else {
+        const searchInput = parsed.data;
+        const searchContext = {
+          name: resource.name,
+          description: resource.description,
+          type: resource.type,
+          sku: resource.sku,
+          serialNumber: resource.serialNumber,
+          barcode: resource.barcode,
+          tags: resource.tags,
+          categories: resource.categories,
+        };
+        const result = await trackAiUsage({
+          organizationId: authorization.identity.organizationId,
+          estimate: aiUsageEstimate({ action: "image_search" }),
+          actor: authorization.identity,
+          resourceId: id,
+          metadata: { kind: "web_image_search" },
+          run: () => searchInventoryWebImage({
+            preview: searchInput.mode === "preview",
+            resource: searchContext,
+            query: searchInput.query,
+            ignoreLicense: searchInput.ignoreLicense,
+          }),
+        });
+        const ignoreLicense = searchInput.ignoreLicense ?? false;
+        const matches = await resolveWebImages(
+          result.candidates, ignoreLicense, searchInput.mode === "preview",
+        );
+        if (searchInput.mode === "preview") {
+          const previews = await webImagePreviews(scope, matches, result.model, ignoreLicense);
+          return finish({ previews }, 200, { "Cache-Control": "private, no-store" });
+        }
+        // Older clients expect a single image to be attached immediately.
+        webImage = { ...matches[0]!, model: result.model, ignoreLicense };
+      }
+      const { candidate, downloaded, model, ignoreLicense } = webImage;
       acquired = {
         bytes: downloaded.bytes,
         mimeType: downloaded.mimeType,
@@ -254,7 +299,8 @@ export async function POST(request: Request, context: Context) {
         ),
         details: {
           mode: "search",
-          ignoreLicense: searchInput.ignoreLicense ?? false,
+          ignoreLicense,
+          suggestedModel: candidate.suggestedModel,
           title: candidate.title,
           attribution: candidate.attribution,
           license: candidate.license,
@@ -424,13 +470,13 @@ export async function POST(request: Request, context: Context) {
       reader: authorization.identity,
       body: responseBody,
       status: 200,
-      idempotencyKey: idempotency.key,
+      idempotencyKey: key,
     });
   } catch (error) {
     if (error instanceof InventoryWebImageNotFoundError) {
       return finish({ error: error.message, code: error.code }, 422);
     }
-    if (error instanceof AiMonthlyBudgetExceededError) {
+    if (error instanceof AiMonthlyBudgetExceededError && limit) {
       return finishTransient(
         aiBudgetErrorBody(error),
         429,

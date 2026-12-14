@@ -46,7 +46,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { CustomFieldValueDisplay } from "@/components/custom-field-inputs";
 import { MarkdownContent } from "@/components/markdown-content";
-import { ResponsiveMediaImage } from "@/components/responsive-media-image";
+import { ResponsiveMediaImage, SquareCoverImage } from "@/components/responsive-media-image";
 import { ResourceShareButton } from "@/components/resource-share-button";
 import { UsdzModelViewer } from "@/components/usdz-model-viewer";
 import {
@@ -880,7 +880,7 @@ export function ResourceDetails({
               <div className="grid border-b border-border lg:grid-cols-2">
                 {articleImage ? (
                   <div className="relative aspect-square self-start overflow-hidden bg-[radial-gradient(circle_at_50%_35%,var(--color-surface),var(--color-surface-muted))]">
-                    <ResponsiveMediaImage
+                    <SquareCoverImage
                       media={articleImage}
                       alt={articleImage.altText}
                       widths={[640, 960, 1280]}
@@ -937,7 +937,7 @@ export function ResourceDetails({
                   isRoom ? "aspect-[3/2]" : "aspect-square"
                 }`}
               >
-                <ResponsiveMediaImage
+                <SquareCoverImage
                   media={articleImage}
                   alt={articleImage.altText}
                   widths={[640, 960, 1280]}
