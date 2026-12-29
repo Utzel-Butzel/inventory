@@ -29,7 +29,15 @@ export default async function WooCommerceSettingsPage() {
         title={t("pages.woocommerce.title")}
         description={t("pages.woocommerce.description")}
       />
-      <WooCommerceConnectionManager />
+      <WooCommerceConnectionManager
+        canExportStock={
+          !identity.organization.isReadOnly &&
+          identity.permissions.includes("inventory.read") &&
+          identity.permissions.includes("inventory.export") &&
+          identity.permissions.includes("stock.read") &&
+          identity.permissions.includes("stock.manage")
+        }
+      />
     </>
   );
 }

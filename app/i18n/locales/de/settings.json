@@ -432,6 +432,29 @@
       "title": "Integrationsverschlüsselung ist nicht konfiguriert",
       "description": "Setze INTEGRATION_ENCRYPTION_KEY auf einen neuen 32-Byte-Base64url-Wert oder einen 64-stelligen Hexadezimalwert, bevor du einen Shop verbindest."
     },
+    "exportStock": {
+      "title": "Bestand an WooCommerce übertragen",
+      "description": "Vergleiche eine SKU mit einem einfachen Shopprodukt mit eigener Bestandsführung. Erst nach deiner Bestätigung ändert sich der Shopbestand.",
+      "preview": "Bestände vergleichen",
+      "busy": "WooCommerce wird abgefragt …",
+      "compare": "Shopbestand {{current}} · Bestand in Inventory {{target}}",
+      "warning": "Die Übertragung ersetzt den Shopbestand. Prüfe vorher alle offenen Bestellungen und vermeide gleichzeitige Verkäufe. Die Vorschau gilt zwei Minuten.",
+      "confirm": "Shopbestand auf {{target}} setzen",
+      "equal": "Die Bestände stimmen überein.",
+      "saved": "WooCommerce hat den neuen Bestand bestätigt.",
+      "errors": {
+        "invalid": "Gib eine einzelne gültige SKU ein.",
+        "inactive": "Aktiviere zuerst den Auftragssync für diesen Shop.",
+        "forbidden": "Dir fehlt die Berechtigung für diese Übertragung oder deine Sitzung ist abgelaufen.",
+        "orders": "Gleiche zuerst alle fehlerhaften Shopbestellungen ab.",
+        "item": "Für diese SKU ist kein eindeutiger Artikel mit mengenbasiertem, nicht negativem Bestand eingerichtet.",
+        "product": "Benötigt wird ein eindeutiges einfaches Produkt mit exakt passender SKU, eigener Bestandsführung und ohne Lieferrückstände.",
+        "stale": "Die Vorschau ist abgelaufen oder Daten haben sich geändert. Vergleiche die Bestände erneut.",
+        "verify": "Die Übertragung konnte nicht bestätigt werden. Prüfe den Bestand direkt im Shop, bevor du fortfährst.",
+        "limit": "Zu viele Anfragen. Warte eine Minute und versuche es erneut.",
+        "unavailable": "WooCommerce ist momentan nicht erreichbar. Prüfe die Verbindung."
+      }
+    },
     "guide": {
       "title": "API-Zugangsdaten in WooCommerce erstellen",
       "step1": "Öffne WooCommerce → Einstellungen → Erweitert → REST API und füge einen Schlüssel hinzu.",

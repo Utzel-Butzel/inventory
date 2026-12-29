@@ -432,6 +432,29 @@
       "title": "Integration encryption is not configured",
       "description": "Set INTEGRATION_ENCRYPTION_KEY to a new 32-byte base64url value or a 64-character hexadecimal value before connecting a store."
     },
+    "exportStock": {
+      "title": "Send stock to WooCommerce",
+      "description": "Compare one SKU with a simple product that manages its own stock. The store changes only after you confirm.",
+      "preview": "Compare stock",
+      "busy": "Contacting WooCommerce…",
+      "compare": "Store stock {{current}} · Inventory stock {{target}}",
+      "warning": "This replaces the store quantity. Check pending orders first and avoid simultaneous sales. The preview expires in two minutes.",
+      "confirm": "Set store stock to {{target}}",
+      "equal": "Stock levels match.",
+      "saved": "WooCommerce confirmed the new stock level.",
+      "errors": {
+        "invalid": "Enter one valid SKU.",
+        "inactive": "Enable order sync for this store first.",
+        "forbidden": "The required permissions are missing or your session has expired.",
+        "orders": "Reconcile failed store orders first.",
+        "item": "This SKU needs one matching item with non-negative bulk stock.",
+        "product": "Use one simple product with the exact SKU, stock management enabled and backorders disabled.",
+        "stale": "The preview expired or the data changed. Compare stock again.",
+        "verify": "Could not confirm the update. Check the stock in the store before continuing.",
+        "limit": "Too many requests. Wait a minute and try again.",
+        "unavailable": "WooCommerce is unavailable. Check your connection."
+      }
+    },
     "guide": {
       "title": "Create the API credentials in WooCommerce",
       "step1": "Open WooCommerce → Settings → Advanced → REST API and add a key.",

@@ -269,6 +269,64 @@ paths:
         "204": { description: "Connection removed, or no connection existed" }
         "401": { description: An authenticated browser session is required }
         "403": { description: Browser session lacks webhooks.manage }
+  /integrations/woocommerce/stock-export:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+    post:
+      tags: [Integrations]
+      summary: Compare and confirm one bulk stock level in WooCommerce
+      description: >-
+        Requires an active order sync and a same-origin browser session with
+        webhooks.manage, inventory.read, inventory.export, stock.read and stock.manage.
+        Preview looks up one simple product with stock management enabled and no
+        backorders. Confirm rechecks both stores and replaces the WooCommerce
+        quantity with the current Inventory quantity. Never retry a failed write
+        without verifying the store first.
+      security: [{ adminSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, sku]
+                  properties:
+                    action: { type: string, enum: [preview] }
+                    sku: { type: string, minLength: 1, maxLength: 80 }
+                - type: object
+                  additionalProperties: false
+                  required: [action, sku, token]
+                  properties:
+                    action: { type: string, enum: [confirm] }
+                    sku: { type: string, minLength: 1, maxLength: 80 }
+                    token: { type: string, maxLength: 7500 }
+      responses:
+        "200":
+          description: The preview token expires in two minutes and is null after confirmation or when quantities already match.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sku, name, productId, storeUrl, current, target, token]
+                properties:
+                  sku: { type: string }
+                  name: { type: string }
+                  productId: { type: integer }
+                  storeUrl: { type: string, format: uri }
+                  current: { type: integer, description: Shop quantity before the update }
+                  target: { type: integer, description: Inventory quantity }
+                  token: { type: [string, "null"] }
+        "400": { description: Invalid JSON }
+        "401": { description: Browser session required }
+        "403": { description: Origin or permissions rejected }
+        "409": { description: Ineligible product, sync issue, stale preview or unconfirmed write }
+        "413": { description: Request exceeds 8192 bytes }
+        "415": { description: JSON required }
+        "422": { description: Invalid export request }
+        "429": { description: Rate limit exceeded }
+        "502": { description: Store unavailable or update could not be verified }
   /integrations/woocommerce/test:
     parameters:
       - { $ref: "#/components/parameters/OrganizationId" }
