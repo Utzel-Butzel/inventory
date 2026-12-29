@@ -158,7 +158,7 @@
     "@types/three": "^0.185.4",
     "@types/web-push": "^3.6.4",
     "drizzle-kit": "^0.31.10",
-    "esbuild": "0.28.0",
+    "esbuild": "0.28.1",
     "eslint": "^9.39.4",
     "eslint-config-next": "16.1.6",
     "pdf-lib": "^1.17.1",
