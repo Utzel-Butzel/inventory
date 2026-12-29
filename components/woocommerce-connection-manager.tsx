@@ -20,6 +20,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useT } from "next-i18next/client";
 
 import { Badge, Button, Card, Skeleton } from "@/components/ui";
+import { WooCommerceStockExport } from "@/components/woocommerce-stock-export";
 
 type WooCommerceConnection = {
   id: string;
@@ -90,7 +91,7 @@ function formatDate(value: string | null, locale: string, empty: string) {
   }).format(date);
 }
 
-export function WooCommerceConnectionManager() {
+export function WooCommerceConnectionManager({ canExportStock }: { canExportStock: boolean }) {
   const { t, i18n } = useT("settings");
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const [connection, setConnection] = useState<WooCommerceConnection | null>(
@@ -580,6 +581,10 @@ export function WooCommerceConnectionManager() {
             </div>
           ) : null}
         </Card>
+      ) : null}
+
+      {canExportStock && !editing && connection?.syncEnabled && connection.status === "connected" ? (
+        <WooCommerceStockExport key={connection.id + connection.storeUrl} storeUrl={connection.storeUrl} />
       ) : null}
 
       {connection ? (

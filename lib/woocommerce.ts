@@ -114,7 +114,7 @@ async function resolveWooCommerceTarget(url: string, signal: AbortSignal) {
   return addresses;
 }
 
-type WooCommerceHttpMethod = "GET" | "POST" | "DELETE";
+type WooCommerceHttpMethod = "GET" | "POST" | "PUT" | "DELETE";
 
 async function wooCommerceRequest(options: {
   url: string;
