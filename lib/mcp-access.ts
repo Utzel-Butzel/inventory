@@ -37,6 +37,8 @@ export async function enforceMcpRateLimit(
   const bucketKey = createHash("sha256")
     .update(principalHash + ":" + operation)
     .digest("hex");
+  // Reuse the timestamps encoded by the INSERT in the atomic conflict update.
+  const expired = sql`${mcpRateLimitBuckets.expiresAt} <= excluded.window_started_at`;
   const [bucket] = await db
     .insert(mcpRateLimitBuckets)
     .values({
@@ -55,9 +57,9 @@ export async function enforceMcpRateLimit(
         mcpRateLimitBuckets.bucketKey,
       ],
       set: {
-        requestCount: sql`case when ${mcpRateLimitBuckets.expiresAt} <= ${now} then 1 else ${mcpRateLimitBuckets.requestCount} + 1 end`,
-        windowStartedAt: sql`case when ${mcpRateLimitBuckets.expiresAt} <= ${now} then ${now} else ${mcpRateLimitBuckets.windowStartedAt} end`,
-        expiresAt: sql`case when ${mcpRateLimitBuckets.expiresAt} <= ${now} then ${expiresAt} else ${mcpRateLimitBuckets.expiresAt} end`,
+        requestCount: sql`case when ${expired} then 1 else ${mcpRateLimitBuckets.requestCount} + 1 end`,
+        windowStartedAt: sql`case when ${expired} then excluded.window_started_at else ${mcpRateLimitBuckets.windowStartedAt} end`,
+        expiresAt: sql`case when ${expired} then excluded.expires_at else ${mcpRateLimitBuckets.expiresAt} end`,
         updatedAt: now,
       },
     })
