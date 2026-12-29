@@ -270,8 +270,8 @@ store-account blockers and Android instructions, see
 [Mobile Release](../../docs/mobile-release.md).
 
 Fastlane is pinned through the root `Gemfile`, and all commands run from the
-repository root. The initial setup needs Ruby 3.2 or newer with Bundler (Ruby
-3.3 or newer is recommended), Xcode 26 or newer, and an Apple Distribution
+repository root. The initial setup needs Ruby 3.3 or newer with Bundler,
+Xcode 26 or newer, and an Apple Distribution
 signing identity for team `6CXYQL7FXP`. Automatic signing also expects the team
 to be signed in and configured in Xcode. Xcode is allowed to refresh the
 matching App Store provisioning profile during IPA export; this is necessary

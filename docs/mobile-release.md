@@ -132,7 +132,7 @@ Länder, Tester, Data Safety und Store-Grafiken werden in Play Console gepflegt.
 
 ## iOS: neuer Eintrag und TestFlight
 
-Xcode mit dem aktuell von Apple verlangten iOS-SDK, Ruby 3.2+ und die im
+Xcode mit dem aktuell von Apple verlangten iOS-SDK, Ruby 3.3+ und die im
 `Gemfile.lock` festgelegten Gems verwenden. Lokal geprüft mit Xcode 27.1.
 Apple-Team: `6CXYQL7FXP`. Apple-ID laut Kontoinhaber: `robert@wirewire.de`.
 
