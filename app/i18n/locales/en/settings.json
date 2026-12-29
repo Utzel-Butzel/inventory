@@ -433,6 +433,7 @@
       "description": "Set INTEGRATION_ENCRYPTION_KEY to a new 32-byte base64url value or a 64-character hexadecimal value before connecting a store."
     },
     "exportStock": {
+      "sku": "Product SKU",
       "title": "Send stock to WooCommerce",
       "description": "Compare one SKU with a simple product that manages its own stock. The store changes only after you confirm.",
       "preview": "Compare stock",

@@ -579,7 +579,7 @@ export function BookingPublic({
           </>
         )}
         <footer className="text-sm opacity-60">
-          Open Inventory
+          {tr("brand")}
           {data ? ` · ${tr("updated")}: ${format(data.generatedAt)}` : ""}
         </footer>
       </div>

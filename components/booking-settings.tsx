@@ -698,8 +698,8 @@ export function BookingSettings({
                     defaultValue={editing?.options.timeFormat ?? "24"}
                     className={field}
                   >
-                    <option value="24">24 h</option>
-                    <option value="12">12 h</option>
+                    <option value="24">{tr("clock24")}</option>
+                    <option value="12">{tr("clock12")}</option>
                   </select>,
                 )}
               </div>
@@ -787,13 +787,13 @@ export function BookingSettings({
               "provider",
               <select name="provider" className={field}>
                 <option value="google" disabled={!calendars?.configured.google}>
-                  Google Calendar
+                  {tr("googleCalendar")}
                 </option>
                 <option
                   value="microsoft"
                   disabled={!calendars?.configured.microsoft}
                 >
-                  Microsoft 365 / Exchange Online
+                  {tr("microsoftCalendar")}
                 </option>
               </select>,
             )}
