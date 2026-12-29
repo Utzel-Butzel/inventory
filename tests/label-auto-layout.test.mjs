@@ -9,7 +9,11 @@ import { readyLabelDimensions } from '../lib/label-print-dimensions.ts';
 const box = { x: 0, y: 0, width: 20, height: 50, visible: true };
 const setup = { id: 'fixture', name: 'Row', widthMm: 50, heightMm: 20, revision: 1, createdAt: '', updatedAt: '',
   elements: [{ ...box, type: 'name', x: 10 }, { ...box, type: 'subtitle', x: 30 }, { ...box, type: 'image', x: 70 }] };
-const input = value => { const { id, revision, createdAt, updatedAt, ...rest } = value; return rest; };
+const input = value => {
+  const draft = { ...value };
+  for (const key of ['id', 'revision', 'createdAt', 'updatedAt']) delete draft[key];
+  return draft;
+};
 const mm = (element, dimension, size) => element[dimension] / 100 * size;
 const near = (a, b) => assert.ok(Math.abs(a - b) < 0.000001, `${a} != ${b}`);
 

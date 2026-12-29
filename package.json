@@ -35,7 +35,7 @@
     "test:i18n": "node --experimental-strip-types --test tests/ui-i18n.test.mjs tests/ui-i18n-source.test.mjs tests/native-i18n.test.mjs",
     "test:custom-fields": "node --experimental-strip-types --experimental-loader ./tests/support/typescript-paths-loader.mjs --test tests/custom-field-contract.test.mjs",
     "test:access-control": "node --experimental-strip-types --experimental-loader ./tests/support/typescript-paths-loader.mjs --test tests/access-control-contract.test.mjs tests/access-control-validators.test.mjs",
-    "test:mcp": "node --experimental-strip-types --experimental-loader ./tests/support/typescript-paths-loader.mjs --test tests/mcp-contract.test.mjs",
+    "test:mcp": "node --experimental-transform-types --experimental-loader ./tests/support/auth-loader.mjs --test tests/mcp-*.test.mjs",
     "test:public-sharing": "node --experimental-strip-types --experimental-loader ./tests/support/typescript-paths-loader.mjs --test tests/public-share-contract.test.mjs",
     "test:scanner": "node --experimental-strip-types --experimental-loader ./tests/support/typescript-paths-loader.mjs --test tests/barcode-scanner-contract.test.mjs",
     "test:document-scanner": "node --experimental-strip-types --test tests/document-scanner.test.mjs",
