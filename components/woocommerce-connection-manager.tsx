@@ -19,8 +19,8 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { useT } from "next-i18next/client";
 
-import { Badge, Button, Card, Skeleton } from "@/components/ui";
 import { WooCommerceStockExport } from "@/components/woocommerce-stock-export";
+import { Badge, Button, Card, Skeleton } from "@/components/ui";
 
 type WooCommerceConnection = {
   id: string;

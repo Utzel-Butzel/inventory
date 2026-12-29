@@ -1,5 +1,6 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
 import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 
@@ -173,16 +174,20 @@ export async function exportWooCommerceStock(
       target: item.quantity,
       storeUrl: connection.storeUrl,
     };
-    const snapshot = JSON.stringify({
-      purpose: "woocommerce-stock-export",
-      organizationId,
-      actorId,
-      connectionId: connection.id,
-      revision: connection.updatedAt,
-      item,
-      remote,
-      storeUrl: connection.storeUrl,
-    });
+    const snapshot = createHash("sha256")
+      .update(
+        JSON.stringify({
+          purpose: "woocommerce-stock-export",
+          organizationId,
+          actorId,
+          connectionId: connection.id,
+          revision: connection.updatedAt,
+          item,
+          remote,
+          storeUrl: connection.storeUrl,
+        }),
+      )
+      .digest("hex");
     if (input.action === "preview") {
       const token =
         comparison.current === comparison.target

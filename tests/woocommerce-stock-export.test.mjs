@@ -180,6 +180,18 @@ test(
     assert.equal(result.current, 3);
     assert.ok(result.token);
     const confirm = { action: "confirm", sku: "ABC", token: result.token };
+    const tampered =
+      confirm.token.slice(0, -6) +
+      (confirm.token.at(-6) === "a" ? "b" : "a") +
+      confirm.token.slice(-5);
+    assert.equal((await post({ ...confirm, token: tampered })).error, "stale");
+    const now = Date.now();
+    const clock = t.mock.method(Date, "now", () => now + 121_000);
+    try {
+      assert.equal((await post(confirm)).error, "stale");
+    } finally {
+      clock.mock.restore();
+    }
     identity.userId = randomUUID();
     assert.equal((await post(confirm)).error, "stale");
     identity.userId = actor;
