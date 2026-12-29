@@ -4,7 +4,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   // PDFKit resolves its bundled font metrics relative to its Node module.
-  serverExternalPackages: ["pdfkit"],
+  // ExcelJS loads optional S3 support lazily through its ZIP reader.
+  serverExternalPackages: ["pdfkit", "exceljs"],
   outputFileTracingIncludes: {
     "/api/v1/label-printers/agent": ["./scripts/print-agent/{spool_queue.py,spool-queue.ps1,inventory_print_agent.py,macos_ptouch_bluetooth.m,install_macos.py,InventoryPrintAgent.ps1,Install-InventoryPrintAgent.ps1,Install-SystemPrintAgent.ps1,README.md}"],
     "/api/v1/**/handovers": ["./node_modules/pdfkit/js/data/**/*"],
