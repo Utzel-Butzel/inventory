@@ -34,13 +34,45 @@ test("Auth0 and a generic OIDC provider can be enabled together", () => {
   assert.equal(configuration.auth0?.issuer, "https://tenant.eu.auth0.com");
   assert.equal(
     configuration.oidc?.issuer,
-    "https://project.supabase.co/auth/v1",
+    "https://project.supabase.co/auth/v1/",
   );
   assert.equal(configuration.oidc?.scopes, "openid email profile");
   assert.deepEqual(configuration.externalProviders, [
     { id: "auth0", name: "Auth0" },
     { id: "supabase", name: "Supabase" },
   ]);
+});
+
+test("OIDC issuer preserves a trailing slash from discovery (Authentik)", () => {
+  const withSlash = getAuthProviderConfiguration({
+    AUTH_OIDC_ISSUER: "https://auth.example.com/application/o/instock/",
+    AUTH_OIDC_CLIENT_ID: "client",
+    AUTH_OIDC_CLIENT_SECRET: "secret",
+  });
+  assert.equal(
+    withSlash.oidc?.issuer,
+    "https://auth.example.com/application/o/instock/",
+  );
+
+  const collapsed = getAuthProviderConfiguration({
+    AUTH_OIDC_ISSUER: "https://auth.example.com/application/o/instock///",
+    AUTH_OIDC_CLIENT_ID: "client",
+    AUTH_OIDC_CLIENT_SECRET: "secret",
+  });
+  assert.equal(
+    collapsed.oidc?.issuer,
+    "https://auth.example.com/application/o/instock/",
+  );
+
+  const withoutSlash = getAuthProviderConfiguration({
+    AUTH_OIDC_ISSUER: "https://auth.example.com/application/o/instock",
+    AUTH_OIDC_CLIENT_ID: "client",
+    AUTH_OIDC_CLIENT_SECRET: "secret",
+  });
+  assert.equal(
+    withoutSlash.oidc?.issuer,
+    "https://auth.example.com/application/o/instock",
+  );
 });
 
 test("incomplete or unsafe OIDC configuration fails validation", () => {
