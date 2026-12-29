@@ -43,36 +43,16 @@ test("Auth0 and a generic OIDC provider can be enabled together", () => {
   ]);
 });
 
-test("OIDC issuer preserves a trailing slash from discovery (Authentik)", () => {
-  const withSlash = getAuthProviderConfiguration({
-    AUTH_OIDC_ISSUER: "https://auth.example.com/application/o/instock/",
-    AUTH_OIDC_CLIENT_ID: "client",
-    AUTH_OIDC_CLIENT_SECRET: "secret",
-  });
-  assert.equal(
-    withSlash.oidc?.issuer,
-    "https://auth.example.com/application/o/instock/",
-  );
-
-  const collapsed = getAuthProviderConfiguration({
-    AUTH_OIDC_ISSUER: "https://auth.example.com/application/o/instock///",
-    AUTH_OIDC_CLIENT_ID: "client",
-    AUTH_OIDC_CLIENT_SECRET: "secret",
-  });
-  assert.equal(
-    collapsed.oidc?.issuer,
-    "https://auth.example.com/application/o/instock/",
-  );
-
-  const withoutSlash = getAuthProviderConfiguration({
-    AUTH_OIDC_ISSUER: "https://auth.example.com/application/o/instock",
-    AUTH_OIDC_CLIENT_ID: "client",
-    AUTH_OIDC_CLIENT_SECRET: "secret",
-  });
-  assert.equal(
-    withoutSlash.oidc?.issuer,
-    "https://auth.example.com/application/o/instock",
-  );
+test("generic OIDC keeps the exact issuer path, including any final slashes", () => {
+  for (const suffix of ["", "/", "///"]) {
+    const issuer = `https://auth.example.com/application/o/instock${suffix}`;
+    const configuration = getAuthProviderConfiguration({
+      AUTH_OIDC_ISSUER: ` ${issuer} `,
+      AUTH_OIDC_CLIENT_ID: "client",
+      AUTH_OIDC_CLIENT_SECRET: "secret",
+    });
+    assert.equal(configuration.oidc?.issuer, issuer);
+  }
 });
 
 test("incomplete or unsafe OIDC configuration fails validation", () => {

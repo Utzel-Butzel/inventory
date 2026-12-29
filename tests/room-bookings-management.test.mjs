@@ -814,7 +814,9 @@ test(
             people: 8,
             features: "display,video",
           });
-          const result = await searchBookableResources(org, input);
+          // Building and floor filters must not reveal hidden location metadata.
+          assert.equal((await searchBookableResources(org, input, false)).rooms.length, 0);
+          const result = await searchBookableResources(org, input, true);
           const states = Object.fromEntries(
             result.rooms.map((r) => [r.resourceId, r.availability]),
           );
@@ -823,12 +825,12 @@ test(
           assert.equal(states[unknown], "unknown");
           assert.equal(states[maintenance], "unavailable");
           assert.equal(
-            (await searchBookableResources(org, { ...input, people: 9 })).rooms
+            (await searchBookableResources(org, { ...input, people: 9 }, true)).rooms
               .length,
             0,
           );
           assert.equal(
-            (await searchBookableResources(other, input)).rooms.length,
+            (await searchBookableResources(other, input, true)).rooms.length,
             0,
           );
         } finally {

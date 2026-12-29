@@ -44,15 +44,6 @@ function normalizeIssuer(issuer: string) {
   return issuer.replace(/\/+$/, "");
 }
 
-/** Preserve exact issuer shape for OIDC discovery/ID-token `iss` matching. */
-function normalizeOidcIssuer(issuer: string) {
-  if (!issuer) return issuer;
-  if (issuer.endsWith("/")) {
-    return issuer.replace(/\/+$/, "/");
-  }
-  return issuer;
-}
-
 function auth0Issuer(environment: AuthEnvironment) {
   const explicitIssuer = value(environment, "AUTH0_ISSUER_BASE_URL");
   if (explicitIssuer) return normalizeIssuer(explicitIssuer);
@@ -106,7 +97,8 @@ export function getAuthProviderConfiguration(
       }
     : null;
 
-  const oidcIssuer = normalizeOidcIssuer(value(environment, "AUTH_OIDC_ISSUER"));
+  // OIDC discovery and ID-token validation compare the complete issuer.
+  const oidcIssuer = value(environment, "AUTH_OIDC_ISSUER");
   const oidcClientId = value(environment, "AUTH_OIDC_CLIENT_ID");
   const oidcClientSecret = value(environment, "AUTH_OIDC_CLIENT_SECRET");
   const oidcId = value(environment, "AUTH_OIDC_PROVIDER_ID") || "oidc";
