@@ -13,9 +13,11 @@ export async function POST(request: Request) {
     if (!parsed.success) return Response.json({ error: "Invalid printer status." }, { status: 400 });
     const body = parsed.data;
     // No client timestamp can extend the lifetime of a device observation.
-    body.telemetry
-      ? await db.execute(sql`UPDATE label_printers SET last_seen_at=now(),agent_version=2,agent_status=${JSON.stringify(body.telemetry)}::jsonb,status_checked_at=now() WHERE id=${printer.id} RETURNING *`)
-      : await db.execute(sql`UPDATE label_printers SET last_seen_at=now(),agent_version=2 WHERE id=${printer.id} RETURNING *`);
+    await db.execute(
+      body.telemetry
+        ? sql`UPDATE label_printers SET last_seen_at=now(),agent_version=2,agent_status=${JSON.stringify(body.telemetry)}::jsonb,status_checked_at=now() WHERE id=${printer.id} RETURNING *`
+        : sql`UPDATE label_printers SET last_seen_at=now(),agent_version=2 WHERE id=${printer.id} RETURNING *`,
+    );
     if (body.spool) await db.execute(sql`UPDATE label_printers SET spool_snapshot=${JSON.stringify(body.spool)}::jsonb,spool_checked_at=now() WHERE id=${printer.id}`);
     for (const receipt of body.spoolReceipts ?? []) await db.execute(sql`UPDATE label_spool_commands SET status=${receipt.result} WHERE id=${receipt.id} AND printer_id=${printer.id} AND status IN ('claimed','uncertain',${receipt.result})`);
     const spoolCommands = await db.execute(sql`UPDATE label_spool_commands SET status='claimed' WHERE printer_id=${printer.id} AND status IN ('queued','claimed') AND expires_at>now() RETURNING id,refs,action`);

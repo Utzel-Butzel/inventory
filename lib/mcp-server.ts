@@ -196,6 +196,14 @@ function publicToolError(error: unknown) {
   };
 }
 
+// Keep confirmation in the audited arguments, out of the item and its request hash.
+function confirmedItemInput<T extends { confirm: boolean }>({ confirm, ...input }: T) {
+  if (confirm !== true) {
+    throw new InventoryMcpError("Item write requires confirmation.", "invalid_request");
+  }
+  return input;
+}
+
 function requirePermission(identity: RequestIdentity, permission: AppPermission) {
   const scope = permissionScope(permission);
   if (!identity.scopes.includes(scope)) {
@@ -542,7 +550,7 @@ export function createInventoryMcpServer(options: {
     async (args) =>
       runTool("create_inventory_item", args, async () => {
         requirePermission(options.identity, "inventory.create");
-        const { idempotencyKey, confirm: _confirmed, slugs, ...resourceInput } = args;
+        const { idempotencyKey, slugs, ...resourceInput } = confirmedItemInput(args);
         const forbidden = forbiddenItemField(options.identity, resourceInput, true);
         if (forbidden) throw new InventoryMcpError(`Missing permission for ${forbidden}.`, "forbidden");
         const requestHash = hashIdempotentPayload({
@@ -618,10 +626,9 @@ export function createInventoryMcpServer(options: {
         const {
           resourceId,
           expectedUpdatedAt,
-          confirm: _confirmed,
           slugs,
           ...resourcePatch
-        } = args;
+        } = confirmedItemInput(args);
         const forbidden = forbiddenItemField(options.identity, resourcePatch);
         if (forbidden) throw new InventoryMcpError(`Missing permission for ${forbidden}.`, "forbidden");
         if (!Object.keys(resourcePatch).length && slugs === undefined) {
