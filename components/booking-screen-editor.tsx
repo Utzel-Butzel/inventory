@@ -153,7 +153,7 @@ export function BookingScreenEditor({
     } catch (error) {
       return {
         doc: "",
-        error: error instanceof Error ? error.message : "HTML / CSS",
+        error: error instanceof Error ? error.message : t("screenEditor.code"),
       };
     }
   }, [
@@ -195,7 +195,7 @@ export function BookingScreenEditor({
         <>
           <label className="grid max-w-md gap-1 text-sm">{tr("method")}
             <select className={codeField} value={mode} onChange={e => setMode(e.target.value as "html" | "visual")}>
-              <option value="visual">{tr("visual")}</option><option value="html">HTML / CSS</option>
+              <option value="visual">{tr("visual")}</option><option value="html">{tr("code")}</option>
             </select>
           </label>
           {mode === "visual" && <>
@@ -206,7 +206,7 @@ export function BookingScreenEditor({
           <div hidden={mode !== "html"}>
           <div className="grid gap-4 lg:grid-cols-2">
             <label>
-              HTML
+              {tr("html")}
               <textarea
                 ref={htmlInput}
                 className={codeField}
@@ -220,7 +220,7 @@ export function BookingScreenEditor({
               />
             </label>
             <label>
-              CSS
+              {tr("css")}
               <textarea
                 className={codeField}
                 spellCheck={false}

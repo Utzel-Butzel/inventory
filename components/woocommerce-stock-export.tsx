@@ -75,8 +75,8 @@ export function WooCommerceStockExport({ storeUrl }: { storeUrl: string }) {
           className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 text-sm"
           value={sku}
           maxLength={80}
-          placeholder="SKU"
-          aria-label="SKU"
+          placeholder={t("woocommerce.exportStock.sku")}
+          aria-label={t("woocommerce.exportStock.sku")}
           disabled={busy}
           onChange={(event) => {
             setSku(event.target.value);

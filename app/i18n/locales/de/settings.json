@@ -433,6 +433,7 @@
       "description": "Setze INTEGRATION_ENCRYPTION_KEY auf einen neuen 32-Byte-Base64url-Wert oder einen 64-stelligen Hexadezimalwert, bevor du einen Shop verbindest."
     },
     "exportStock": {
+      "sku": "Artikelnummer (SKU)",
       "title": "Bestand an WooCommerce übertragen",
       "description": "Vergleiche eine SKU mit einem einfachen Shopprodukt mit eigener Bestandsführung. Erst nach deiner Bestätigung ändert sich der Shopbestand.",
       "preview": "Bestände vergleichen",
