@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { requirePermission } from "@/lib/api-auth";
 import {
   hashIdempotentPayload,
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
         }),
       },
     );
-    return Response.json(result.response, {
+    return inventoryJson(authorization.identity, result.response, {
       status: result.replayed ? 200 : 201,
       headers: idempotencyResponseHeaders(
         idempotency.key,

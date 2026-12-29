@@ -12,4 +12,6 @@ export async function register() {
   startTranslationWorker();
   startNotificationWorker();
   startWebhookWorker();
+  const { startBookingWorker } = await import("@/lib/booking-worker-runtime");
+  startBookingWorker();
 }

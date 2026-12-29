@@ -143,6 +143,7 @@ function roomFeatures(
     floorIndex,
     scanId: room.scan.id,
     roomName: room.roomName,
+    resourceId:room.roomResourceId,
     ...(coordinateSpaceId ? { coordinateSpaceId } : {}),
     selected,
   };

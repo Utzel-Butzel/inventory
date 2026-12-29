@@ -40,7 +40,7 @@ import {
 } from "react";
 
 import { Badge, Button, Card, EmptyState, Skeleton, cn } from "@/components/ui";
-import { ResponsiveMediaImage } from "@/components/responsive-media-image";
+import { SquareCoverImage } from "@/components/responsive-media-image";
 import { fetchJson, type ClientResource } from "@/lib/client-types";
 import {
   availableBomQuantityUnits,
@@ -301,7 +301,7 @@ function ResourceThumbnail({
       )}
     >
       {cover?.url && cover.url !== failedUrl ? (
-        <ResponsiveMediaImage
+        <SquareCoverImage
           media={cover}
           alt=""
           widths={[96, 192]}

@@ -230,7 +230,7 @@ export async function POST(request: Request) {
       );
     }
     if (claim.kind !== "claimed") {
-      const response = respondToAiOperationClaim(claim, idempotency.key);
+      const response = respondToAiOperationClaim(claim, idempotency.key, authorization.identity);
       response.headers.set("Cache-Control", "no-store");
       return response;
     }
@@ -253,6 +253,7 @@ export async function POST(request: Request) {
       });
     }
     return respondToFinishedAiOperation({
+      reader: authorization.identity,
       body,
       status,
       headers: responseHeaders,
@@ -379,6 +380,7 @@ export async function POST(request: Request) {
         ...described.observation.searchTerms,
       ].filter((term): term is string => Boolean(term)),
       configuredCatalogLimit(),
+      authorization.identity.permissions.includes("inventory.location.read"),
     );
     if (directRecognitionAccess) {
       visibleResources = catalog.resources;

@@ -65,6 +65,7 @@ export function ResourceStockManager({
   resourceId: initialResourceId,
   canEdit: initialCanEdit = false,
   canPrintLabels = false,
+  canViewLocation,
   selectedUnitId,
   initialTask = "receipt",
   openInitialTask = false,
@@ -73,6 +74,7 @@ export function ResourceStockManager({
   resourceId: string;
   canEdit?: boolean;
   canPrintLabels?: boolean;
+  canViewLocation: boolean;
   selectedUnitId?: string;
   initialTask?: StockBookingTask;
   openInitialTask?: boolean;
@@ -159,10 +161,10 @@ export function ResourceStockManager({
                   : t("resource.errors.customFields"),
             }),
           ),
-          fetchJson<StockLocationsApiResponse>(`${loadEndpoint}/locations`, {
+          canViewLocation ? fetchJson<StockLocationsApiResponse>(`${loadEndpoint}/locations`, {
             signal: controller.signal,
             cache: "no-store",
-          }).catch(() => null),
+          }).catch(() => null) : null,
         ]);
         if (version !== requestVersion.current) return;
         const normalized = normalizeStock(payload, t);
@@ -199,7 +201,7 @@ export function ResourceStockManager({
         if (version === requestVersion.current) setLoading(false);
       }
     },
-    [customFieldsEndpoint, requestedVariant, requestedId, initialResourceId, initialCanEdit, initialTask, initialDetailTab, openInitialTask, selectedUnitId, t],
+    [canViewLocation, customFieldsEndpoint, requestedVariant, requestedId, initialResourceId, initialCanEdit, initialTask, initialDetailTab, openInitialTask, selectedUnitId, t],
   );
 
   useEffect(() => {
@@ -540,7 +542,7 @@ export function ResourceStockManager({
       </section>
 
       <div role="tablist" aria-label={t("workspace.details")} className="mb-4 flex gap-2 border-b border-border">
-        {(["movements", "units", "locations"] as const).map((tab, index, tabs) => <button key={tab} id={`stock-tab-${tab}`} role="tab" aria-selected={detailTab === tab} aria-controls="stock-detail-panel" tabIndex={detailTab === tab ? 0 : -1}
+        {(["movements", "units", "locations"] as const).filter((tab) => tab !== "locations" || canViewLocation).map((tab, index, tabs) => <button key={tab} id={`stock-tab-${tab}`} role="tab" aria-selected={detailTab === tab} aria-controls="stock-detail-panel" tabIndex={detailTab === tab ? 0 : -1}
           onKeyDown={(event) => { if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) { event.preventDefault(); const next = event.key === "Home" ? tabs[0] : event.key === "End" ? tabs[tabs.length - 1] : tabs[(index + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; setDetailTab(next); document.getElementById(`stock-tab-${next}`)?.focus(); } }}
           onClick={() => setDetailTab(tab)} className={`border-b-2 px-4 py-3 text-sm font-semibold ${detailTab === tab ? "border-brand text-brand" : "border-transparent text-muted"}`}>{t(`workspace.${tab}`)}</button>)}
       </div>

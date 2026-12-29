@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { readHandoverRequest, HandoverBodyError } from "@/lib/loan-handover-contract";
 import { z } from "zod";
 
@@ -67,7 +68,7 @@ export async function POST(request: Request, context: Context) {
         }),
       },
     );
-    return Response.json(result, {
+    return inventoryJson(authorization.identity, result, {
       status: result.replayed ? 200 : 201,
       headers: idempotencyResponseHeaders(idempotency.key, result.replayed),
     });

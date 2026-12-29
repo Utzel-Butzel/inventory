@@ -18,6 +18,8 @@ import org.json.JSONObject
     else Remote(model, api, "resources/$id") { EditResource(model, api, id, it.o("resource"), back) }
 }
 @Composable private fun EditResource(model: AppModel, api: Api, id: String?, original: JSONObject, back: () -> Unit) {
+    val canReadPrice = api.session.allows("inventory.price.read")
+    val canReadLocation = api.session.allows("inventory.location.read")
     var draft by rememberJson(id) { original.copy() }
     var definitions by remember { mutableStateOf(emptyList<JSONObject>()) }
     var typeOptions by remember { mutableStateOf(types) }
@@ -40,7 +42,8 @@ import org.json.JSONObject
             Choice(L10n.text(R.string.ui_status_920e413c), draft.s("status"), statuses) { set("status", it) }
             TextInput(L10n.text(R.string.ui_description_e9262f00), draft.s("description"), { set("description", it) }, lines = 4)
             TextInput("SKU", draft.s("sku"), { set("sku", it) }); TextInput(L10n.text(R.string.ui_barcode_a401f372), draft.s("barcode"), { set("barcode", it) })
-            TextInput(L10n.text(R.string.ui_serial_number_760abc3d), draft.s("serialNumber"), { set("serialNumber", it) }); TextInput(L10n.text(R.string.ui_location_ecf34cc8), draft.s("location"), { set("location", it) })
+            TextInput(L10n.text(R.string.ui_serial_number_760abc3d), draft.s("serialNumber"), { set("serialNumber", it) })
+            if (canReadLocation) TextInput(L10n.text(R.string.ui_location_ecf34cc8), draft.s("location"), { set("location", it) })
             if (id == null) TextInput(L10n.text(R.string.ui_initial_stock_f03906a7), draft.s("quantity"), { set("quantity", it) }, number = true)
         }
         Section(L10n.text(R.string.ui_organization_350be364)) {
@@ -50,8 +53,8 @@ import org.json.JSONObject
             })
             TextInput(L10n.text(R.string.ui_link_aliases_separated_by_commas_32dab078), draft.a("slugs").strings().joinToString(", "), { set("slugs", JSONArray(it.split(',').map(String::trim))) })
             Choice(L10n.text(R.string.ui_priority_787e02f4), draft.s("priority"), (1..5).map { "$it" to "$it" }) { set("priority", it) }
-            TextInput(L10n.text(R.string.ui_value_in_cents_265c0d4a), draft.s("valueCents"), { set("valueCents", it) }, number = true)
-            TextInput(L10n.text(R.string.ui_currency_3bdd23b6), draft.s("currency"), { set("currency", it.uppercase()) })
+            if (canReadPrice) TextInput(L10n.text(R.string.ui_value_in_cents_265c0d4a), draft.s("valueCents"), { set("valueCents", it) }, number = true)
+            if (canReadPrice) TextInput(L10n.text(R.string.ui_currency_3bdd23b6), draft.s("currency"), { set("currency", it.uppercase()) })
             TextInput(L10n.text(R.string.ui_notes_7800bd53), draft.s("notes"), { set("notes", it) }, lines = 3)
         }
         Section(L10n.text(R.string.ui_custom_fields_30214611)) {
@@ -64,7 +67,7 @@ import org.json.JSONObject
             related.forEach { resourceId -> Row { Text(resourceId, Modifier.weight(1f)); TextButton(onClick = { related = related - resourceId }) { Text(L10n.text(R.string.ui_remove_3828375a)) } } }
             OutlinedButton(onClick = { picking = true }) { Text(L10n.text(R.string.ui_link_item_092dcf01)) }
         }
-        Section("GPS") {
+        if (canReadLocation) Section("GPS") {
             TextInput(L10n.text(R.string.ui_latitude_c5049879), draft.s("gpsLatitude"), { set("gpsLatitude", it) }, true)
             TextInput(L10n.text(R.string.ui_longitude_4c9aacde), draft.s("gpsLongitude"), { set("gpsLongitude", it) }, true)
             TextInput(L10n.text(R.string.ui_altitude_in_meters_5e8e9876), draft.s("gpsAltitude"), { set("gpsAltitude", it) }, true)
@@ -92,6 +95,8 @@ import org.json.JSONObject
                 result.put("categories", JSONArray(result.a("categories").objects().filter { it.s("name").isNotBlank() }))
                 result.put("relatedResourceIds", JSONArray(related))
                 val writable = setOf("name", "slugs", "description", "type", "status", "sku", "barcode", "quantity", "location", "serialNumber", "valueCents", "currency", "priority", "tags", "categories", "customFields", "relatedResourceIds", "gpsLatitude", "gpsLongitude", "gpsAltitude", "notes")
+                if (!canReadPrice) listOf("valueCents", "currency").forEach(result::remove)
+                if (!canReadLocation) listOf("location", "gpsLatitude", "gpsLongitude", "gpsAltitude").forEach(result::remove)
                 val payload = obj()
                 result.keys().forEach { key -> if (key in writable && (id == null || key != "quantity") && (id == null || canonical(result.opt(key)) != canonical(original.opt(key)))) payload.put(key, result.opt(key)) }
                 model.run { model.mutate(api, if (id == null) "resources" else "resources/$id", if (id == null) "POST" else "PATCH", payload, idempotent = id == null); back() }

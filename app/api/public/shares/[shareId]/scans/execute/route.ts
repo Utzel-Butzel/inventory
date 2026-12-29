@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import {
   hashIdempotentPayload,
   idempotencyResponseHeaders,
@@ -73,7 +74,7 @@ export async function POST(request: Request, context: Context) {
         requestHash: hashIdempotentPayload({ actor, scan: parsed.data }),
       },
     );
-    return Response.json(result.response, {
+    return inventoryJson(null, result.response, {
       status: result.replayed ? 200 : 201,
       headers: {
         ...publicShareNoStoreHeaders(),

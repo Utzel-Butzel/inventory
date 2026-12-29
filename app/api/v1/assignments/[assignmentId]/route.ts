@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { loanHandoverSchema, readHandoverRequest, HandoverBodyError } from "@/lib/loan-handover-contract";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -142,7 +143,7 @@ export async function PATCH(request: Request, context: Context) {
               }),
             },
           );
-    return Response.json(result.response, {
+    return inventoryJson(authorization.identity, result.response, {
       status: 200,
       headers: idempotencyResponseHeaders(idempotency.key, result.replayed),
     });

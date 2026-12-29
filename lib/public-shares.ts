@@ -190,7 +190,7 @@ function attachPublicMedia(
       status: row.status,
       sku: row.sku,
       quantity: row.quantity,
-      location: row.location,
+      location: null,
       tags: row.tags,
       categories: row.categories,
       customFields: row.customFields,
@@ -392,7 +392,6 @@ export async function listPublicShareResources(options: {
         ilike(resources.name, pattern),
         ilike(resources.description, pattern),
         ilike(resources.sku, pattern),
-        ilike(resources.location, pattern),
         sql`${resources.tags}::text ILIKE ${pattern}`,
       )!,
     );

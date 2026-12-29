@@ -1,3 +1,4 @@
+import { inventoryFieldAccess } from "@/lib/inventory-field-access";
 import { buildMigrationCsv, parseInventorySystem } from "@/lib/inventory-migration";
 import { requirePermission } from "@/lib/api-auth";
 import {
@@ -43,6 +44,7 @@ export async function GET(request: Request) {
   }
 
   const firstPage = await listResources({
+    fieldAccess: inventoryFieldAccess(authorization.identity),
     organizationId: authorization.identity.organizationId,
     page: 1,
     pageSize: PAGE_SIZE,
@@ -59,6 +61,7 @@ export async function GET(request: Request) {
   const exportedResources = [...firstPage.resources];
   for (let page = 2; page <= firstPage.pagination.pages; page += 1) {
     const result = await listResources({
+      fieldAccess: inventoryFieldAccess(authorization.identity),
       organizationId: authorization.identity.organizationId,
       page,
       pageSize: PAGE_SIZE,
@@ -66,7 +69,14 @@ export async function GET(request: Request) {
     exportedResources.push(...result.resources);
   }
 
-  const rows = exportedResources.map(inventoryExportRow);
+  const access = inventoryFieldAccess(authorization.identity);
+  const rows = exportedResources.map((resource) => inventoryExportRow({
+    ...resource,
+    ...(!access.price && { valueCents: null, currency: "" }),
+    ...(!access.location && {
+      location: null, gpsLatitude: null, gpsLongitude: null, gpsAltitude: null, mapFeatures: [],
+    }),
+  }));
   const generatedAt = new Date();
   const date = generatedAt.toISOString().slice(0, 10);
   const metadata = responseMetadata[exportOptions.format];

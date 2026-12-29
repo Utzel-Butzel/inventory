@@ -1,3 +1,4 @@
+import { inventoryFieldAccess } from "@/lib/inventory-field-access";
 import { InventoryBreadcrumb } from "@/components/inventory-breadcrumb-context";
 import { ResourceEditor } from "@/components/resource-editor";
 import { canAccessResource, getSessionIdentity } from "@/lib/api-auth";
@@ -73,6 +74,7 @@ export default async function EditInventoryItemPage({ params }: Props) {
         subtitle={resource.subtitle}
       />
       <ResourceEditor
+        fieldAccess={inventoryFieldAccess(identity)}
         resourceId={resource.id}
         canDelete={canDelete}
         canPrintLabels={identity.permissions.includes("labels.read")}

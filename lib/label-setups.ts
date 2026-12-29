@@ -54,6 +54,11 @@ const labelSetupDto = (row: LabelSetupRecord): LabelSetupDto => ({
   updatedAt: row.updatedAt.toISOString(),
 });
 
+export async function listLabelSetupNames(organizationId: string) {
+  return db.select({ id: labelSetups.id, name: labelSetups.name }).from(labelSetups)
+    .where(eq(labelSetups.organizationId, organizationId)).orderBy(asc(labelSetups.name), asc(labelSetups.id));
+}
+
 export async function listLabelSetups(organizationId: string) {
   const rows = await db
     .select()

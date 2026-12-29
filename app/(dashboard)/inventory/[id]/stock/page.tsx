@@ -55,6 +55,7 @@ export default async function ResourceStockPage({ params, searchParams }: Props)
     identity && resource
       ? await canAccessResource(identity, "stock.manage", resource)
       : false;
+  const canViewLocation = identity?.permissions.includes("inventory.location.read") ?? false;
   const resourceReference = resource ? primaryResourceReference(resource) : id;
   return (
     <>
@@ -67,11 +68,12 @@ export default async function ResourceStockPage({ params, searchParams }: Props)
       ) : null}
       <ResourceStockManager
         resourceId={resource?.id ?? id}
+        canViewLocation={canViewLocation}
         canEdit={canManageStock}
         canPrintLabels={Boolean(identity?.permissions.includes("labels.read"))}
         initialTask={initialTask}
         openInitialTask={typeof task === "string"}
-        initialDetailTab={unitView === "1" || tab === "units" ? "units" : tab === "locations" ? "locations" : "movements"}
+        initialDetailTab={unitView === "1" || tab === "units" ? "units" : canViewLocation && tab === "locations" ? "locations" : "movements"}
         key={`${resource?.id ?? id}:${initialTask}:${unitView ?? ""}:${tab ?? ""}:${selectedUnitId ?? ""}`}
         selectedUnitId={selectedUnitId}
       />

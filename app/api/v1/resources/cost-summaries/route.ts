@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import { canAccessResource, requirePermission } from "@/lib/api-auth";
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
     )
   ).filter((resource) => resource !== null);
 
-  return Response.json({
+  return inventoryJson(authorization.identity, {
     costs: visibleResources.map((resource) => ({
       resourceId: resource.id,
       unitPriceCents: resource.valueCents,

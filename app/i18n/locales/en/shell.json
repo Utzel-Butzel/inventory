@@ -39,7 +39,8 @@
     "reservationCalendar": "Reservation calendar",
     "loans": "Loans",
     "settings": "Settings",
-    "stockForecast": "Stock forecast"
+    "stockForecast": "Stock forecast",
+    "roomBookings": "Room booking"
   },
   "notifications": {
     "title": "Notifications",

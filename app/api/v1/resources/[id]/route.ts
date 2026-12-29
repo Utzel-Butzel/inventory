@@ -1,3 +1,4 @@
+import { forbiddenItemField, forbiddenItemFieldResponse, inventoryFieldAccess, inventoryJson } from "@/lib/inventory-field-access";
 import { isDeepStrictEqual } from "node:util";
 
 import {
@@ -67,6 +68,7 @@ export async function GET(request: Request, context: Context) {
         : false,
     ]);
     const access = {
+      fields: inventoryFieldAccess(authorization.identity),
       update: await canAccessResource(
         authorization.identity,
         "inventory.update",
@@ -106,7 +108,7 @@ export async function GET(request: Request, context: Context) {
         ])
       ).some(Boolean),
     };
-    return Response.json({
+    return inventoryJson(authorization.identity, {
       ...localized,
       resource: { ...localized.resource, isFavorite: favorite },
       access,
@@ -137,6 +139,8 @@ export async function PATCH(request: Request, context: Context) {
   } catch {
     return Response.json({ error: "Expected a JSON request body." }, { status: 400 });
   }
+  const forbidden = forbiddenItemField(authorization.identity, payload);
+  if (forbidden) return forbiddenItemFieldResponse(forbidden);
   const parsed = resourcePatchSchema.safeParse(payload);
   if (!parsed.success) {
     return Response.json(
@@ -247,7 +251,7 @@ export async function PATCH(request: Request, context: Context) {
     const translation = {
       status: translationRelevant ? ("queued" as const) : ("not_needed" as const),
     };
-    return Response.json({ resource, translation });
+    return inventoryJson(authorization.identity, { resource, translation });
   } catch (error) {
     const structureFailure = inventoryStructureHttpError(error, "");
     if (structureFailure.status !== 500) {

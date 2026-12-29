@@ -61,7 +61,7 @@ export function defaultLabelTextContent(element: LabelTextElement): LabelTextRun
   return element.content ?? [{ text: `[${placeholders[element.type]}]` }];
 }
 
-export function labelPlaceholderValues(resource: LabelResource, origin: string): Record<LabelTextPlaceholder, string> {
+export function labelPlaceholderValues(resource: LabelResource, origin: string): Record<LabelTextPlaceholder, string> & Record<string, string> {
   return {
     Title: resource.name,
     Subtitle: resource.subtitle ?? "",
@@ -73,17 +73,18 @@ export function labelPlaceholderValues(resource: LabelResource, origin: string):
     Type: resource.type,
     ID: resource.id,
     URL: labelTargetUrl(origin, resource),
+    ...resource.screen?.fields,
   };
 }
 
 // Match against the complete template so formatting inside a placeholder does not
 // break it. Resolve once: brackets in resource values always remain literal text.
-export function resolveLabelText(runs: LabelTextRun[], values: Record<LabelTextPlaceholder, string>): LabelTextRun[] {
+export function resolveLabelText(runs: LabelTextRun[], values: Record<string, string>): LabelTextRun[] {
   const template = runs.map(run => run.text).join("");
   const result: LabelTextRun[] = [];
   let offset = 0;
   for (const match of template.matchAll(/\[([a-z]+)\]/gi)) {
-    const placeholder = LABEL_TEXT_PLACEHOLDERS.find(key => key.toLowerCase() === match[1].toLowerCase());
+    const placeholder = Object.keys(values).find(key => key.toLowerCase() === match[1].toLowerCase());
     if (!placeholder) continue;
     result.push(...sliceText(runs, offset, match.index));
     const format = sliceText(runs, match.index, match.index + 1)[0];

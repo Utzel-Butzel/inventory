@@ -1,3 +1,4 @@
+import { inventoryFieldAccess } from "@/lib/inventory-field-access";
 import {
   webhookEndpointCreateSchema,
 } from "@/lib/webhook-contract";
@@ -28,6 +29,11 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const authorization = await requireSessionPermission(request, "webhooks.manage");
   if (authorization.response) return authorization.response;
+  // Webhook subscriptions deliver complete organization-level inventory events.
+  const fields = inventoryFieldAccess(authorization.identity);
+  if (!fields.price || !fields.location) {
+    return Response.json({ error: "Configuring inventory webhooks requires access to item prices and locations." }, { status: 403 });
+  }
   let payload: unknown;
   try {
     payload = await request.json();

@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import { requireResourcePermission } from "@/lib/api-auth";
@@ -30,7 +31,7 @@ export async function GET(request: Request, context: Context) {
     id.data,
   );
   if (!cycle) return Response.json({ error: "Not found" }, { status: 404 });
-  return Response.json({ cycle });
+  return inventoryJson(authorization.identity, { cycle });
 }
 
 export async function PUT(request: Request, context: Context) {

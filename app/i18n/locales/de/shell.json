@@ -39,7 +39,8 @@
     "reservationCalendar": "Reservierungskalender",
     "loans": "Ausleihen",
     "settings": "Einstellungen",
-    "stockForecast": "Bestandsprognose"
+    "stockForecast": "Bestandsprognose",
+    "roomBookings": "Raumbuchung"
   },
   "notifications": {
     "title": "Benachrichtigungen",

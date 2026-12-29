@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import { canAccessResource, requireResourcePermission } from "@/lib/api-auth";
@@ -31,7 +32,7 @@ export async function GET(request: Request, context: Context) {
     );
     if (!detail) return Response.json({ error: "Not found" }, { status: 404 });
     const canManageStock = await canAccessResource(authorization.identity, "stock.manage", authorization.resource);
-    return Response.json({ ...detail, canManageStock });
+    return inventoryJson(authorization.identity, { ...detail, canManageStock });
   } catch (error) {
     const failure = resourceFamilyHttpError(
       error,

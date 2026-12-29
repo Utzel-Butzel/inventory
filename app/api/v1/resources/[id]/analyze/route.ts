@@ -82,7 +82,7 @@ export async function POST(request: Request, context: Context) {
       }),
     });
     if (claim.kind !== "claimed") {
-      return respondToAiOperationClaim(claim, idempotency.key);
+      return respondToAiOperationClaim(claim, idempotency.key, authorization.identity);
     }
     operationId = claim.operationId;
   }
@@ -102,6 +102,7 @@ export async function POST(request: Request, context: Context) {
       });
     }
     return respondToFinishedAiOperation({
+      reader: authorization.identity,
       body,
       status,
       headers,
@@ -124,6 +125,7 @@ export async function POST(request: Request, context: Context) {
       }
     }
     return respondToFinishedAiOperation({
+      reader: authorization.identity,
       body,
       status,
       headers,
@@ -343,6 +345,7 @@ export async function POST(request: Request, context: Context) {
       return body;
     });
     return respondToFinishedAiOperation({
+      reader: authorization.identity,
       body: { ...responseBody, translation: { status: "queued" } },
       status: 200,
       idempotencyKey: idempotency.key,

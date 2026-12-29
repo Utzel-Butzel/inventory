@@ -1,3 +1,4 @@
+import type { inventoryFieldAccess } from "@/lib/inventory-field-access";
 import "server-only";
 
 import { inventoryTagFilterCondition } from "@/lib/inventory-tag-filter-sql";
@@ -153,6 +154,7 @@ const attachMedia = async (
 
 export async function listResources(options: {
   organizationId: string;
+  fieldAccess: ReturnType<typeof inventoryFieldAccess>;
   favoriteUserId?: string;
   favoritesOnly?: boolean;
   query?: string;
@@ -194,7 +196,7 @@ export async function listResources(options: {
         ilike(resources.description, pattern),
         ilike(resources.sku, pattern),
         ilike(resources.barcode, pattern),
-        ilike(resources.location, pattern),
+        options.fieldAccess.location ? ilike(resources.location, pattern) : undefined,
         sql`${resources.tags}::text ILIKE ${pattern}`,
         sql`${resources.customFields}::text ILIKE ${pattern}`,
         inArray(resources.id, slugMatches),
@@ -260,7 +262,9 @@ export async function listResources(options: {
     valueCents: resources.valueCents, priority: resources.priority,
     createdAt: resources.createdAt, updatedAt: resources.updatedAt,
   };
-  const sortColumn = options.sort && Object.hasOwn(sortColumns, options.sort)
+  const sortAllowed = (options.sort !== "location" || options.fieldAccess.location) &&
+    (options.sort !== "valueCents" || options.fieldAccess.price);
+  const sortColumn = sortAllowed && options.sort && Object.hasOwn(sortColumns, options.sort)
     ? sortColumns[options.sort as keyof typeof sortColumns] : resources.updatedAt;
   const ordering = options.direction === "asc" ? asc(sortColumn) : desc(sortColumn);
 
@@ -361,7 +365,8 @@ export async function countResourcesForRecognition(organizationId: string) {
 export async function listResourcesForRecognition(
   organizationId: string,
   searchTerms: readonly string[],
-  limit = 2_000,
+  limit: number,
+  includeLocation: boolean,
 ) {
   const boundedLimit = Math.min(5_000, Math.max(1, Math.trunc(limit)));
   const patterns = Array.from(
@@ -381,7 +386,7 @@ export async function listResourcesForRecognition(
     ilike(resources.sku, pattern),
     ilike(resources.barcode, pattern),
     ilike(resources.serialNumber, pattern),
-    ilike(resources.location, pattern),
+    ...(includeLocation ? [ilike(resources.location, pattern)] : []),
     sql`${resources.tags}::text ILIKE ${pattern}`,
     sql`${resources.categories}::text ILIKE ${pattern}`,
     sql`${resources.customFields}::text ILIKE ${pattern}`,

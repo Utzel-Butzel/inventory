@@ -8,6 +8,7 @@ if (!target || target.startsWith('--')) throw new Error('Usage: node scripts/syn
 const root = resolve(target);
 const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
 if (manifest.name !== 'paperlesspaper-openintegrations') throw new Error('Target is not a paperlesspaper-integrations checkout.');
+await import('./build-paperlesspaper-artwork.mjs');
 const destination = join(root, 'applications/open-inventory');
 if (destination === source) throw new Error('Source and destination must differ.');
 async function files(path, prefix = '') {

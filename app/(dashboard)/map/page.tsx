@@ -18,6 +18,8 @@ export default async function MapPage() {
   const identity = await getSessionIdentity();
   return (
     <InventoryMap
+      canReadBookings={Boolean(identity?.permissions.includes("assignments.read"))}
+      canBook={Boolean(identity?.permissions.includes("assignments.manage"))}
       canEdit={Boolean(identity?.permissions.includes("spatial.manage"))}
     />
   );

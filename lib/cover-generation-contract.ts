@@ -1,3 +1,20 @@
+export function coverSourceImages<T extends { kind: string }>(
+  media: readonly T[],
+  cover: T | null,
+) {
+  const images = media.filter((item) => item.kind === "image");
+  if (images.length || cover?.kind !== "image") return images;
+  return [cover];
+}
+
+export function selectCoverSource<T extends { id: string; source: string }>(
+  images: readonly T[],
+  sourceMediaId?: string,
+) {
+  if (sourceMediaId) return images.find((image) => image.id === sourceMediaId);
+  return images.find((image) => image.source !== "ai") ?? images[0];
+}
+
 export const coverTransparencyMethods = [
   "greenscreen",
   "difference-matting",

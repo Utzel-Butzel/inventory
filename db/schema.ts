@@ -1,3 +1,4 @@
+import { bookingCalendars } from "@/db/booking-schema";
 import type { LoanHandoverDocument } from "@/lib/loan-handover-contract";
 import type { InventoryAiSettings } from "@/lib/inventory-ai-settings";
 import { sql } from "drizzle-orm";
@@ -32,10 +33,7 @@ import type {
 } from "@/lib/scan-workflow-contract";
 import { scanCodeTypes, type ScanCodeType } from "@/lib/scan-code-types";
 import type { PaidAiOperation } from "@/lib/ai-rate-limit-policy";
-import type {
-  AiBillableAction,
-  AiUsageProvider,
-} from "@/lib/ai-billing";
+import type { AiBillableAction, AiUsageProvider } from "@/lib/ai-billing";
 import {
   customFieldResourceTypes,
   type CustomFieldEntityType,
@@ -82,8 +80,7 @@ export type UserRole = string;
  * Stable tenant used to adopt databases created before organizations existed.
  * New multi-organization writes always provide an explicit organization id.
  */
-export const DEFAULT_ORGANIZATION_ID =
-  "00000000-0000-4000-8000-000000000001";
+export const DEFAULT_ORGANIZATION_ID = "00000000-0000-4000-8000-000000000001";
 
 const organizationIdColumn = () =>
   uuid("organization_id")
@@ -97,7 +94,9 @@ export const organizations = pgTable(
     name: varchar("name", { length: 160 }).notNull(),
     slug: varchar("slug", { length: 80 }).notNull(),
     isReadOnly: boolean("is_read_only").notNull().default(false),
-    allowNegativeStock: boolean("allow_negative_stock").notNull().default(false),
+    allowNegativeStock: boolean("allow_negative_stock")
+      .notNull()
+      .default(false),
     labelQrRedirectUrl: varchar("label_qr_redirect_url", { length: 2048 }),
     aiMonthlyBudgetMicros: bigint("ai_monthly_budget_micros", {
       mode: "number",
@@ -202,31 +201,53 @@ export const aiPromptSettings = pgTable("ai_prompt_settings", {
   organizationId: organizationIdColumn().primaryKey(),
   collection: jsonb("collection").$type<AiPromptCollection>().notNull(),
   revision: integer("revision").notNull().default(1),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 });
 
-export const userListViews = pgTable("user_list_views", {
-  organizationId: organizationIdColumn(),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  scope: varchar("scope", { length: 100 }).notNull(),
-  collection: jsonb("collection").$type<ListViewCollection>().notNull().default({ views: [], defaultId: null }),
-  revision: integer("revision").notNull().default(1),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [
-  primaryKey({ columns: [table.organizationId, table.userId, table.scope] }),
-  check("user_list_views_revision_check", sql`${table.revision} > 0`),
-]);
+export const userListViews = pgTable(
+  "user_list_views",
+  {
+    organizationId: organizationIdColumn(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    scope: varchar("scope", { length: 100 }).notNull(),
+    collection: jsonb("collection")
+      .$type<ListViewCollection>()
+      .notNull()
+      .default({ views: [], defaultId: null }),
+    revision: integer("revision").notNull().default(1),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.organizationId, table.userId, table.scope] }),
+    check("user_list_views_revision_check", sql`${table.revision} > 0`),
+  ],
+);
 
-export const organizationListViews = pgTable("organization_list_views", {
-  organizationId: organizationIdColumn(),
-  scope: varchar("scope", { length: 100 }).notNull(),
-  collection: jsonb("collection").$type<ListViewCollection>().notNull().default({ views: [], defaultId: null }),
-  revision: integer("revision").notNull().default(1),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [
-  primaryKey({ columns: [table.organizationId, table.scope] }),
-  check("organization_list_views_revision_check", sql`${table.revision} > 0`),
-]);
+export const organizationListViews = pgTable(
+  "organization_list_views",
+  {
+    organizationId: organizationIdColumn(),
+    scope: varchar("scope", { length: 100 }).notNull(),
+    collection: jsonb("collection")
+      .$type<ListViewCollection>()
+      .notNull()
+      .default({ views: [], defaultId: null }),
+    revision: integer("revision").notNull().default(1),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.organizationId, table.scope] }),
+    check("organization_list_views_revision_check", sql`${table.revision} > 0`),
+  ],
+);
 
 export const organizationMemberships = pgTable(
   "organization_memberships",
@@ -337,7 +358,11 @@ export type RelationOrigin = (typeof relationOrigins)[number];
 
 export type ResourceRelationAttributes = Record<string, unknown>;
 
-export const assignmentKinds = ["checkout", "assignment", "reservation"] as const;
+export const assignmentKinds = [
+  "checkout",
+  "assignment",
+  "reservation",
+] as const;
 export type AssignmentKind = (typeof assignmentKinds)[number];
 
 export const assignmentStatuses = ["active", "returned", "cancelled"] as const;
@@ -662,7 +687,10 @@ export const resources = pgTable(
       .$type<CustomFieldValues>()
       .notNull()
       .default({}),
-    relatedResourceIds: uuid("related_resource_ids").array().notNull().default([]),
+    relatedResourceIds: uuid("related_resource_ids")
+      .array()
+      .notNull()
+      .default([]),
     gpsLatitude: doublePrecision("gps_latitude"),
     gpsLongitude: doublePrecision("gps_longitude"),
     gpsAltitude: doublePrecision("gps_altitude"),
@@ -696,10 +724,7 @@ export const resources = pgTable(
     })
       .onDelete("restrict")
       .onUpdate("cascade"),
-    uniqueIndex("resources_sku_unique").on(
-      table.organizationId,
-      table.sku,
-    ),
+    uniqueIndex("resources_sku_unique").on(table.organizationId, table.sku),
     uniqueIndex("resources_barcode_unique")
       .on(table.organizationId, table.barcode)
       .where(sql`${table.barcode} is not null`),
@@ -707,7 +732,10 @@ export const resources = pgTable(
     index("resources_type_idx").on(table.organizationId, table.type),
     index("resources_status_idx").on(table.organizationId, table.status),
     index("resources_updated_at_idx").on(table.organizationId, table.updatedAt),
-    check("resources_content_revision_positive", sql`${table.contentRevision} > 0`),
+    check(
+      "resources_content_revision_positive",
+      sql`${table.contentRevision} > 0`,
+    ),
     check(
       "resources_custom_fields_object",
       sql`jsonb_typeof(${table.customFields}) = 'object'`,
@@ -725,10 +753,7 @@ export const contacts = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     name: varchar("name", { length: 240 }).notNull(),
     company: varchar("company", { length: 240 }),
-    roles: text("roles")
-      .array()
-      .$type<ContactRole[]>()
-      .notNull(),
+    roles: text("roles").array().$type<ContactRole[]>().notNull(),
     email: varchar("email", { length: 320 }),
     phone: varchar("phone", { length: 80 }),
     website: varchar("website", { length: 2_048 }),
@@ -888,10 +913,7 @@ export const resourceSlugs = pgTable(
       "resource_slugs_slug_check",
       sql`${table.slug} ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$' and ${table.slug} <> 'new' and ${table.slug} !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'`,
     ),
-    check(
-      "resource_slugs_position_nonnegative",
-      sql`${table.position} >= 0`,
-    ),
+    check("resource_slugs_position_nonnegative", sql`${table.position} >= 0`),
   ],
 );
 
@@ -1293,10 +1315,7 @@ export const resourceTranslationJobs = pgTable(
       name: "resource_translation_jobs_pk",
       columns: [table.organizationId, table.resourceId, table.languageCode],
     }),
-    index("resource_translation_jobs_due_idx").on(
-      table.status,
-      table.runAfter,
-    ),
+    index("resource_translation_jobs_due_idx").on(table.status, table.runAfter),
     index("resource_translation_jobs_lease_idx").on(table.leaseExpiresAt),
     check(
       "resource_translation_jobs_generation_positive",
@@ -1441,7 +1460,10 @@ export const roomScans = pgTable(
       .on(table.roomResourceId)
       .where(sql`${table.status} = 'active'`),
     index("room_scans_room_status_idx").on(table.roomResourceId, table.status),
-    index("room_scans_structure_status_idx").on(table.structureId, table.status),
+    index("room_scans_structure_status_idx").on(
+      table.structureId,
+      table.status,
+    ),
     index("room_scans_coordinate_space_idx").on(table.coordinateSpaceId),
     index("room_scans_structure_floor_idx").on(
       table.structureId,
@@ -1454,7 +1476,10 @@ export const roomScans = pgTable(
       "room_scans_status_check",
       sql`${table.status} in ('active', 'superseded')`,
     ),
-    check("room_scans_scene_object", sql`jsonb_typeof(${table.scene}) = 'object'`),
+    check(
+      "room_scans_scene_object",
+      sql`jsonb_typeof(${table.scene}) = 'object'`,
+    ),
     check(
       "room_scans_ai_analysis_object",
       sql`${table.aiAnalysis} is null or jsonb_typeof(${table.aiAnalysis}) = 'object'`,
@@ -1524,8 +1549,9 @@ export const roomScanKeyframes = pgTable(
     imageHeight: integer("image_height").notNull(),
     orientation: varchar("orientation", { length: 24 }).notNull(),
     quality: doublePrecision("quality").notNull(),
-    featureDescriptor: jsonb("feature_descriptor")
-      .$type<RoomKeyframeFeatureDescriptor | null>(),
+    featureDescriptor: jsonb(
+      "feature_descriptor",
+    ).$type<RoomKeyframeFeatureDescriptor | null>(),
     storageKey: text("storage_key").notNull(),
     storageUrl: text("storage_url").notNull(),
     name: varchar("name", { length: 280 }).notNull(),
@@ -1546,7 +1572,10 @@ export const roomScanKeyframes = pgTable(
       table.roomScanId,
       table.frameTimestamp,
     ),
-    check("room_scan_keyframes_timestamp_nonnegative", sql`${table.frameTimestamp} >= 0`),
+    check(
+      "room_scan_keyframes_timestamp_nonnegative",
+      sql`${table.frameTimestamp} >= 0`,
+    ),
     check(
       "room_scan_keyframes_dimensions_range",
       sql`${table.imageWidth} between 1 and 4096 and ${table.imageHeight} between 1 and 4096`,
@@ -1613,7 +1642,9 @@ export const resourceSpatialPlacements = pgTable(
       .defaultNow(),
   },
   (table) => [
-    uniqueIndex("resource_spatial_placements_resource_unique").on(table.resourceId),
+    uniqueIndex("resource_spatial_placements_resource_unique").on(
+      table.resourceId,
+    ),
     index("resource_spatial_placements_scan_idx").on(table.roomScanId),
     check(
       "resource_spatial_placements_method_check",
@@ -1735,8 +1766,9 @@ export const customFieldDefinitions = pgTable(
       .$type<CustomFieldOption[]>()
       .notNull()
       .default([]),
-    referenceEntityType: varchar("reference_entity_type", { length: 24 })
-      .$type<CustomFieldEntityType>(),
+    referenceEntityType: varchar("reference_entity_type", {
+      length: 24,
+    }).$type<CustomFieldEntityType>(),
     referenceMultiple: boolean("reference_multiple").notNull().default(false),
     referenceResourceTypes: jsonb("reference_resource_types")
       .$type<CustomFieldResourceType[]>()
@@ -1846,30 +1878,61 @@ export const customFieldDefinitions = pgTable(
   ],
 );
 
-export const labelWorkspaces = pgTable("label_workspaces", {
-  organizationId: organizationIdColumn(),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  revision: integer("revision").notNull().default(0),
-  labels: jsonb("labels").$type<import("@/lib/label-workspace-contract").SavedLabel[]>().notNull().default([]),
-  preferences: jsonb("preferences").$type<import("@/lib/label-workspace-contract").LabelPreferences>().notNull().default({}),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-}, table => [primaryKey({ columns: [table.organizationId, table.userId] }),
-  check("label_workspaces_revision_check", sql`${table.revision} >= 0`),
-  check("label_workspaces_labels_check", sql`jsonb_typeof(${table.labels}) = 'array' AND jsonb_array_length(${table.labels}) <= 100`),
-]);
+export const labelWorkspaces = pgTable(
+  "label_workspaces",
+  {
+    organizationId: organizationIdColumn(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    revision: integer("revision").notNull().default(0),
+    labels: jsonb("labels")
+      .$type<import("@/lib/label-workspace-contract").SavedLabel[]>()
+      .notNull()
+      .default([]),
+    preferences: jsonb("preferences")
+      .$type<import("@/lib/label-workspace-contract").LabelPreferences>()
+      .notNull()
+      .default({}),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.organizationId, table.userId] }),
+    check("label_workspaces_revision_check", sql`${table.revision} >= 0`),
+    check(
+      "label_workspaces_labels_check",
+      sql`jsonb_typeof(${table.labels}) = 'array' AND jsonb_array_length(${table.labels}) <= 100`,
+    ),
+  ],
+);
 
 // Permanent code reservations intentionally have no cascading foreign keys.
-export const labelShortcodes = pgTable("label_shortcodes", {
-  code: varchar("code", { length: 8 }).primaryKey(),
-  organizationId: uuid("organization_id").notNull(),
-  resourceId: uuid("resource_id").notNull(),
-  stockUnitId: uuid("stock_unit_id"),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-}, (table) => [
-  check("label_shortcodes_code_check", sql`${table.code} ~ '^[A-Za-z0-9_-]{8}$'`),
-  uniqueIndex("label_shortcodes_resource_unique").on(table.organizationId, table.resourceId).where(sql`${table.stockUnitId} IS NULL`),
-  uniqueIndex("label_shortcodes_unit_unique").on(table.organizationId, table.resourceId, table.stockUnitId).where(sql`${table.stockUnitId} IS NOT NULL`),
-]);
+export const labelShortcodes = pgTable(
+  "label_shortcodes",
+  {
+    code: varchar("code", { length: 8 }).primaryKey(),
+    organizationId: uuid("organization_id").notNull(),
+    resourceId: uuid("resource_id").notNull(),
+    stockUnitId: uuid("stock_unit_id"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check(
+      "label_shortcodes_code_check",
+      sql`${table.code} ~ '^[A-Za-z0-9_-]{8}$'`,
+    ),
+    uniqueIndex("label_shortcodes_resource_unique")
+      .on(table.organizationId, table.resourceId)
+      .where(sql`${table.stockUnitId} IS NULL`),
+    uniqueIndex("label_shortcodes_unit_unique")
+      .on(table.organizationId, table.resourceId, table.stockUnitId)
+      .where(sql`${table.stockUnitId} IS NOT NULL`),
+  ],
+);
 
 export const labelSetups = pgTable(
   "label_setups",
@@ -2196,9 +2259,7 @@ export const resourceOptionValues = pgTable(
       table.groupId,
       table.position,
     ),
-    index("resource_option_values_component_idx").on(
-      table.componentResourceId,
-    ),
+    index("resource_option_values_component_idx").on(table.componentResourceId),
     check(
       "resource_option_values_label_nonempty",
       sql`length(btrim(${table.label})) > 0`,
@@ -2428,7 +2489,10 @@ export const orders = pgTable(
       "orders_type_status_check",
       sql`(${table.type} = 'purchase' and ${table.status} in ('draft', 'ordered', 'partially-received', 'received', 'cancelled')) or (${table.type} = 'sale' and ${table.status} in ('draft', 'confirmed', 'partially-fulfilled', 'fulfilled', 'partially-returned', 'returned', 'cancelled')) or (${table.type} = 'loan' and ${table.status} in ('draft', 'reserved', 'partially-issued', 'issued', 'partially-returned', 'returned', 'overdue', 'cancelled'))`,
     ),
-    check("orders_contact_name_nonempty", sql`length(btrim(${table.contactName})) > 0`),
+    check(
+      "orders_contact_name_nonempty",
+      sql`length(btrim(${table.contactName})) > 0`,
+    ),
   ],
 );
 
@@ -2464,16 +2528,10 @@ export const orderLines = pgTable(
       table.organizationId,
       table.id,
     ),
-    index("order_lines_order_resource_idx").on(
-      table.orderId,
-      table.resourceId,
-    ),
+    index("order_lines_order_resource_idx").on(table.orderId, table.resourceId),
     index("order_lines_order_id_idx").on(table.orderId),
     index("order_lines_resource_id_idx").on(table.resourceId),
-    check(
-      "order_lines_quantity_positive",
-      sql`${table.orderedQuantity} > 0`,
-    ),
+    check("order_lines_quantity_positive", sql`${table.orderedQuantity} > 0`),
     check(
       "order_lines_fulfilled_quantity_nonnegative",
       sql`${table.fulfilledQuantity} >= 0`,
@@ -2714,7 +2772,10 @@ export const inventoryCyclePolicies = pgTable(
       columns: [table.organizationId, table.resourceId],
       foreignColumns: [resources.organizationId, resources.id],
     }).onDelete("cascade"),
-    index("inventory_cycle_policies_due_idx").on(table.enabled, table.nextDueAt),
+    index("inventory_cycle_policies_due_idx").on(
+      table.enabled,
+      table.nextDueAt,
+    ),
     check(
       "inventory_cycle_policies_interval_check",
       sql`${table.intervalDays} between 1 and 3650`,
@@ -2779,10 +2840,7 @@ export const stockUnits = pgTable(
       table.code,
     ),
     index("stock_units_resource_id_idx").on(table.resourceId),
-    index("stock_units_resource_status_idx").on(
-      table.resourceId,
-      table.status,
-    ),
+    index("stock_units_resource_status_idx").on(table.resourceId, table.status),
     index("stock_units_location_resource_idx").on(table.locationResourceId),
     check(
       "stock_units_status_check",
@@ -3013,7 +3071,10 @@ export const orderShipmentUnits = pgTable(
     foreignKey({
       name: "order_shipment_units_organization_shipment_line_fk",
       columns: [table.organizationId, table.shipmentLineId],
-      foreignColumns: [orderShipmentLines.organizationId, orderShipmentLines.id],
+      foreignColumns: [
+        orderShipmentLines.organizationId,
+        orderShipmentLines.id,
+      ],
     }).onDelete("cascade"),
     foreignKey({
       name: "order_shipment_units_organization_order_line_unit_fk",
@@ -3149,10 +3210,7 @@ export const stockMovements = pgTable(
     ),
     index("stock_movements_from_location_idx").on(table.fromLocationResourceId),
     index("stock_movements_to_location_idx").on(table.toLocationResourceId),
-    check(
-      "stock_movements_quantity_nonnegative",
-      sql`${table.quantity} >= 0`,
-    ),
+    check("stock_movements_quantity_nonnegative", sql`${table.quantity} >= 0`),
     check(
       "stock_movements_cost_nonnegative",
       sql`${table.costCents} is null or ${table.costCents} >= 0`,
@@ -3210,7 +3268,10 @@ export const stockCostLayers = pgTable(
     ),
     index("stock_cost_layers_source_movement_idx").on(table.sourceMovementId),
     index("stock_cost_layers_unit_idx").on(table.unitId),
-    check("stock_cost_layers_initial_quantity_positive", sql`${table.initialQuantity} > 0`),
+    check(
+      "stock_cost_layers_initial_quantity_positive",
+      sql`${table.initialQuantity} > 0`,
+    ),
     check(
       "stock_cost_layers_remaining_quantity_range",
       sql`${table.remainingQuantity} between 0 and ${table.initialQuantity}`,
@@ -3223,7 +3284,10 @@ export const stockCostLayers = pgTable(
       "stock_cost_layers_remaining_cost_valid",
       sql`(${table.initialCostCents} is null and ${table.remainingCostCents} is null) or (${table.initialCostCents} is not null and ${table.remainingCostCents} between 0 and ${table.initialCostCents})`,
     ),
-    check("stock_cost_layers_currency_check", sql`${table.currency} ~ '^[A-Z]{3}$'`),
+    check(
+      "stock_cost_layers_currency_check",
+      sql`${table.currency} ~ '^[A-Z]{3}$'`,
+    ),
   ],
 );
 
@@ -3253,12 +3317,18 @@ export const stockCostAllocations = pgTable(
     ),
     index("stock_cost_allocations_movement_idx").on(table.movementId),
     index("stock_cost_allocations_layer_idx").on(table.layerId),
-    check("stock_cost_allocations_quantity_positive", sql`${table.quantity} > 0`),
+    check(
+      "stock_cost_allocations_quantity_positive",
+      sql`${table.quantity} > 0`,
+    ),
     check(
       "stock_cost_allocations_cost_nonnegative",
       sql`${table.costCents} is null or ${table.costCents} >= 0`,
     ),
-    check("stock_cost_allocations_currency_check", sql`${table.currency} ~ '^[A-Z]{3}$'`),
+    check(
+      "stock_cost_allocations_currency_check",
+      sql`${table.currency} ~ '^[A-Z]{3}$'`,
+    ),
   ],
 );
 
@@ -3315,6 +3385,137 @@ export const inventoryCounts = pgTable(
   ],
 );
 
+export const bookableResources = pgTable(
+  "bookable_resources",
+  {
+    organizationId: organizationIdColumn(),
+    resourceId: uuid("resource_id").notNull(),
+    policy: jsonb("policy")
+      .$type<import("@/lib/booking-platform-contract").BookingPolicy>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    building: text("building").notNull().default(""),
+    floor: text("floor").notNull().default(""),
+    kind: text("kind").$type<"room"|"desk"|"parking"|"equipment">().notNull().default("room"),
+    inheritPolicy: boolean("inherit_policy").notNull().default(true),
+    capacity: integer("capacity"),
+    features: text("features").notNull().default(""),
+    enabled: boolean("enabled").notNull().default(true),
+  },
+  (table) => [
+    primaryKey({ columns: [table.organizationId, table.resourceId] }),
+    foreignKey({
+      columns: [table.organizationId, table.resourceId],
+      foreignColumns: [resources.organizationId, resources.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+export const roomBookings = pgTable(
+  "room_bookings",
+  {
+    id: uuid("id").primaryKey(),
+    organizationId: organizationIdColumn(),
+    resourceId: uuid("resource_id").notNull(),
+    title: varchar("title", { length: 160 }).notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    status: varchar("status", { length: 16 })
+      .$type<"confirmed" | "cancelled" | "ended">()
+      .notNull()
+      .default("confirmed"),
+    providerWritable: boolean("provider_writable").notNull().default(false),
+    attendeeResponses: jsonb("attendee_responses")
+      .$type<
+        Record<string, "accepted" | "declined" | "tentative" | "pending">
+      >()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    rsvpSecret: uuid("rsvp_secret").notNull().defaultRandom(),
+    attendeeEmails: jsonb("attendee_emails")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    reminderMinutes: integer("reminder_minutes"),
+    remoteWriteApplied: boolean("remote_write_applied")
+      .notNull()
+      .default(false),
+    pendingEdit:
+      jsonb("pending_edit").$type<
+        import("@/lib/booking-platform-contract").BookingEditValues
+      >(),
+    recurrence:
+      jsonb("recurrence").$type<
+        import("@/lib/booking-platform-contract").BookingRecurrence
+      >(),
+    mailRevision: integer("mail_revision").notNull().default(0),
+    seriesId: uuid("series_id"),
+    source: varchar("source", { length: 16 })
+      .$type<"local" | "provider">()
+      .notNull()
+      .default("local"),
+    calendarId: uuid("calendar_id"),
+    remoteId: text("remote_id"),
+    remoteUid: text("remote_uid"),
+    syncState: varchar("sync_state", { length: 16 })
+      .$type<"local" | "pending" | "synced" | "error">()
+      .notNull()
+      .default("local"),
+    syncError: text("sync_error"),
+    syncAttempts: integer("sync_attempts").notNull().default(0),
+    syncAfter: timestamp("sync_after", { withTimezone: true }),
+    pendingAction: varchar("pending_action", { length: 16 }).$type<
+      "create" | "extend" | "cancel" | "end" | "edit" | "move"
+    >(),
+    pendingEndsAt: timestamp("pending_ends_at", { withTimezone: true }),
+    checkInDeadline: timestamp("check_in_deadline", { withTimezone: true }),
+    attendeeCount: integer("attendee_count").notNull().default(0),
+    releasedAt: timestamp("released_at", { withTimezone: true }),
+    checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
+    organizer: varchar("organizer", { length: 240 }).notNull(),
+    createdBy: varchar("created_by", { length: 320 }).notNull(),
+    requestHash: varchar("request_hash", { length: 64 }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId, table.resourceId],
+      foreignColumns: [
+        bookableResources.organizationId,
+        bookableResources.resourceId,
+      ],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "room_bookings_calendar_fk",
+      columns: [table.organizationId, table.calendarId],
+      foreignColumns: [bookingCalendars.organizationId, bookingCalendars.id],
+    }).onDelete("restrict"),
+    uniqueIndex("room_bookings_remote_unique")
+      .on(table.calendarId, table.remoteId)
+      .where(sql`${table.remoteId} is not null`),
+    index("room_bookings_series_idx").on(table.organizationId, table.seriesId),
+    index("room_bookings_sync_idx")
+      .on(table.syncAfter)
+      .where(sql`${table.syncState} in ('pending','error')`),
+    index("room_bookings_schedule_idx")
+      .on(table.organizationId, table.resourceId, table.startsAt, table.endsAt)
+      .where(sql`${table.status} = 'confirmed'`),
+    check(
+      "room_bookings_window_check",
+      sql`${table.endsAt} > ${table.startsAt} and (${table.source} = 'provider' or ${table.calendarId} is not null or ${table.endsAt} <= ${table.startsAt} + interval '24 hours')`,
+    ),
+    check(
+      "room_bookings_status_check",
+      sql`${table.status} in ('confirmed', 'cancelled', 'ended')`,
+    ),
+  ],
+);
+
 export const inventoryAssignments = pgTable(
   "inventory_assignments",
   {
@@ -3330,9 +3531,7 @@ export const inventoryAssignments = pgTable(
       () => internalRequestLines.id,
       { onDelete: "restrict" },
     ),
-    kind: varchar("kind", { length: 24 })
-      .$type<AssignmentKind>()
-      .notNull(),
+    kind: varchar("kind", { length: 24 }).$type<AssignmentKind>().notNull(),
     status: varchar("status", { length: 24 })
       .$type<AssignmentStatus>()
       .notNull()
@@ -3346,13 +3545,19 @@ export const inventoryAssignments = pgTable(
       () => resources.id,
       { onDelete: "set null" },
     ),
-    assigneeLabel: varchar("assignee_label", { length: 240 }).notNull().default(""),
+    assigneeLabel: varchar("assignee_label", { length: 240 })
+      .notNull()
+      .default(""),
     startsAt: timestamp("starts_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
     dueAt: timestamp("due_at", { withTimezone: true }),
-    checkoutDocumentedAt: timestamp("checkout_documented_at", { withTimezone: true }),
-    returnDocumentedAt: timestamp("return_documented_at", { withTimezone: true }),
+    checkoutDocumentedAt: timestamp("checkout_documented_at", {
+      withTimezone: true,
+    }),
+    returnDocumentedAt: timestamp("return_documented_at", {
+      withTimezone: true,
+    }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
     note: text("note").notNull().default(""),
     createdBy: varchar("created_by", { length: 320 }),
@@ -3365,7 +3570,10 @@ export const inventoryAssignments = pgTable(
       .defaultNow(),
   },
   (table) => [
-    uniqueIndex("inventory_assignments_organization_id_id_unique").on(table.organizationId, table.id),
+    uniqueIndex("inventory_assignments_organization_id_id_unique").on(
+      table.organizationId,
+      table.id,
+    ),
     foreignKey({
       name: "inventory_assignments_organization_internal_request_line_fk",
       columns: [table.organizationId, table.internalRequestLineId],
@@ -3415,36 +3623,85 @@ export const inventoryAssignments = pgTable(
   ],
 );
 
-export const loanHandovers = pgTable("loan_handovers", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  organizationId: organizationIdColumn(),
-  assignmentId: uuid("assignment_id").notNull(),
-  phase: varchar("phase", { length: 16 }).$type<"checkout" | "return">().notNull(),
-  document: jsonb("document").$type<LoanHandoverDocument>().notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [
-  foreignKey({ name: "loan_handovers_assignment_fk", columns: [table.organizationId, table.assignmentId], foreignColumns: [inventoryAssignments.organizationId, inventoryAssignments.id] }).onDelete("restrict"),
-  uniqueIndex("loan_handovers_assignment_phase_unique").on(table.organizationId, table.assignmentId, table.phase),
-  check("loan_handovers_phase_check", sql`${table.phase} in ('checkout', 'return')`),
-  check("loan_handovers_document_check", sql`jsonb_typeof(${table.document}) = 'object'`),
-]);
+export const loanHandovers = pgTable(
+  "loan_handovers",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: organizationIdColumn(),
+    assignmentId: uuid("assignment_id").notNull(),
+    phase: varchar("phase", { length: 16 })
+      .$type<"checkout" | "return">()
+      .notNull(),
+    document: jsonb("document").$type<LoanHandoverDocument>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: "loan_handovers_assignment_fk",
+      columns: [table.organizationId, table.assignmentId],
+      foreignColumns: [
+        inventoryAssignments.organizationId,
+        inventoryAssignments.id,
+      ],
+    }).onDelete("restrict"),
+    uniqueIndex("loan_handovers_assignment_phase_unique").on(
+      table.organizationId,
+      table.assignmentId,
+      table.phase,
+    ),
+    check(
+      "loan_handovers_phase_check",
+      sql`${table.phase} in ('checkout', 'return')`,
+    ),
+    check(
+      "loan_handovers_document_check",
+      sql`jsonb_typeof(${table.document}) = 'object'`,
+    ),
+  ],
+);
 
-export const orderLoanHandovers = pgTable("order_loan_handovers", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  organizationId: organizationIdColumn(),
-  orderLineId: uuid("order_line_id").notNull(),
-  movementId: uuid("movement_id").notNull().references(() => stockMovements.id, { onDelete: "restrict" }),
-  unitId: uuid("unit_id"),
-  phase: varchar("phase", { length: 16 }).$type<"checkout" | "return">().notNull(),
-  document: jsonb("document").$type<LoanHandoverDocument>().notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [
-  foreignKey({ name: "order_loan_handovers_line_fk", columns: [table.organizationId, table.orderLineId], foreignColumns: [orderLines.organizationId, orderLines.id] }).onDelete("restrict"),
-  uniqueIndex("order_loan_handovers_movement_unique").on(table.movementId),
-  index("order_loan_handovers_line_idx").on(table.organizationId, table.orderLineId, table.unitId),
-  check("order_loan_handovers_phase_check", sql`${table.phase} in ('checkout', 'return')`),
-  check("order_loan_handovers_document_check", sql`jsonb_typeof(${table.document}) = 'object'`),
-]);
+export const orderLoanHandovers = pgTable(
+  "order_loan_handovers",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: organizationIdColumn(),
+    orderLineId: uuid("order_line_id").notNull(),
+    movementId: uuid("movement_id")
+      .notNull()
+      .references(() => stockMovements.id, { onDelete: "restrict" }),
+    unitId: uuid("unit_id"),
+    phase: varchar("phase", { length: 16 })
+      .$type<"checkout" | "return">()
+      .notNull(),
+    document: jsonb("document").$type<LoanHandoverDocument>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: "order_loan_handovers_line_fk",
+      columns: [table.organizationId, table.orderLineId],
+      foreignColumns: [orderLines.organizationId, orderLines.id],
+    }).onDelete("restrict"),
+    uniqueIndex("order_loan_handovers_movement_unique").on(table.movementId),
+    index("order_loan_handovers_line_idx").on(
+      table.organizationId,
+      table.orderLineId,
+      table.unitId,
+    ),
+    check(
+      "order_loan_handovers_phase_check",
+      sql`${table.phase} in ('checkout', 'return')`,
+    ),
+    check(
+      "order_loan_handovers_document_check",
+      sql`jsonb_typeof(${table.document}) = 'object'`,
+    ),
+  ],
+);
 
 export const assemblyBuildComponents = pgTable(
   "assembly_build_components",
@@ -3465,10 +3722,9 @@ export const assemblyBuildComponents = pgTable(
     costCents: integer("cost_cents"),
     costCurrency: varchar("cost_currency", { length: 3 }),
     costEstimated: boolean("cost_estimated").notNull().default(false),
-    componentUnitId: uuid("component_unit_id").references(
-      () => stockUnits.id,
-      { onDelete: "restrict" },
-    ),
+    componentUnitId: uuid("component_unit_id").references(() => stockUnits.id, {
+      onDelete: "restrict",
+    }),
     outputUnitId: uuid("output_unit_id").references(() => stockUnits.id, {
       onDelete: "set null",
     }),
@@ -3548,10 +3804,7 @@ export const stockScanWorkflows = pgTable(
     resourceId: uuid("resource_id")
       .notNull()
       .references(() => resources.id, { onDelete: "cascade" }),
-    resourceIds: uuid("target_resource_ids")
-      .array()
-      .notNull()
-      .default([]),
+    resourceIds: uuid("target_resource_ids").array().notNull().default([]),
     targetSelectionMode: varchar("target_selection_mode", { length: 16 })
       .$type<"all" | "radio" | "checkbox">()
       .notNull()
@@ -3571,9 +3824,7 @@ export const stockScanWorkflows = pgTable(
     publicTriggerCode: text("public_trigger_code"),
     quantityInputKey: varchar("quantity_input_key", { length: 80 }),
     revision: integer("revision").notNull().default(1),
-    extraction: jsonb("extraction")
-      .$type<ScanWorkflowExtraction>()
-      .notNull(),
+    extraction: jsonb("extraction").$type<ScanWorkflowExtraction>().notNull(),
     identifierPropertyKey: varchar("identifier_property_key", {
       length: 80,
     }).notNull(),
@@ -3619,7 +3870,10 @@ export const stockScanWorkflows = pgTable(
       table.publicTriggerId,
     ),
     check("stock_scan_workflows_revision_positive", sql`${table.revision} > 0`),
-    check("stock_scan_workflows_actions_array", sql`jsonb_typeof(${table.actions}) = 'array'`),
+    check(
+      "stock_scan_workflows_actions_array",
+      sql`jsonb_typeof(${table.actions}) = 'array'`,
+    ),
     check(
       "stock_scan_workflows_code_types_nonempty",
       sql`cardinality(${table.codeTypes}) > 0`,
@@ -3704,7 +3958,9 @@ export const stockScanExecutions = pgTable(
       table.idempotencyKey,
     ),
     index("stock_scan_executions_workflow_id_idx").on(table.workflowId),
-    uniqueIndex("stock_scan_executions_deduplication_unique").on(table.organizationId, table.deduplicationKey).where(sql`${table.deduplicationKey} is not null`),
+    uniqueIndex("stock_scan_executions_deduplication_unique")
+      .on(table.organizationId, table.deduplicationKey)
+      .where(sql`${table.deduplicationKey} is not null`),
     index("stock_scan_executions_resource_id_idx").on(table.resourceId),
     index("stock_scan_executions_unit_id_idx").on(table.unitId),
     check(
@@ -3738,8 +3994,14 @@ export const media = pgTable(
     resourceId: uuid("resource_id")
       .notNull()
       .references(() => resources.id, { onDelete: "cascade" }),
-    previewMediaId: uuid("preview_media_id").references((): AnyPgColumn => media.id, { onDelete: "set null" }),
-    posterMediaId: uuid("poster_media_id").references((): AnyPgColumn => media.id, { onDelete: "set null" }),
+    previewMediaId: uuid("preview_media_id").references(
+      (): AnyPgColumn => media.id,
+      { onDelete: "set null" },
+    ),
+    posterMediaId: uuid("poster_media_id").references(
+      (): AnyPgColumn => media.id,
+      { onDelete: "set null" },
+    ),
     storageKey: text("storage_key").notNull(),
     url: text("url").notNull(),
     name: varchar("name", { length: 280 }).notNull(),
@@ -3766,10 +4028,20 @@ export const media = pgTable(
     }).onDelete("cascade"),
     index("media_resource_id_idx").on(table.resourceId),
     index("media_resource_position_idx").on(table.resourceId, table.position),
-    index("media_preview_media_id_idx").on(table.previewMediaId).where(sql`${table.previewMediaId} is not null`),
-    index("media_poster_media_id_idx").on(table.posterMediaId).where(sql`${table.posterMediaId} is not null`),
-    check("media_video_preview_not_self", sql`${table.previewMediaId} is distinct from ${table.id}`),
-    check("media_video_poster_not_self", sql`${table.posterMediaId} is distinct from ${table.id}`),
+    index("media_preview_media_id_idx")
+      .on(table.previewMediaId)
+      .where(sql`${table.previewMediaId} is not null`),
+    index("media_poster_media_id_idx")
+      .on(table.posterMediaId)
+      .where(sql`${table.posterMediaId} is not null`),
+    check(
+      "media_video_preview_not_self",
+      sql`${table.previewMediaId} is distinct from ${table.id}`,
+    ),
+    check(
+      "media_video_poster_not_self",
+      sql`${table.posterMediaId} is distinct from ${table.id}`,
+    ),
   ],
 );
 
@@ -3972,8 +4244,12 @@ export const aiUsageEvents = pgTable(
   {
     organizationId: organizationIdColumn(),
     id: uuid("id").defaultRandom().primaryKey(),
-    action: varchar("action", { length: 40 }).$type<AiBillableAction>().notNull(),
-    provider: varchar("provider", { length: 24 }).$type<AiUsageProvider>().notNull(),
+    action: varchar("action", { length: 40 })
+      .$type<AiBillableAction>()
+      .notNull(),
+    provider: varchar("provider", { length: 24 })
+      .$type<AiUsageProvider>()
+      .notNull(),
     model: varchar("model", { length: 240 }).notNull(),
     status: varchar("status", { length: 16 })
       .$type<"running" | "succeeded" | "failed">()
@@ -3983,7 +4259,9 @@ export const aiUsageEvents = pgTable(
     costEstimated: boolean("cost_estimated").notNull().default(true),
     actor: varchar("actor", { length: 320 }).notNull(),
     actorName: varchar("actor_name", { length: 160 }),
-    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    userId: uuid("user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     tokenId: uuid("token_id"),
     resourceId: uuid("resource_id"),
     metadata: jsonb("metadata")
@@ -4057,9 +4335,7 @@ export const notificationPreferences = pgTable(
     maintenanceFieldKey: varchar("maintenance_field_key", { length: 120 })
       .notNull()
       .default("maintenance_due"),
-    returnDueWindowDays: integer("return_due_window_days")
-      .notNull()
-      .default(3),
+    returnDueWindowDays: integer("return_due_window_days").notNull().default(3),
     emailEnabled: boolean("email_enabled").notNull().default(false),
     pushEnabled: boolean("push_enabled").notNull().default(false),
     slackEnabled: boolean("slack_enabled").notNull().default(false),
@@ -4280,8 +4556,7 @@ export const webhookDeliveryStatuses = [
   "succeeded",
   "failed",
 ] as const;
-export type WebhookDeliveryStatus =
-  (typeof webhookDeliveryStatuses)[number];
+export type WebhookDeliveryStatus = (typeof webhookDeliveryStatuses)[number];
 
 export const webhookEndpoints = pgTable(
   "webhook_endpoints",
@@ -4344,9 +4619,7 @@ export const webhookEvents = pgTable(
     aggregateType: varchar("aggregate_type", { length: 80 }),
     aggregateId: varchar("aggregate_id", { length: 160 }),
     actor: varchar("actor", { length: 320 }),
-    payload: jsonb("payload")
-      .$type<Record<string, unknown>>()
-      .notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
     body: text("body").notNull(),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -4423,10 +4696,7 @@ export const webhookDeliveries = pgTable(
       table.webhookId,
       table.eventId,
     ),
-    index("webhook_deliveries_due_idx").on(
-      table.status,
-      table.nextAttemptAt,
-    ),
+    index("webhook_deliveries_due_idx").on(table.status, table.nextAttemptAt),
     index("webhook_deliveries_event_idx").on(table.eventId),
     check(
       "webhook_deliveries_status_check",
@@ -4525,11 +4795,7 @@ export const wooCommerceCustomerLinks = pgTable(
   (table) => [
     primaryKey({
       name: "woocommerce_customer_links_pk",
-      columns: [
-        table.organizationId,
-        table.connectionId,
-        table.customerKey,
-      ],
+      columns: [table.organizationId, table.connectionId, table.customerKey],
     }),
     foreignKey({
       name: "woocommerce_customer_links_connection_fk",
@@ -4624,11 +4890,9 @@ export const wooCommerceOrderSyncs = pgTable(
       table.connectionId,
       table.updatedAt,
     ),
-    index("woocommerce_order_syncs_issue_idx").on(
-      table.organizationId,
-      table.connectionId,
-      table.status,
-    ).where(sql`${table.status} <> 'succeeded'`),
+    index("woocommerce_order_syncs_issue_idx")
+      .on(table.organizationId, table.connectionId, table.status)
+      .where(sql`${table.status} <> 'succeeded'`),
     check(
       "woocommerce_order_syncs_status_check",
       sql`${table.status} in ('succeeded', 'partial', 'failed')`,
@@ -4637,10 +4901,7 @@ export const wooCommerceOrderSyncs = pgTable(
       "woocommerce_order_syncs_counts_check",
       sql`${table.totalLines} >= 0 and ${table.syncedLines} >= 0 and ${table.syncedLines} <= ${table.totalLines}`,
     ),
-    check(
-      "woocommerce_order_syncs_order_positive",
-      sql`${table.orderId} > 0`,
-    ),
+    check("woocommerce_order_syncs_order_positive", sql`${table.orderId} > 0`),
   ],
 );
 
@@ -4708,17 +4969,11 @@ export const wooCommerceOrderLineSyncs = pgTable(
       table.resourceId,
     ),
     uniqueIndex("woocommerce_order_line_syncs_local_line_unique")
-      .on(
-        table.organizationId,
-        table.connectionId,
-        table.localOrderLineId,
-      )
+      .on(table.organizationId, table.connectionId, table.localOrderLineId)
       .where(sql`${table.localOrderLineId} is not null`),
-    index("woocommerce_order_line_syncs_issue_idx").on(
-      table.organizationId,
-      table.connectionId,
-      table.status,
-    ).where(sql`${table.status} <> 'synced'`),
+    index("woocommerce_order_line_syncs_issue_idx")
+      .on(table.organizationId, table.connectionId, table.status)
+      .where(sql`${table.status} <> 'synced'`),
     check(
       "woocommerce_order_line_syncs_status_check",
       sql`${table.status} in ('synced', 'unmapped', 'error')`,
@@ -4823,15 +5078,20 @@ export const nativeAuthRequests = pgTable(
     codeHash: varchar("code_hash", { length: 64 }).unique(),
     userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
     userSessionVersion: integer("user_session_version"),
-    organizationId: uuid("organization_id").references(() => organizations.id, { onDelete: "cascade" }),
+    organizationId: uuid("organization_id").references(() => organizations.id, {
+      onDelete: "cascade",
+    }),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   },
   (table) => [
     index("native_auth_requests_expiry_idx").on(table.expiresAt),
-    check("native_auth_requests_grant_check", sql`
+    check(
+      "native_auth_requests_grant_check",
+      sql`
       (${table.codeHash} is null and ${table.userId} is null and ${table.userSessionVersion} is null and ${table.organizationId} is null)
       or (${table.codeHash} is not null and ${table.userId} is not null and ${table.userSessionVersion} > 0 and ${table.organizationId} is not null)
-    `),
+    `,
+    ),
   ],
 );
 
@@ -4844,8 +5104,9 @@ export const mcpRateLimitBuckets = pgTable(
     operation: varchar("operation", { length: 16 })
       .$type<"request" | "read" | "write">()
       .notNull(),
-    windowStartedAt: timestamp("window_started_at", { withTimezone: true })
-      .notNull(),
+    windowStartedAt: timestamp("window_started_at", {
+      withTimezone: true,
+    }).notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     requestCount: integer("request_count").notNull().default(1),
     updatedAt: timestamp("updated_at", { withTimezone: true })
@@ -4914,7 +5175,10 @@ export const mcpAuditEvents = pgTable(
       "mcp_audit_events_status_check",
       sql`${table.status} in ('success', 'error', 'rate_limited')`,
     ),
-    check("mcp_audit_events_duration_nonnegative", sql`${table.durationMs} >= 0`),
+    check(
+      "mcp_audit_events_duration_nonnegative",
+      sql`${table.durationMs} >= 0`,
+    ),
   ],
 );
 
@@ -4930,7 +5194,8 @@ export type ResourceCommentRecord = typeof resourceComments.$inferSelect;
 export type NewResourceComment = typeof resourceComments.$inferInsert;
 export type TranslationLanguageRecord =
   typeof translationLanguages.$inferSelect;
-export type ResourceTranslationRecord = typeof resourceTranslations.$inferSelect;
+export type ResourceTranslationRecord =
+  typeof resourceTranslations.$inferSelect;
 export type ResourceTranslationJobRecord =
   typeof resourceTranslationJobs.$inferSelect;
 export type CustomFieldDefinitionRecord =
@@ -4966,7 +5231,8 @@ export type ResourceLendingSettingsRecord =
   typeof resourceLendingSettings.$inferSelect;
 export type StockMovementRecord = typeof stockMovements.$inferSelect;
 export type StockCostLayerRecord = typeof stockCostLayers.$inferSelect;
-export type StockCostAllocationRecord = typeof stockCostAllocations.$inferSelect;
+export type StockCostAllocationRecord =
+  typeof stockCostAllocations.$inferSelect;
 export type StockUnitRecord = typeof stockUnits.$inferSelect;
 export type InventoryTypeDefinitionRecord =
   typeof inventoryTypeDefinitions.$inferSelect;
@@ -4981,12 +5247,16 @@ export type InventoryCountRecord = typeof inventoryCounts.$inferSelect;
 export type InventoryAssignmentRecord =
   typeof inventoryAssignments.$inferSelect;
 export type InternalRequestRecord = typeof internalRequests.$inferSelect;
-export type InternalRequestLineRecord = typeof internalRequestLines.$inferSelect;
-export type InternalRequestEventRecord = typeof internalRequestEvents.$inferSelect;
+export type InternalRequestLineRecord =
+  typeof internalRequestLines.$inferSelect;
+export type InternalRequestEventRecord =
+  typeof internalRequestEvents.$inferSelect;
 export type BomLineRecord = typeof bomLines.$inferSelect;
 export type VariantBomOverrideRecord = typeof variantBomOverrides.$inferSelect;
-export type ResourceOptionGroupRecord = typeof resourceOptionGroups.$inferSelect;
-export type ResourceOptionValueRecord = typeof resourceOptionValues.$inferSelect;
+export type ResourceOptionGroupRecord =
+  typeof resourceOptionGroups.$inferSelect;
+export type ResourceOptionValueRecord =
+  typeof resourceOptionValues.$inferSelect;
 export type ResourceOptionConfigurationRecord =
   typeof resourceOptionConfigurations.$inferSelect;
 export type ResourceOptionSelectionRecord =
@@ -5035,43 +5305,67 @@ export const labelPrinters = pgTable("label_printers", {
   statusRequestedAt: timestamp("status_requested_at", { withTimezone: true }),
   spoolSnapshot: jsonb("spool_snapshot"),
   spoolCheckedAt: timestamp("spool_checked_at", { withTimezone: true }),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 });
-export const labelPrintJobs = pgTable("label_print_jobs", {
-  id: uuid("id").primaryKey(),
-  organizationId: organizationIdColumn(),
-  printerId: uuid("printer_id").notNull().references(() => labelPrinters.id, { onDelete: "cascade" }),
-  createdBy: text("created_by").notNull(),
-  labelCount: integer("label_count").notNull(),
-  format: varchar("format", { length: 16 }).notNull().default("ptouch"),
-  pageWidthMm: doublePrecision("page_width_mm"),
-  pageHeightMm: doublePrecision("page_height_mm"),
-  payload: text("payload"),
-  payloadHash: varchar("payload_hash", { length: 64 }).notNull(),
-  status: varchar("status", { length: 16 }).notNull().default("queued"),
-  claimId: uuid("claim_id"),
-  dispatchStartedAt: timestamp("dispatch_started_at", { withTimezone: true }),
-  cancelRequestedAt: timestamp("cancel_requested_at", { withTimezone: true }),
-  cancelResult: varchar("cancel_result", { length: 24 }),
-  cancellable: boolean("cancellable").notNull().default(false),
-  spoolJobId: integer("spool_job_id"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull().default(sql`now() + interval '10 minutes'`),
-  claimedAt: timestamp("claimed_at", { withTimezone: true }),
-  finishedAt: timestamp("finished_at", { withTimezone: true }),
-}, table => [
-  index("label_print_jobs_queue_idx").on(table.printerId, table.status, table.createdAt),
-  index("label_print_jobs_org_idx").on(table.organizationId, table.createdAt),
-  uniqueIndex("label_print_jobs_claim_idx").on(table.printerId, table.claimId).where(sql`${table.claimId} IS NOT NULL`),
-]);
+export const labelPrintJobs = pgTable(
+  "label_print_jobs",
+  {
+    id: uuid("id").primaryKey(),
+    organizationId: organizationIdColumn(),
+    printerId: uuid("printer_id")
+      .notNull()
+      .references(() => labelPrinters.id, { onDelete: "cascade" }),
+    createdBy: text("created_by").notNull(),
+    labelCount: integer("label_count").notNull(),
+    format: varchar("format", { length: 16 }).notNull().default("ptouch"),
+    pageWidthMm: doublePrecision("page_width_mm"),
+    pageHeightMm: doublePrecision("page_height_mm"),
+    payload: text("payload"),
+    payloadHash: varchar("payload_hash", { length: 64 }).notNull(),
+    status: varchar("status", { length: 16 }).notNull().default("queued"),
+    claimId: uuid("claim_id"),
+    dispatchStartedAt: timestamp("dispatch_started_at", { withTimezone: true }),
+    cancelRequestedAt: timestamp("cancel_requested_at", { withTimezone: true }),
+    cancelResult: varchar("cancel_result", { length: 24 }),
+    cancellable: boolean("cancellable").notNull().default(false),
+    spoolJobId: integer("spool_job_id"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true })
+      .notNull()
+      .default(sql`now() + interval '10 minutes'`),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("label_print_jobs_queue_idx").on(
+      table.printerId,
+      table.status,
+      table.createdAt,
+    ),
+    index("label_print_jobs_org_idx").on(table.organizationId, table.createdAt),
+    uniqueIndex("label_print_jobs_claim_idx")
+      .on(table.printerId, table.claimId)
+      .where(sql`${table.claimId} IS NOT NULL`),
+  ],
+);
 
 export const labelSpoolCommands = pgTable("label_spool_commands", {
   action: varchar("action", { length: 16 }).notNull().default("cancel"),
   id: uuid("id").primaryKey(),
-  printerId: uuid("printer_id").notNull().references(() => labelPrinters.id, { onDelete: "cascade" }),
+  printerId: uuid("printer_id")
+    .notNull()
+    .references(() => labelPrinters.id, { onDelete: "cascade" }),
   refs: jsonb("refs").notNull(),
   createdBy: text("created_by").notNull(),
   status: varchar("status", { length: 16 }).notNull().default("queued"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull().default(sql`now() + interval '60 seconds'`),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true })
+    .notNull()
+    .default(sql`now() + interval '60 seconds'`),
 });

@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import { stockUnitStatuses } from "@/db/schema";
@@ -61,7 +62,7 @@ export async function DELETE(request: Request, context: Context) {
   const authorization = await requireResourcePermission(request, "stock.manage", id);
   if (authorization.response) return authorization.response;
   try {
-    return Response.json(await deleteStockUnit(
+    return inventoryJson(authorization.identity, await deleteStockUnit(
       authorization.identity.organizationId, id, unitId, authorization.identity.subject,
     ));
   } catch (error) {
@@ -104,13 +105,16 @@ export async function PATCH(request: Request, context: Context) {
       unitId,
       {
         ...parsed.data,
+        ...(!authorization.identity.permissions.includes("inventory.location.read") && {
+          location: undefined, locationResourceId: undefined,
+        }),
         occurredAt: parsed.data.occurredAt
           ? new Date(parsed.data.occurredAt)
           : undefined,
       },
       authorization.identity.subject,
     );
-    return Response.json(result);
+    return inventoryJson(authorization.identity, result);
   } catch (error) {
     const failure = stockHttpError(error, "Unable to update this serialized unit.");
     return Response.json({ error: failure.message }, { status: failure.status });

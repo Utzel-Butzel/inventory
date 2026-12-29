@@ -18,6 +18,7 @@ import {
   stripOrganizationPathname,
 } from "@/lib/organization-path";
 import { getResources, getT } from "@/lib/ui-i18n/server";
+import { safeLoginCallback } from "@/lib/native-auth-contract";
 
 export const dynamic = "force-dynamic";
 
@@ -49,7 +50,10 @@ export default async function DashboardLayout({
     getT(),
     headers(),
   ]);
-  if (!identity) redirect("/login");
+  if (!identity) {
+    const callback = safeLoginCallback(requestHeaders.get("x-inventory-original-path") ?? undefined);
+    redirect(`/login?callbackUrl=${encodeURIComponent(callback)}`);
+  }
   const organizationIdentity = identity as typeof identity & {
     organization?: ActiveOrganization | null;
     organizations?: OrganizationMembershipSummary[];

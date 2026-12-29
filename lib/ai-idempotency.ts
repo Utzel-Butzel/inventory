@@ -1,3 +1,4 @@
+import { inventoryJson, type InventoryFieldReader } from "@/lib/inventory-field-access";
 import "server-only";
 
 import { and, eq, lte } from "drizzle-orm";
@@ -205,6 +206,7 @@ export async function releaseAiOperation(
 export function respondToAiOperationClaim(
   claim: Exclude<AiOperationClaim, { kind: "claimed" }>,
   idempotencyKey: string,
+  reader: InventoryFieldReader | null,
 ) {
   if (claim.kind === "conflict") {
     return Response.json(
@@ -224,7 +226,7 @@ export function respondToAiOperationClaim(
       },
     );
   }
-  return Response.json(claim.operation.response, {
+  return inventoryJson(reader, claim.operation.response, {
     status: claim.operation.responseStatus!,
     headers: {
       ...claim.operation.responseHeaders,
@@ -234,12 +236,13 @@ export function respondToAiOperationClaim(
 }
 
 export function respondToFinishedAiOperation(options: {
+  reader: InventoryFieldReader | null;
   body: Record<string, unknown>;
   status: number;
   idempotencyKey: string | null;
   headers?: Record<string, string>;
 }) {
-  return Response.json(options.body, {
+  return inventoryJson(options.reader, options.body, {
     status: options.status,
     headers: options.idempotencyKey
       ? {

@@ -41,6 +41,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { applyScreenFormat, screenFormats } from "@/lib/screen-artwork";
 import { useT } from "next-i18next/client";
 
 import {
@@ -249,6 +250,7 @@ export function LabelDesigner({
   onChange,
   onSave,
   onSaveAsNew,
+  saveLabel,
   onClose,
   onDelete,
   onTestPrint,
@@ -264,6 +266,7 @@ export function LabelDesigner({
   onChange: (next: LabelSetupDraft) => void;
   onSave: () => void;
   onSaveAsNew?: () => void;
+  saveLabel?: string;
   onClose: () => void;
   onDelete?: () => void;
   onTestPrint?: (node: HTMLElement, setup: LabelSetupDto, resource: LabelResource, copies: number) => Promise<void>;
@@ -332,7 +335,13 @@ export function LabelDesigner({
 
   const selected =
     value.elements.find((element) => labelElementKey(element) === selectedKey) ?? null;
+  const screenFields = sampleResource?.screen?.fields;
+  const fieldName = (field: string) => t(`designer.richText.placeholders.${field}`, { defaultValue: field });
   const elementName = (element: LabelElement) => {
+    if (screenFields && element.type === "text") {
+      const field = /^\[(\w+)\]$/.exec(element.content.map(run => run.text).join(""))?.[1];
+      if (field && Object.hasOwn(screenFields, field)) return fieldName(field);
+    }
     const siblings = value.elements.filter(item => item.type === element.type);
     const number = siblings.findIndex(item => labelElementKey(item) === labelElementKey(element)) + 1;
     const name = element.type === "image" && element.source ? t("designer.ownImage") : t(ELEMENT_OPTIONS.find(option => option.type === element.type)!.labelKey);
@@ -551,12 +560,14 @@ export function LabelDesigner({
     applyDraft(moveLayoutNodes(current, [key], parent, index + direction));
   };
 
-  const addElement = (type: ElementType) => {
+  const addElement = (type: ElementType, field?: string) => {
     const current = currentValueRef.current;
     if (current.elements.length >= MAX_LABEL_ELEMENTS) return;
     const parentId = current.layout?.groups?.some(frame => frame.id === selectedKey) ? selectedKey
       : current.elements.find(element => labelElementKey(element) === selectedKey)?.groupId;
-    const element = { ...placeNewLabelElement(newElement(type), current.elements), ...(current.layout && type !== "background" ? { groupId: parentId } : {}) };
+    const added = newElement(type);
+    if (added.type === "text" && field) added.content = [{ text: `[${field}]` }];
+    const element = { ...placeNewLabelElement(added, current.elements), ...(current.layout && type !== "background" ? { groupId: parentId } : {}) };
     applyDraft({ ...current, elements: [...current.elements, { ...element, ...(current.layout ? { rowOrder: current.elements.filter(item => item.type !== "background").length } : {}) }] });
     setSelectedKey(labelElementKey(element));
     setShowAddElements(false);
@@ -941,10 +952,10 @@ export function LabelDesigner({
           <div>
             <button ref={closeButtonRef} type="button" onClick={onClose}
               className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-muted hover:text-foreground">
-              <ArrowLeft size={16} aria-hidden="true" />{t("designer.back")}
+              <ArrowLeft size={16} aria-hidden="true" />{t(sampleResource?.screen ? "designer.backToScreens" : "designer.back")}
             </button>
             <p className="text-[11px] font-semibold uppercase tracking-[0.17em] text-brand">
-              {t("designer.eyebrow")}
+              {t(sampleResource?.screen ? "designer.screenHeading" : "designer.eyebrow")}
             </p>
             <h1 id="label-designer-title" className="mt-1 text-lg font-semibold tracking-[-0.02em] text-foreground">
               {value.id ? t("designer.edit") : t("designer.create")}
@@ -990,6 +1001,17 @@ export function LabelDesigner({
                 className="mt-1.5 h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-foreground outline-none focus:border-focus focus:ring-4 focus:ring-focus/10"
               />
             </label>
+            {screenFields && <label className="mt-4 block text-xs font-semibold text-muted">
+              {t("designer.screenFormat")}
+              <select className="mt-1 w-full rounded-lg border border-border bg-surface p-2" value=""
+                onChange={event => {
+                  if (event.target.value) applyDraft(applyScreenFormat(currentValueRef.current, screenFormats[Number(event.target.value)]));
+                }}>
+                <option value="">{t("designer.chooseFormat")}</option>
+                {screenFormats.map(({ device, width, height }, index) =>
+                  <option key={index} value={index}>{device} · {width} × {height}</option>)}
+              </select>
+            </label>}
             <div className="mt-4 grid grid-cols-2 gap-2">
               {(["widthMm", "heightMm"] as const).map((key) => (
                 <LabelNumberControl key={key} label={key === "widthMm" ? t("designer.width") : t("designer.height")}
@@ -1039,7 +1061,7 @@ export function LabelDesigner({
             </>}
             <label className="mt-4 flex cursor-pointer items-center gap-2 text-xs font-semibold">
               <input type="checkbox" checked={value.inverted ?? false} onChange={event => applyDraft({ ...currentValueRef.current, inverted: event.target.checked })} />
-              {t("print.inverted")}
+              {t(screenFields ? "designer.screenInvert" : "print.inverted")}
             </label>
             {value.inverted ? <p className="mt-2 text-xs leading-5 text-muted">{t("print.invertedHint")}</p> : null}
 
@@ -1070,6 +1092,15 @@ export function LabelDesigner({
                 </button>
                 {showAddElements ? (
                   <div id="label-element-picker" className="mt-2 rounded-xl border border-border bg-surface-subtle p-1">
+                    {screenFields && <div className="border-b border-border pb-1">
+                      <label className="block p-2 text-xs font-medium">{t("designer.screenField")}
+                        <select value="" className="mt-1 w-full rounded-md border border-border bg-surface p-2"
+                          onChange={event => { if (event.target.value) addElement("text", event.target.value); }}>
+                          <option value="">{t("designer.chooseField")}</option>
+                          {Object.keys(screenFields).map(field => <option key={field} value={field}>{fieldName(field)}</option>)}
+                        </select>
+                      </label>
+                    </div>}
                     {ELEMENT_OPTIONS.map(option => {
                       const Icon = option.icon;
                       return (
@@ -1653,12 +1684,14 @@ export function LabelDesigner({
 
                 {selected.type === "qr" ? (
                   <div className="mt-4 space-y-4">
+                    {!screenFields && <>
                     <label className="flex items-center gap-2 text-sm">
                       <input type="checkbox" checked={selected.useShortcode ?? false}
                         onChange={event => updateElement(labelElementKey(selected), { useShortcode: event.target.checked })} />
                       {t("designer.useShortcode")}
                     </label>
                     <p className="text-xs text-muted">{t("designer.shortcodeHint")}</p>
+                    </>}
                     <div className="grid grid-cols-2 gap-2">
                       {([
                         ["foregroundColor", "designer.qrForeground", "#000000"],
@@ -1832,7 +1865,7 @@ export function LabelDesigner({
               <p role="alert" className="text-xs font-medium text-warning">
                 {t("designer.overlap")}
               </p>
-            ) : !error ? (
+            ) : !error && !screenFields ? (
               <p className="text-[12px] text-muted">
                 {t("designer.previewNote")}
               </p>
@@ -1859,7 +1892,7 @@ export function LabelDesigner({
               onClick={onSave}
               disabled={saving || testPrinting || uploadingImage || !value.name.trim() || layoutInvalid}
             >
-              {saving ? t("designer.saving") : t("designer.save")}
+              {saving ? t("designer.saving") : saveLabel ?? t("designer.save")}
             </Button>
           </div>
         </footer>

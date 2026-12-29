@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import { requireResourcePermission } from "@/lib/api-auth";
@@ -33,7 +34,7 @@ export async function GET(request: Request, context: Context) {
     id.data,
   );
   if (!cycle) return Response.json({ error: "Not found" }, { status: 404 });
-  return Response.json({ counts: cycle.history });
+  return inventoryJson(authorization.identity, { counts: cycle.history });
 }
 
 export async function POST(request: Request, context: Context) {
@@ -73,7 +74,7 @@ export async function POST(request: Request, context: Context) {
       authorization.identity.subject,
       idempotency.key ?? undefined,
     );
-    return Response.json(result, { status: result.replayed ? 200 : 201 });
+    return inventoryJson(authorization.identity, result, { status: result.replayed ? 200 : 201 });
   } catch (error) {
     const failure = stockHttpError(error, "Unable to record the inventory count.");
     return Response.json({ error: failure.message }, { status: failure.status });

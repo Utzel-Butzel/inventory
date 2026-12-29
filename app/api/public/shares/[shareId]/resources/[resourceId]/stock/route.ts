@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import {
   hashIdempotentPayload,
   idempotencyResponseHeaders,
@@ -89,7 +90,7 @@ export async function POST(request: Request, context: Context) {
         occurredAt: string;
       };
     };
-    return Response.json(
+    return inventoryJson(null,
       {
         resource: {
           id: response.resource.id,

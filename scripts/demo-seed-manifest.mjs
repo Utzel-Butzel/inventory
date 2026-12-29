@@ -45,6 +45,8 @@ export const DEMO_ACTOR = "demo-seed";
 
 export const APP_PERMISSIONS = Object.freeze([
   "inventory.read",
+  "inventory.price.read",
+  "inventory.location.read",
   "inventory.create",
   "inventory.update",
   "inventory.delete",
@@ -81,6 +83,8 @@ export const APP_PERMISSIONS = Object.freeze([
 
 export const VIEWER_PERMISSIONS = Object.freeze([
   "inventory.read",
+  "inventory.price.read",
+  "inventory.location.read",
   "stock.read",
   "assignments.read",
   "counts.read",

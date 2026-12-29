@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import { orderStatuses } from "@/db/schema";
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
     return Response.json({ error: "Invalid order query." }, { status: 422 });
   }
   try {
-    return Response.json(
+    return inventoryJson(authorization.identity,
       await listOrders(authorization.identity.organizationId, {
         type: type?.success ? type.data : undefined,
         status: status?.success ? status.data : undefined,
@@ -88,7 +89,7 @@ export async function POST(request: Request) {
         }),
       },
     );
-    return Response.json(result.response, {
+    return inventoryJson(authorization.identity, result.response, {
       status: result.replayed ? 200 : 201,
       headers: idempotencyResponseHeaders(idempotency.key, result.replayed),
     });

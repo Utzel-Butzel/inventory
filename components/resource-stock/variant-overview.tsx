@@ -6,7 +6,7 @@ import { useEffect, useId, useState } from "react";
 import { useT } from "next-i18next/client";
 import Select from "react-select";
 import { Package } from "lucide-react";
-import { ResponsiveMediaImage } from "@/components/responsive-media-image";
+import { SquareCoverImage } from "@/components/responsive-media-image";
 import type { FamilyStock, StockCover } from "@/components/family-stock-summary";
 import { Button } from "@/components/ui";
 import { fetchJson } from "@/lib/client-types";
@@ -110,6 +110,6 @@ export function StockVariantOverview({ family, resourceId, revision, allSelected
 
 export function StockThumbnail({ cover }: { cover?: StockCover | null }) {
   return <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface-subtle text-muted">
-    {cover?.url ? <ResponsiveMediaImage media={cover} alt="" widths={[96, 192]} sizes="40px" className="size-full object-cover" /> : <Package className="size-5" aria-hidden="true" />}
+    {cover?.url ? <SquareCoverImage media={cover} alt="" widths={[96, 192]} sizes="40px" className="size-full object-cover" /> : <Package className="size-5" aria-hidden="true" />}
   </span>;
 }

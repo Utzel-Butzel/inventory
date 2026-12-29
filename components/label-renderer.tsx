@@ -317,7 +317,8 @@ export function LabelRenderer({
           }
           if (element.type === "qr") {
             const pending = element.useShortcode && !resource.previewOnly && !shortcode.code && !shortcode.error;
-            const value = element.useShortcode
+            if (resource.screen && !resource.screen.url) return null;
+            const value = element.useShortcode && !resource.screen
               ? (shortcode.code ? labelShortcodeUrl(origin, shortcode.code) : null)
               : labelQrUrl(origin, resource);
             const qrValue = value && canEncodeQr(value) ? value : null;
@@ -359,6 +360,7 @@ export function LabelRenderer({
             );
           }
           if (element.type === "barcode") {
+            if (resource.screen && !resource.barcode) return null;
             return (
               <div key={labelElementKey(element)} className={styles.designedElement} style={position}>
                 <Code128Barcode

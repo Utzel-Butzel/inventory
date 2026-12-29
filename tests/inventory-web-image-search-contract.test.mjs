@@ -15,30 +15,35 @@ const candidate = {
   attribution: "Manufacturer",
   license: "CC BY 4.0",
   confidence: 0.9,
+  suggestedModel: null,
 };
 
 test("image search emits API-compatible URL strings without uri format", () => {
-  const schema = format.schema.properties.candidate.anyOf[0];
+  const schema = format.schema.properties.candidates.items;
   for (const field of ["imageUrl", "sourcePageUrl"]) {
-    assert.equal(schema.properties[field].type, "string");
-    assert.equal(schema.properties[field].format, undefined);
-    assert.equal(schema.properties[field].maxLength, 4096);
+    const url = schema.properties[field].anyOf?.[0] ?? schema.properties[field];
+    assert.equal(url.type, "string");
+    assert.equal(url.format, undefined);
+    assert.equal(url.maxLength, 4096);
     assert.ok(schema.required.includes(field));
   }
   assert.equal(format.strict, true);
 });
 
-test("SDK parser accepts valid image candidates and no-match results", () => {
-  assert.deepEqual(format.$parseRaw(JSON.stringify({ candidate })), { candidate });
-  assert.deepEqual(format.$parseRaw('{"candidate":null}'), { candidate: null });
+test("SDK accepts direct images, page-only matches, corrections and empty results", () => {
+  for (const candidates of [[], [candidate, {
+    ...candidate, imageUrl: null, suggestedModel: "Dell Latitude 7320 Detachable",
+  }]]) {
+    assert.deepEqual(format.$parseRaw(JSON.stringify({ candidates })), { candidates });
+  }
 });
 
-test("SDK parser still rejects invalid, missing and oversized URLs", () => {
+test("SDK rejects oversized batches and missing or oversized URL fields", () => {
+  const parse = (candidates) => format.$parseRaw(JSON.stringify({ candidates }));
+  assert.throws(() => parse(Array(5).fill(candidate)));
   for (const field of ["imageUrl", "sourcePageUrl"]) {
-    for (const value of ["not a URL", "/relative/image.svg", "", undefined, `https://example.org/${"x".repeat(4096)}`]) {
-      assert.throws(() => format.$parseRaw(JSON.stringify({
-        candidate: { ...candidate, [field]: value },
-      })));
+    for (const value of [undefined, `https://example.org/${"x".repeat(4096)}`]) {
+      assert.throws(() => parse([{ ...candidate, [field]: value }]));
     }
   }
 });

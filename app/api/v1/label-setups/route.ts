@@ -4,6 +4,7 @@ import {
   createLabelSetup,
   labelSetupHttpError,
   listLabelSetups,
+  listLabelSetupNames,
 } from "@/lib/label-setups";
 
 export const dynamic = "force-dynamic";
@@ -13,8 +14,9 @@ export async function GET(request: Request) {
   if (authorization.response) return authorization.response;
 
   try {
+    const list = new URL(request.url).searchParams.get("summary") === "true" ? listLabelSetupNames : listLabelSetups;
     return Response.json({
-      labelSetups: await listLabelSetups(
+      labelSetups: await list(
         authorization.identity.organizationId,
       ),
     });

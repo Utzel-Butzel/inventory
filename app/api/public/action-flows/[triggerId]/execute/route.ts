@@ -1,3 +1,4 @@
+import { inventoryJson } from "@/lib/inventory-field-access";
 import { z } from "zod";
 
 import {
@@ -140,7 +141,7 @@ export async function POST(request: Request, context: Context) {
         publicTriggerId: triggerId,
       },
     );
-    return Response.json(result.response, {
+    return inventoryJson(null, result.response, {
       status: result.replayed ? 200 : 201,
       headers: {
         ...noStoreHeaders,

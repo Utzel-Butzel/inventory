@@ -1,3 +1,4 @@
+import { forbiddenItemField, forbiddenItemFieldResponse, inventoryFieldAccess, inventoryJson } from "@/lib/inventory-field-access";
 import { inventoryTagFilterSchema, type InventoryTagFilter } from "@/lib/inventory-tag-filter";
 import { resourceInputSchema } from "@/lib/validators";
 import {
@@ -55,6 +56,7 @@ export async function GET(request: Request) {
     url.searchParams.get("pageSize") ?? DEFAULT_INVENTORY_PAGE_SIZE,
   );
   const result = await listResources({
+    fieldAccess: inventoryFieldAccess(authorization.identity),
     organizationId: authorization.identity.organizationId,
     favoriteUserId: authorization.identity.userId,
     favoritesOnly: url.searchParams.get("favorites") === "true",
@@ -81,7 +83,7 @@ export async function GET(request: Request) {
       result.resources,
       url.searchParams.get("language"),
     );
-    return Response.json({
+    return inventoryJson(authorization.identity, {
       ...result,
       resources: localized.resources,
       ...(localized.localization
@@ -108,6 +110,8 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ error: "Expected a JSON request body." }, { status: 400 });
   }
+  const forbidden = forbiddenItemField(authorization.identity, payload, true);
+  if (forbidden) return forbiddenItemFieldResponse(forbidden);
   const parsed = resourceInputSchema.safeParse(payload);
   if (!parsed.success) {
     return Response.json(
@@ -146,7 +150,7 @@ export async function POST(request: Request) {
         requestHash,
       });
       if (replay) {
-        return Response.json(replay.response, {
+        return inventoryJson(authorization.identity, replay.response, {
           status: 200,
           headers: idempotencyResponseHeaders(idempotency.key, true),
         });
@@ -199,7 +203,7 @@ export async function POST(request: Request) {
           authorization.identity.subject,
         );
       }
-      return Response.json(
+      return inventoryJson(authorization.identity,
         {
           ...result.response,
           ...(!result.replayed
@@ -234,7 +238,7 @@ export async function POST(request: Request) {
         authorization.identity.subject,
       );
     }
-    return Response.json(
+    return inventoryJson(authorization.identity,
       { resource, translation: { status: "queued" as const } },
       { status: 201 },
     );

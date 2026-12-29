@@ -4,13 +4,25 @@ import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { PrintFailure } from "@/lib/shared-label-printing";
 import { validateSharedRasters } from "@/lib/shared-label-print-contract";
-import { LABEL_WORKSPACE_LIMIT, type LabelWorkspace, type LabelWorkspaceMutation } from "@/lib/label-workspace-contract";
+import { LABEL_WORKSPACE_LIMIT, type LabelWorkspace, type LabelWorkspaceMutation, type SavedLabel } from "@/lib/label-workspace-contract";
 
-export async function readLabelWorkspace(organizationId: string, userId: string): Promise<LabelWorkspace> {
-  const [row] = await db.execute(sql`SELECT revision,labels,preferences FROM label_workspaces WHERE organization_id=${organizationId} AND user_id=${userId}`);
-  return row ? row as LabelWorkspace : { revision: 0, labels: [], preferences: {} };
+// A saved label includes a rendered raster. Removing its location property
+// alone would still expose the location printed into that raster.
+function hasSavedLocation(label: SavedLabel) {
+  return [label.original, label.resource].some((item) => item.location || item.stockUnit?.location);
 }
-export async function updateLabelWorkspace(organizationId: string, userId: string, mutation: LabelWorkspaceMutation): Promise<LabelWorkspace> {
+
+function visibleWorkspace(workspace: LabelWorkspace, canViewLocation: boolean) {
+  return canViewLocation ? workspace : {
+    ...workspace, labels: workspace.labels.filter((label) => !hasSavedLocation(label)),
+  };
+}
+
+export async function readLabelWorkspace(organizationId: string, userId: string, canViewLocation = true): Promise<LabelWorkspace> {
+  const [row] = await db.execute(sql`SELECT revision,labels,preferences FROM label_workspaces WHERE organization_id=${organizationId} AND user_id=${userId}`);
+  return row ? visibleWorkspace(row as LabelWorkspace, canViewLocation) : { revision: 0, labels: [], preferences: {} };
+}
+export async function updateLabelWorkspace(organizationId: string, userId: string, mutation: LabelWorkspaceMutation, canViewLocation = true): Promise<LabelWorkspace> {
   if (mutation.action === "queue" && mutation.labels.length) {
     if (Buffer.byteLength(JSON.stringify(mutation.labels)) > LABEL_WORKSPACE_LIMIT) throw new PrintFailure("Die Druckliste ist zu groß.", 413);
     try {
@@ -27,10 +39,19 @@ export async function updateLabelWorkspace(organizationId: string, userId: strin
     if (mutation.action === "queue") {
       // A stale browser must never replace a newer saved list.
       if (current.revision !== mutation.revision) throw new PrintFailure("Die Druckliste wurde in einem anderen Fenster geändert. Bitte neu laden.", 409);
-      const [saved] = await tx.execute(sql`UPDATE label_workspaces SET labels=${JSON.stringify(mutation.labels)}::jsonb,revision=revision+1,updated_at=now() WHERE organization_id=${organizationId} AND user_id=${userId} RETURNING revision,labels,preferences`);
-      return saved as LabelWorkspace;
+      const hidden = canViewLocation ? [] : (current.labels as SavedLabel[]).filter(hasSavedLocation);
+      const hiddenIds = new Set(hidden.map((label) => label.id));
+      if (!canViewLocation && mutation.labels.some((label) => hiddenIds.has(label.id) || hasSavedLocation(label))) {
+        throw new PrintFailure("Keine Berechtigung für Etiketten mit Standort.", 403);
+      }
+      const labels = [...hidden, ...mutation.labels];
+      if (labels.length > 100 || Buffer.byteLength(JSON.stringify(labels)) > LABEL_WORKSPACE_LIMIT) {
+        throw new PrintFailure("Die Druckliste ist zu groß.", 413);
+      }
+      const [saved] = await tx.execute(sql`UPDATE label_workspaces SET labels=${JSON.stringify(labels)}::jsonb,revision=revision+1,updated_at=now() WHERE organization_id=${organizationId} AND user_id=${userId} RETURNING revision,labels,preferences`);
+      return visibleWorkspace(saved as LabelWorkspace, canViewLocation);
     }
     const [saved] = await tx.execute(sql`UPDATE label_workspaces SET preferences=preferences || ${JSON.stringify(mutation.preferences)}::jsonb,updated_at=now() WHERE organization_id=${organizationId} AND user_id=${userId} RETURNING revision,labels,preferences`);
-    return saved as LabelWorkspace;
+    return visibleWorkspace(saved as LabelWorkspace, canViewLocation);
   });
 }

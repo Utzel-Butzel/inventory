@@ -119,3 +119,25 @@ test('manifest keeps URL and masked API key in the custom Paperlesspaper setting
   assert.equal(config.formSchema.properties.apiKey.format, 'password');
   for (const key of Object.keys(config.nativeSettings).filter((k) => k !== 'color')) assert.equal(config.formSchema.properties[key].inStettingsPage, true);
 });
+
+test('visual paper layouts fetch the selected template and keep stock filters and credentials scoped', async () => {
+  const templateId = '729d70b7-312e-4d92-9db9-bc99b947c601';
+  const calls = [];
+  const fetchJson = async (url, options) => {
+    calls.push(url);
+    assert.equal(options.headers.Authorization, 'Bearer secret');
+    return url.endsWith('/stock') ? { items: [item(), item({resourceId:'b', sku:'FULL',quantity:40})] }
+      : {labelSetup:{id:templateId,name:'Board',widthMm:100,heightMm:60,elements:[]}};
+  };
+  const settings = {view:'low-stock',designMode:'visual',templateId,baseUrl:'https://inventory.example/subpath',apiKey:'secret'};
+  const data = await loadData(settings,fetchJson);
+  assert.deepEqual(calls, ['https://inventory.example/subpath/api/v1/stock', 'https://inventory.example/subpath/api/v1/label-setups/'+templateId]);
+  assert.equal(data.template.name,'Board');
+  assert.deepEqual(data.rows.map(r=>[r.sku,r.quantity]),[['FR-1',8]]);
+  assert.equal(data.screenUrl,'https://inventory.example/subpath/inventory/a');
+  assert.ok(!JSON.stringify(data).includes('secret'));
+  await assert.rejects(loadData({...settings,templateId:'missing'},fetchJson),/template/i);
+  const demo = await loadData({...settings,sampleData:true,templateId:'example'},()=>assert.fail('Unexpected network'));
+  assert.equal(demo.sample,true);
+  assert.equal(demo.template.elements[2].content[0].text,'[StockList]');
+});

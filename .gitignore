@@ -75,3 +75,6 @@ yarn-error.log*
 /android/keystore.properties
 /fastlane/google-play-key.json
 /build/android/
+
+# Built from the shared screen renderer and bundled label fonts
+/integrations/paperlesspaper/assets/artwork/

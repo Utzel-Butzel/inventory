@@ -6,6 +6,87 @@
     <meta name="paperless:epd-optimize" content='{"intent":"faithful","palette":"spectra6OriginalPalette","canvasDitherOptions":{"ditheringType":"errorDiffusion","toneMapping":{"mode":"off","exposure":0,"saturation":0},"dynamicRangeCompression":{"mode":"off"},"levelCompression":{"mode":"off"},"paperNormalization":{"mode":"off"}}}' />
     <title>Open Inventory</title>
     <link rel="stylesheet" href="/assets/paperless.css" />
+    <style>
+.room-board { box-sizing: border-box; height: 100dvh; width: 100vw; padding: 3vh 3vw; display: grid; grid-template-rows: auto auto minmax(0,1fr) auto; gap: 2.5vh; background: #fff; color: #000; font-family: 'Open Sans', sans-serif; }
+.room-board * { box-sizing: border-box; }
+.room-header { min-width: 0; }
+.room-eyebrow { font-size: clamp(12px,2.5vh,24px); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.room-header h1 { font-size: clamp(26px,6vh,70px); line-height: 1.12; margin: 1vh 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.room-hero { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 3vw; align-items: center; }
+.room-status { min-width: 0; padding: 2vh 2vw; border: 3px solid #000; min-height: 29vh; display: flex; flex-direction: column; justify-content: center; }
+.room-busy .room-status { background: #000; color: #fff; }
+.room-status>strong { font-size: clamp(30px,7vw,100px); line-height: 1; font-weight: 800; letter-spacing: -.04em; }
+.room-unavailable .room-status>strong { font-size: clamp(24px,5vw,72px); overflow-wrap: anywhere; }
+.room-status p { font-size: clamp(15px,3vh,30px); margin: 1.5vh 0 0; font-weight: 600; }
+.room-status h2 { font-size: clamp(17px,3.6vh,38px); line-height: 1.2; margin: 1.5vh 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.room-status small { font-size: clamp(11px,2.4vh,22px); margin-top: 1vh; }
+.room-qr { width: clamp(142px,20vw,280px); text-align: center; }
+.room-qr svg { display: block; width: 100%; aspect-ratio: 1; }
+.room-qr strong { display: block; font-size: clamp(12px,2.7vh,25px); }
+.room-qr small { display: block; font-size: clamp(10px,2vh,19px); margin-top: .5vh; }
+.room-agenda { display: flex; flex-direction: column; min-height: 0; }
+.room-agenda>h2 { font-size: clamp(12px,2.7vh,25px); letter-spacing: .1em; margin: 0 0 1vh; }
+.room-rows { flex: 1; min-height: 0; overflow: hidden; }
+.room-row { border-top: 2px solid #000; padding: 1.3vh 0; display: flex; gap: 2vw; align-items: center; }
+.room-row[hidden] { display: none; }
+.room-row time { font-size: clamp(12px,2.6vh,26px); flex: 0 0 auto; }
+.room-row h3 { font-size: clamp(16px,3.2vh,32px); margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-empty { font-size: clamp(14px,3vh,28px); margin: 1vh 0; }
+.room-footer { border-top: 2px solid #000; padding-top: 1vh; display: flex; justify-content: space-between; gap: 10px; font-size: clamp(11px,2.3vh,22px); }
+@media (orientation: portrait) {
+  .room-board { padding: 3vh 5vw; gap: 3vh; }
+  .room-hero { grid-template-columns: 1fr; gap: 2vh; }
+  .room-status { min-height: 20vh; padding: 2vh 4vw; }
+  .room-status>strong { font-size: clamp(42px,10vw,115px); }
+  .room-status p { font-size: clamp(16px,3.6vw,34px); }
+  .room-qr { width: 100%; display: grid; grid-template-columns: clamp(144px,28vw,300px) 1fr; align-items: center; column-gap: 3vw; text-align: left; }
+  .room-qr svg { grid-row: span 2; }
+  .room-qr strong { align-self: end; font-size: clamp(16px,3.8vw,40px); }
+  .room-qr small { align-self: start; font-size: clamp(12px,2.8vw,28px); }
+  .room-header h1 { font-size: clamp(30px,7vw,80px); }
+  .room-eyebrow { font-size: clamp(12px,2.7vw,28px); }
+  .room-row { display: block; }
+  .room-row h3 { margin-top: .5vh; font-size: clamp(18px,4vw,40px); }
+  .room-row time { font-size: clamp(13px,3vw,28px); }
+  .room-footer { font-size: clamp(11px,2.5vw,26px); }
+}
+
+.room-logo { max-height: 6vh; max-width: 20vw; float: right; object-fit: contain; }
+.room-dark { background: #111; color: #fff; }
+.room-dark .room-status,.room-dark .room-footer,.room-dark .room-row { border-color: #fff; }
+.room-dark.room-busy .room-status { background: #fff; color: #111; }
+.room-collection { box-sizing: border-box; height: 100dvh; width: 100vw; padding: 3vh 3vw; display: grid; grid-template-rows: auto minmax(0,1fr) auto; gap: 3vh; color: #000; background: #fff; font-family: 'Open Sans',sans-serif; }
+.room-collection * { box-sizing: border-box; }
+.collection-dark { background: #111; color: #fff; }
+.collection-header { display: flex; gap: 3vw; align-items: center; min-width: 0; }
+.collection-header>div { min-width: 0; }
+.collection-header img { max-height: 8vh; max-width: 20vw; object-fit: contain; }
+.collection-header h1 { font-size: clamp(25px,5vh,65px); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
+.collection-header small,.collection-footer { font-size: clamp(12px,2.3vh,26px); }
+.collection-content { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 3vw; min-height: 0; }
+.collection-rooms { display: grid; align-content: start; gap: 2vh; min-height: 0; overflow: hidden; }
+.collection-grid .collection-rooms { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.collection-room { min-width: 0; padding: 2vh 1.5vw; border: 2px solid currentColor; }
+.collection-room[hidden] { display: none; }
+.collection-room-head { display: flex; gap: 1vw; justify-content: space-between; align-items: start; }
+.collection-room h2 { min-width: 0; font-size: clamp(18px,3.4vh,40px); line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
+.collection-room strong { font-size: clamp(12px,2.3vh,26px); padding: .5vh .5vw; white-space: nowrap; border: 1px solid currentColor; }
+.collection-room.is-busy strong { background: #000; color: #fff; }
+.collection-dark .collection-room.is-busy strong { background: #fff; color: #000; }
+.collection-room small { display: block; font-size: clamp(11px,2.2vh,24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1vh; }
+.collection-room p { font-size: clamp(14px,2.8vh,30px); margin: 1vh 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.collection-qr { width: clamp(150px,20vw,300px); align-self: end; text-align: center; font-size: clamp(13px,2.7vh,30px); }
+.collection-qr svg { display: block; width: 100%; }
+.collection-footer { display: flex; justify-content: space-between; gap: 2vw; border-top: 2px solid currentColor; padding-top: 1vh; }
+@media (max-width: 900px) { .collection-grid .collection-rooms { grid-template-columns: 1fr; } }
+@media (orientation: portrait) {
+ .collection-content { grid-template-columns: 1fr; grid-template-rows: minmax(0,1fr) auto; gap: 2vh; }
+ .collection-qr { width: 100%; display: flex; align-items: center; gap: 5vw; }
+ .collection-qr svg { width: clamp(150px,28vw,300px); }
+ .collection-room { padding: 2vh 3vw; }
+ .collection-room h2 { font-size: clamp(20px,4vw,45px); }
+}
+    </style>
     <script src="/assets/paperless.iife.js"></script>
   </head>
   <body>

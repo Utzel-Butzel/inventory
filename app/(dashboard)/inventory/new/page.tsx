@@ -1,3 +1,4 @@
+import { inventoryFieldAccess } from "@/lib/inventory-field-access";
 import { ResourceEditor } from "@/components/resource-editor";
 import { getSessionIdentity } from "@/lib/api-auth";
 import { organizationPath } from "@/lib/organization-path";
@@ -12,6 +13,7 @@ export default async function NewInventoryItemPage() {
 
   return (
     <ResourceEditor
+      fieldAccess={inventoryFieldAccess(identity)}
       canUseAi={identity.permissions.some((permission) => permission.startsWith("ai."))}
       canAnalyzeAi={identity.permissions.includes("ai.analyze")}
       canResearchAi={identity.permissions.includes("ai.research")}

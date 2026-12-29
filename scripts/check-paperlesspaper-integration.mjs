@@ -7,6 +7,8 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import jsQR from 'jsqr';
+import './build-paperlesspaper-artwork.mjs';
 
 // Reuse the integration toolchain; the inventory application needs no browser dependency.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,7 +43,7 @@ const send = (page, settings, language = 'de') => page.evaluate(({ settings, lan
 const ready = (page) => page.waitForFunction(() => document.documentElement.dataset.paperlessRenderStatus === 'ready');
 
 try {
-  for (const variant of config.configVariants) {
+  for (const variant of (process.env.BOOKING_SETTINGS_ONLY ? [] : config.configVariants)) {
     for (const [width, height] of [[800, 480], [480, 800], [1600, 1200], [1200, 1600]]) {
       const page = await browser.newPage();
       await page.setViewport({ width, height });
@@ -52,9 +54,9 @@ try {
       await page.waitForFunction(() => Boolean(window.__paperlessRenderDone));
       await send(page, variant); await ready(page);
       const metrics = await page.evaluate(() => {
-        const overflow = [...document.querySelectorAll('#app,.pp-dash-metrics,.pp-dash-metric,.pp-dash-footer,.pp-dash-header')]
+        const overflow = [...document.querySelectorAll('#app,.pp-dash-metrics,.pp-dash-metric,.pp-dash-footer,.pp-dash-header,.room-status,.room-footer,.room-qr,.collection-room,.collection-qr,.collection-footer')]
           .filter(n => n.scrollWidth > n.clientWidth + 2 || n.scrollHeight > n.clientHeight + 2).map(n => n.className || n.id);
-        const offscreen = [...document.querySelectorAll('.pp-dash-row:not([hidden]),.pp-dash-metric,.pp-dash-footer')].filter(n => {
+        const offscreen = [...document.querySelectorAll('.pp-dash-row:not([hidden]),.pp-dash-metric,.pp-dash-footer,.room-row:not([hidden]),.room-status,.room-qr,.room-footer')].filter(n => {
           const r = n.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1;
         }).map(n => n.className);
         return { overflow, offscreen, sample: document.body.innerText.includes('BEISPIELDATEN') };
@@ -62,6 +64,12 @@ try {
       assert.deepEqual(errors, []); assert.deepEqual(metrics.overflow, []); assert.deepEqual(metrics.offscreen, []); assert.equal(metrics.sample, true);
       const filename = join(integration, variant.screenshots[`${width}x${height}`]);
       const png = await page.screenshot({ path: filename });
+      if (variant.view === 'room-booking' || variant.view === 'room-display') {
+        const canvas = createCanvas(width, height);
+        canvas.getContext('2d').drawImage(await loadImage(png), 0, 0);
+        const pixels = canvas.getContext('2d').getImageData(0, 0, width, height);
+        assert.equal(jsQR(pixels.data, width, height)?.data, variant.view === 'room-display' ? 'https://inventory.example.com/booking/demo' : `https://inventory.example.com/demo/bookings?room=${variant.resourceId}`);
+      }
       if (width <= 800) {
         const source = createCanvas(width, height), dithered = createCanvas(width, height), device = createCanvas(width, height);
         source.getContext('2d').drawImage(await loadImage(png), 0, 0);
@@ -69,6 +77,18 @@ try {
         await ditherImage(source, dithered, { ...options, palette });
         replaceColors(dithered, device, palette);
         await writeFile(filename.replace('.png', '-epd.png'), device.toBuffer('image/png'));
+      }
+      if (variant.view === 'room-booking') {
+        await page.evaluate(async variant => {
+          const response = await fetch('/open-inventory/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(variant) });
+          const data = await response.json();
+          data.room.resourceStatus = 'maintenance';
+          const { renderRoom, fitRoom } = await import('/open-inventory/assets/room-render.js');
+          renderRoom(document.querySelector('#app'), data, variant, 'de');
+          fitRoom(document.querySelector('#app'));
+        }, variant);
+        assert.equal(await page.$eval('.room-status>strong', n => n.textContent), 'NICHT VERFÜGBAR');
+        assert.equal(await page.$eval('.room-status', n => n.scrollWidth > n.clientWidth + 2 || n.scrollHeight > n.clientHeight + 2), false);
       }
       await send(page, { ...variant, title: 'Updated inventory', color: 'green-light' }, 'en');
       await page.waitForFunction(() => document.documentElement.lang === 'en' && document.querySelector('h1')?.textContent === 'Updated inventory' && document.body.classList.contains('green-light') && document.documentElement.dataset.paperlessRenderStatus === 'ready');
@@ -93,6 +113,16 @@ try {
   await frame.waitForFunction(() => document.querySelector('#connect').textContent === 'Test connection & load items');
   assert.equal(await page.evaluate(() => window.patches.length), 0);
   await frame.click('#sampleData'); await frame.click('#connect');
+  await frame.waitForFunction(() => document.querySelector('#resourceId').options.length === 7);
+  await frame.select('#view', 'room-booking');
+  assert.equal(await frame.$eval('#resourceId', n => n.value), '');
+  await frame.click('#connect');
+  await frame.waitForFunction(() => document.querySelector('#resourceId').options.length === 3);
+  await frame.select('#resourceId', '00000000-0000-4000-8000-000000000001');
+  await page.waitForFunction(() => window.patches.some(p => p.resourceId === '00000000-0000-4000-8000-000000000001'));
+  await frame.select('#view', 'stock');
+  assert.equal(await frame.$eval('#resourceId', n => n.value), '');
+  await frame.click('#connect');
   await frame.waitForFunction(() => document.querySelector('#resourceId').options.length === 7);
   await frame.select('#resourceId', 'demo-oak');
   await page.waitForFunction(() => window.patches.some(p => p.resourceId === 'demo-oak'));
@@ -129,6 +159,37 @@ try {
   await frame.waitForFunction(() => document.querySelector('#resourceId').options.length === 7);
   await page.screenshot({ path: join(integration, 'screenshots/settings.png') });
   await page.close();
+  const pushPage = await browser.newPage();
+  const pushCalls=[];
+  const pushOrigin="https://integration.example.com";
+  await pushPage.setRequestInterception(true);
+  pushPage.on('request',async req=>{
+    if(req.url()==='https://app.paperlesspaper.de/booking-qa')return req.respond({status:200,contentType:'text/html',body:`<iframe src="${pushOrigin}/open-inventory/settings.html"></iframe>`});
+    if(req.url().includes('/api/push-connect')){pushCalls.push(JSON.parse(req.postData()));return req.respond({status:200,contentType:'application/json',body:JSON.stringify({connectionId:'test-connection',displayId:'paired-display',name:'Test'})});}
+    if(req.url().startsWith(pushOrigin)){const response=await fetch(origin+new URL(req.url()).pathname);return req.respond({status:response.status,contentType:response.headers.get('content-type'),body:Buffer.from(await response.arrayBuffer())});}
+    return req.continue();
+  });
+  await pushPage.goto('https://app.paperlesspaper.de/booking-qa');
+  const pushFrame=await pushPage.waitForFrame(f=>f.url()===`${pushOrigin}/open-inventory/settings.html`);
+  await pushFrame.waitForSelector('#pushConnect');
+  await send(pushFrame,{...config.nativeSettings,view:'room-display'},'en');
+  await pushFrame.waitForFunction(()=>document.querySelector('#pushConnect').disabled);
+  await pushPage.evaluate(({origin,config})=>{
+    window.pushMessages=[];
+    addEventListener('message',event=>{if(event.data?.type==='REQUEST_CONNECTION'){
+      window.pushMessages.push(event.data);
+      event.source.postMessage({source:'paperlesspaper-app',type:'CONNECTION_GRANT',payload:{requestId:event.data.payload.requestId,grant:'one-time-test-grant'}},origin);
+    }});
+    document.querySelector('iframe').contentWindow.postMessage({type:'INIT',data:{paper:{id:'saved-paper'},meta:{language:'en',pluginSettings:{...config.nativeSettings,view:'room-display'},pluginManifest:config}}},origin);
+  },{origin:pushOrigin,config});
+  await pushFrame.waitForFunction(()=>!document.querySelector('#pushConnect').disabled);
+  await pushFrame.type('#pushPairCode','a'.repeat(64));await pushFrame.click('#pushConnect');
+  await pushFrame.waitForFunction(()=>document.querySelector('#pushPairCode').value===''&&document.querySelector('#resourceId').value==='paired-display').catch(async error=>{console.error({calls:pushCalls,messages:await pushPage.evaluate(()=>window.pushMessages),state:await pushFrame.evaluate(()=>({note:document.querySelector('#pushStatus').textContent,referrer:document.referrer,resource:document.querySelector('#resourceId').value}))});throw error;});
+  assert.deepEqual(pushCalls,[{pairCode:'a'.repeat(64),grant:'one-time-test-grant'}]);
+  assert.equal((await pushPage.evaluate(()=>window.pushMessages)).length,1);
+  assert.ok(!(await pushFrame.content()).includes('one-time-test-grant'));
+  await pushPage.close();
+  console.log('Push pairing: saved-paper gate, trusted parent grant, display selection and secret clearing OK');
   await mkdir(join(root, 'output/paperlesspaper'), { recursive: true });
   await writeFile(join(root, 'output/paperlesspaper/check.json'), JSON.stringify({ renders: reports, settings: 'passed' }, null, 2));
   console.log('Settings: initialization, credentials, connection, selection and language update OK');

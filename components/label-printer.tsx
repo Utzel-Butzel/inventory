@@ -1,4 +1,5 @@
 "use client";
+import { initialScreenArtwork, screenSample } from "@/lib/screen-artwork";
 import { LabelPrintRoute } from "@/components/label-print-route";
 import { LabelHelp } from "@/components/label-help";
 
@@ -21,7 +22,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "next-i18next/client";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useOrganizationHref, useOrganizationPathname } from "@/components/organization-routing";
+import { OrganizationLink, useOrganizationHref, useOrganizationPathname } from "@/components/organization-routing";
 import { labelEditorHref, labelWorkspaceHref } from "@/lib/label-editor-route";
 
 import {
@@ -92,7 +93,7 @@ const DEFAULT_ELEMENTS: LabelElement[] = [
   { type: "location", x: 46, y: 90, width: 51, height: 7, visible: false, fontSizeMm: 1.55, align: "left" },
 ];
 
-export function LabelPrinter({ canWrite = false, canManagePrinters = false }: { canWrite?: boolean; canManagePrinters?: boolean }) {
+export function LabelPrinter({ canWrite = false, canManagePrinters = false, canDesignScreens = false }: { canWrite?: boolean; canManagePrinters?: boolean; canDesignScreens?: boolean }) {
   const { t } = useT("labels");
   const router = useRouter();
   const organizationHref = useOrganizationHref();
@@ -101,6 +102,8 @@ export function LabelPrinter({ canWrite = false, canManagePrinters = false }: { 
   const searchParams = useSearchParams();
   const initialResourceId = searchParams.get("resourceId") || undefined;
   const initialUnitId = initialResourceId ? searchParams.get("unitId") || undefined : undefined;
+  const screenKind = searchParams.get("screen") === "stock" ? "stock" : searchParams.get("screen") === "room" ? "room" : null;
+  const visualSample = useMemo(() => screenKind ? screenSample(screenKind) : null, [screenKind]);
   const editorId = pathname.startsWith("/labels/editor/") ? params.setupId : undefined;
   const copyFrom = searchParams.get("copyFrom");
   const editorKey = editorId ? `${editorId}:${copyFrom ?? ""}` : null;
@@ -370,15 +373,16 @@ export function LabelPrinter({ canWrite = false, canManagePrinters = false }: { 
       setDesignerError(t("designer.notFound"));
       return;
     }
+    const base = source ?? (screenKind ? initialScreenArtwork(screenKind) : null);
     setDesignerDraft(editorId !== "new" && source ? structuredClone(source) : {
-      name: availableLabelSetupName(source ? t("setup.copyName", { name: source.name }) : t("setup.defaultName"), setups.map(setup => setup.name)),
-      widthMm: source?.widthMm ?? 62,
-      heightMm: source?.heightMm ?? 35,
-      elements: structuredClone(source?.elements ?? DEFAULT_ELEMENTS),
-      inverted: source?.inverted ?? false,
-      layout: source?.layout ?? null,
+      name: availableLabelSetupName(source ? t("setup.copyName", { name: source.name }) : base?.name ?? t("setup.defaultName"), setups.map(setup => setup.name)),
+      widthMm: base?.widthMm ?? 62,
+      heightMm: base?.heightMm ?? 35,
+      elements: structuredClone(base?.elements ?? DEFAULT_ELEMENTS),
+      inverted: base?.inverted ?? false,
+      layout: base?.layout ?? null,
     });
-  }, [editorId, editorKey, copyFrom, canWrite, setupsLoading, workspaceReady, activeSetup, ptouchSetup, setups, t]);
+  }, [editorId, editorKey, copyFrom, screenKind, canWrite, setupsLoading, workspaceReady, activeSetup, ptouchSetup, setups, t]);
   const visibleSelected =
     resources.length > 0 && resources.every((resource) => selectedIds.has(resource.id));
   const selectedResources = useMemo(() => Array.from(selected.values()), [selected]);
@@ -1106,6 +1110,13 @@ export function LabelPrinter({ canWrite = false, canManagePrinters = false }: { 
                   sampleResource={labels[0]?.resource ?? resources[0] ?? null}
                   origin={origin}
                 />
+                {canWrite && <OrganizationLink href={`/labels/editor/${activeSetup?.id && activeSetup.id !== "ptouch-preset" ? activeSetup.id : "new"}?screen=stock`} className="text-sm font-semibold text-brand hover:underline">{t("setup.editPaper")}</OrganizationLink>}
+                {canWrite && <OrganizationLink href="/labels/editor/new?screen=stock" className="text-sm font-semibold text-brand hover:underline">{t("setup.newPaper")}</OrganizationLink>}
+                {canDesignScreens && (
+                  <OrganizationLink href="/bookings/settings#booking-displays" className="text-sm font-semibold text-brand hover:underline">
+                    {t("setup.designScreens")}
+                  </OrganizationLink>
+                )}
                 {canWrite ? (
                   <div className="flex gap-2">
                     <Button
@@ -1339,7 +1350,7 @@ export function LabelPrinter({ canWrite = false, canManagePrinters = false }: { 
         <LabelDesigner
           key={editorKey}
           value={designerDraft}
-          sampleResource={selectedResources[0] ? applyLabelTextOverride(selectedResources[0], textOverrides[labelTargetKey(selectedResources[0])]) : resources[0] ?? null}
+          sampleResource={visualSample ?? (selectedResources[0] ? applyLabelTextOverride(selectedResources[0], textOverrides[labelTargetKey(selectedResources[0])]) : resources[0] ?? null)}
           sampleResources={selectedResources.length ? selectedResources.map(resource => applyLabelTextOverride(resource, textOverrides[labelTargetKey(resource)])) : resources}
           origin={origin || "https://inventory.example"}
           saving={designerSaving}
