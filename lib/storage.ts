@@ -4,6 +4,7 @@ import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
+import { localStorageRoot } from "@/lib/local-storage-path";
 
 import {
   resourceMediaKind,
@@ -38,9 +39,6 @@ export type StoredBinaryAsset = {
   checksumSha256: string;
 };
 
-const localRoot = () =>
-  path.resolve(process.env.STORAGE_LOCAL_PATH ?? path.join(process.cwd(), "data/uploads"));
-
 const safeFilename = (value: string) => {
   const sanitized = value
     .normalize("NFKD")
@@ -63,7 +61,7 @@ const validateStorageKey = (key: string) => {
 
 const localPathForKey = (key: string) => {
   const validated = validateStorageKey(key);
-  const root = localRoot();
+  const root = localStorageRoot();
   const resolved = path.resolve(root, validated);
   if (!resolved.startsWith(`${root}${path.sep}`)) {
     throw new Error("Invalid storage path.");
@@ -243,7 +241,7 @@ export async function storeRoomScanAsset(options: {
 }
 
 export async function readLocalMedia(storageKey: string) {
-  return readFile(localPathForKey(storageKey));
+  return readFile(/* turbopackIgnore: true */ localPathForKey(storageKey));
 }
 
 export async function mediaToDataUrl(item: {

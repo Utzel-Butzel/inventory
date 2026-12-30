@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import sharp from "sharp";
+import { localStorageRoot } from "@/lib/local-storage-path";
 
 import type {
   MediaImageFit,
@@ -22,13 +23,9 @@ const PREWARM_WIDTHS = [96, 384, 640] as const;
 
 const variantCacheRoot = () => {
   const configured = process.env.IMAGE_VARIANT_CACHE_PATH?.trim();
-  return path.resolve(
-    configured ||
-      path.join(
-        process.env.STORAGE_LOCAL_PATH ?? path.join(process.cwd(), "data/uploads"),
-        ".variants",
-      ),
-  );
+  return configured
+    ? path.resolve(/* turbopackIgnore: true */ configured)
+    : path.join(localStorageRoot(), ".variants");
 };
 
 function variantCacheKey(
