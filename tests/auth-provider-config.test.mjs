@@ -4,6 +4,7 @@ import test from "node:test";
 
 import {
   getAuthProviderConfiguration,
+  getPublicAuthOptions,
   validateAuthProviderEnvironment,
 } from "../lib/auth-provider-config.ts";
 
@@ -14,6 +15,32 @@ test("password login remains the backward-compatible default", () => {
     oidc: null,
     externalProviders: [],
   });
+});
+
+test("the public demo offers no password or external sign-in", () => {
+  assert.deepEqual(
+    getPublicAuthOptions({
+      AUTH_PASSWORD_ENABLED: "false",
+      DEMO_ACCESS_ENABLED: "true",
+    }),
+    { passwordEnabled: false, browserSignIn: false, providers: [] },
+  );
+});
+
+test("native clients only receive public provider metadata", () => {
+  assert.deepEqual(
+    getPublicAuthOptions({
+      AUTH_OIDC_ISSUER: "https://identity.example.com",
+      AUTH_OIDC_CLIENT_ID: "private-client",
+      AUTH_OIDC_CLIENT_SECRET: "private-secret",
+      AUTH_OIDC_PROVIDER_NAME: "Example",
+    }),
+    {
+      passwordEnabled: true,
+      browserSignIn: true,
+      providers: [{ id: "oidc", name: "Example" }],
+    },
+  );
 });
 
 test("Auth0 and a generic OIDC provider can be enabled together", () => {
