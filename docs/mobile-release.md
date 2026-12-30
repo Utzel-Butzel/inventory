@@ -1,9 +1,22 @@
 # Open Inventory: App Store und Google Play
 
 Beide Store-IDs sind **`de.polyxo.openinventory`**. Anzeigename: **Open Inventory**.
-Marketing-Version: **1.4**, erster Build der neuen ID: **1**. Der interne Kotlin-
+Die aktuelle Testversion ist **1.5 (5)**. Der interne Kotlin-
 Namespace bleibt `de.internetderdinge.inventory`; die installierte App, alle
 Provider und der Play-Eintrag verwenden die neue `applicationId`.
+
+## Interner Test am 30. und 31. Dezember 2026
+
+Die Version enthält [Inventur, Chargen und Prüfungen](stock-operations.md).
+Zum Testen muss der verbundene Server die neuen API-Endpunkte und Migration
+`0092_stock_operations.sql` enthalten. Die App-Verteilung aktualisiert den Server
+nicht automatisch.
+
+- Apple hat den TestFlight-Build **1.5 (5)** für interne Tester freigegeben.
+  Die Testhinweise liegen auf Deutsch und Englisch vor.
+- Google Play führt **1.5 (5)** im internen Testtrack. Das Bundle enthält
+  die R8-Zuordnung. Google empfiehlt zusätzliche native Debug-Symbole.
+- Die öffentliche Verteilung bleibt unverändert.
 
 ## Stand am 3. November 2026
 
@@ -86,7 +99,7 @@ npm run android:release
 
 `android:release` baut und prüft das signierte Bundle. Release-Builds ohne
 konfigurierten Schlüssel schlagen absichtlich fehl; Debug-Builds benötigen
-keinen Release-Schlüssel. Die aktuelle hochgeladene Bundle-Version ist 1.4 (2).
+keinen Release-Schlüssel.
 
 Artefakte:
 
@@ -111,7 +124,7 @@ in Kommandozeilenargumente schreiben. Der Keystore-Pfad darf absolut sein.
 Für jeden weiteren Upload eine noch nicht verwendete Version vergeben:
 
 ```sh
-ANDROID_VERSION_CODE=3 ANDROID_VERSION_NAME=1.4 npm run android:release
+ANDROID_VERSION_CODE=6 ANDROID_VERSION_NAME=1.5 npm run android:release
 ```
 
 Ersten Upload im Play-Console-Eintrag vornehmen. Danach ist optional die
@@ -121,7 +134,7 @@ außerhalb des Repositories speichern. `GOOGLE_PLAY_JSON_KEY` in `fastlane/.env`
 setzen. Dann:
 
 ```sh
-ANDROID_VERSION_CODE=3 npm run deploy:android
+ANDROID_VERSION_CODE=6 ANDROID_VERSION_NAME=1.5 npm run deploy:android
 ```
 
 Das erstellt einen **Entwurf im internen Test-Track** einschließlich Store-Texten

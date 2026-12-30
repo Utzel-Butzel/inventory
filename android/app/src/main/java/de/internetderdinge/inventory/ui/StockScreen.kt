@@ -38,6 +38,7 @@ import kotlinx.coroutines.CancellationException
                 Row { Button(onClick = { dialog = "movement" }) { Text(L10n.text(R.string.ui_book_stock_e4df72bd)) }; TextButton(onClick = { dialog = "config" }) { Text(L10n.text(R.string.ui_configure_4a51c9b7)) } }
                 if (api.session.allows("ai.use", "ai")) OutlinedButton(onClick = { navigate("camera/count:$id") }) { Text(L10n.text(R.string.ui_count_with_camera_21d68c90)) }
             }
+            OperationLinks(api.session, navigate, id)
             Section(L10n.text(R.string.ui_planning_e6639d06)) {
                 Text(L10n.text(R.string.ui_minimum_stock_0_reorder_1_a453f888, config.s("minimumStock"), config.s("reorderQuantity")))
                 val f = data.o("forecast")

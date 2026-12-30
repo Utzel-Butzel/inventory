@@ -1400,6 +1400,29 @@ public final class APIClient: Sendable {
         return try await execute(request)
     }
 
+    func stockOperations(_ module: StockModule, id: String?) async throws -> StockOperations {
+        let url = try makeAPIURL(path: ["stock", module.rawValue],
+                                 queryItems: id.map { [URLQueryItem(name: "id", value: $0)] } ?? [])
+        let request = try await authorizedRequest(url: url, method: "GET")
+        return try await execute(request)
+    }
+
+    func submitOperation(_ module: StockModule, body: Data, key: UUID) async throws -> OperationReceipt {
+        let url = try makeAPIURL(path: ["stock", module.rawValue])
+        var request = try await authorizedRequest(url: url, method: "POST")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = body
+        setIdempotencyKey(key, on: &request)
+        return try await execute(request)
+    }
+
+    func inspectionPreview(template: String, assignee: String, csv: String) async throws -> Data {
+        let url = try makeAPIURL(path: ["stock", "maintenance", "import-preview"])
+        let request = try await jsonRequest(url: url, method: "POST",
+            body: ["templateId": template, "assignee": assignee, "csv": csv])
+        return try await executeBytes(request)
+    }
+
     public func getStockDetail(resourceID: UUID) async throws -> StockDetailResponse {
         let url = try makeAPIURL(path: [
             "resources",

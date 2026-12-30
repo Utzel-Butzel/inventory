@@ -65,6 +65,8 @@ export function ResourceStockManager({
   resourceId: initialResourceId,
   canEdit: initialCanEdit = false,
   canPrintLabels = false,
+  canViewOperations = false,
+  canViewCounts = false,
   canViewLocation,
   selectedUnitId,
   initialTask = "receipt",
@@ -74,6 +76,8 @@ export function ResourceStockManager({
   resourceId: string;
   canEdit?: boolean;
   canPrintLabels?: boolean;
+  canViewOperations?: boolean;
+  canViewCounts?: boolean;
   canViewLocation: boolean;
   selectedUnitId?: string;
   initialTask?: StockBookingTask;
@@ -381,6 +385,13 @@ export function ResourceStockManager({
         ) : null}
       </header>
       <ResourceItemNavigation resourceId={resourceId} current="stock" />
+      {!virtual && (canViewOperations || canViewCounts) && (
+        <div className="mb-4 flex flex-wrap gap-4 text-sm font-medium text-brand">
+          {canViewCounts && canViewLocation && <Link href={`/stock/stocktakes?item=${resourceId}`}>{t("shell:navigation.stocktakes")}</Link>}
+          {canViewOperations && canViewLocation && stock.config.trackingMode === "bulk" && <Link href={`/stock/lots?item=${resourceId}`}>{t("shell:navigation.lots")}</Link>}
+          {canViewOperations && <Link href={`/stock/maintenance?item=${resourceId}`}>{t("shell:navigation.maintenance")}</Link>}
+        </div>
+      )}
 
       {error && !showAction ? (
         <div className="mb-5 flex items-start justify-between gap-4 rounded-2xl border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger">

@@ -35,7 +35,7 @@ android {
         versionCode = providers.environmentVariable("ANDROID_VERSION_CODE").orElse("1").get().toInt().also {
             require(it in 1..2100000000) { "ANDROID_VERSION_CODE must be between 1 and 2100000000" }
         }
-        versionName = providers.environmentVariable("ANDROID_VERSION_NAME").orElse("1.4").get()
+        versionName = providers.environmentVariable("ANDROID_VERSION_NAME").orElse("1.5").get()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true; buildConfig = true }

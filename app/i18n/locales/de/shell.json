@@ -39,6 +39,9 @@
     "reservationCalendar": "Reservierungskalender",
     "loans": "Ausleihen",
     "settings": "Einstellungen",
+    "stocktakes": "Inventur",
+    "lots": "Chargen",
+    "maintenance": "Wartung & Prüfungen",
     "stockForecast": "Bestandsprognose",
     "roomBookings": "Raumbuchung"
   },

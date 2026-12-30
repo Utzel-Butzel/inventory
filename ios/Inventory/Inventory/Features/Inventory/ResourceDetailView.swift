@@ -278,6 +278,12 @@ struct ResourceDetailView: View {
                 .disabled(booking || !canUseAIForCurrentResource)
             }
 
+            if StockModule.allCases.contains(where: state.canAccess) {
+                Divider()
+                StockOperationLinks(resource: current.id.uuidString.lowercased())
+                    .buttonStyle(.bordered)
+            }
+
             if canManageCurrentStock && !canUseAIForCurrentResource {
                 Label(
                     L10n.text("ui_photo_counting_requires_ai_permission_for_this_b8f545ed"),

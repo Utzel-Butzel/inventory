@@ -292,7 +292,7 @@ import kotlin.coroutines.resumeWithException
 }
 
 @androidx.annotation.OptIn(ExperimentalGetImage::class)
-@Composable private fun CameraPreview(modifier: Modifier, scanning: Boolean, front: Boolean, torch: Boolean, onCapture: (ImageCapture) -> Unit, onCode: (String, String?) -> Unit, onError: (String) -> Unit) {
+@Composable internal fun CameraPreview(modifier: Modifier, scanning: Boolean, front: Boolean, torch: Boolean, onCapture: (ImageCapture) -> Unit, onCode: (String, String?) -> Unit, onError: (String) -> Unit) {
     val context = LocalContext.current; val owner = LocalLifecycleOwner.current
     val preview = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FIT_CENTER } }
     val active by rememberUpdatedState(scanning); val receive by rememberUpdatedState(onCode)

@@ -3493,6 +3493,551 @@ paths:
               schema: { $ref: "#/components/schemas/StockLocationsResponse" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { description: Invalid resource id }
+  /stock/stocktakes:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+    get:
+      tags: [Inventory cycles]
+      summary: List stocktake sessions
+      description: Supply the session id for count lines and review status. Uncounted blind targets are withheld. The lead reviews, pauses, cancels and closes. Send the line id and current version to count, approve or recount.
+      parameters:
+        - name: id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: "Organization catalog, capabilities, stocktake sessions and optional detail" }
+        "403": { description: Insufficient permissions }
+    post:
+      tags: [Inventory cycles]
+      summary: Manage stocktake sessions
+      parameters:
+        - { $ref: "#/components/parameters/RequiredIdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+                oneOf:
+                  - type: object
+                    properties:
+                      action:
+                        type: string
+                        const: create
+                      title:
+                        type: string
+                        minLength: 1
+                        maxLength: 160
+                      kind:
+                        type: string
+                        enum:
+                          - full
+                          - cycle
+                          - spot
+                      blind:
+                        type: boolean
+                      resourceIds:
+                        maxItems: 5000
+                        type: array
+                        items:
+                          type: string
+                          format: uuid
+                      locationResourceId:
+                        anyOf:
+                          - type: string
+                            format: uuid
+                          - type: "null"
+                      participants:
+                        maxItems: 250
+                        type: array
+                        items:
+                          type: string
+                          format: email
+                      toleranceUnits:
+                        type: integer
+                        minimum: 0
+                        maximum: 2000000000
+                      tolerancePercent:
+                        type: number
+                        minimum: 0
+                        maximum: 100
+                    required:
+                      - action
+                      - title
+                      - kind
+                      - blind
+                      - resourceIds
+                      - locationResourceId
+                      - participants
+                      - toleranceUnits
+                      - tolerancePercent
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      action:
+                        type: string
+                        const: count
+                      id:
+                        type: string
+                        format: uuid
+                      version:
+                        type: integer
+                        minimum: 0
+                        maximum: 2000000000
+                      counted:
+                        type: integer
+                        minimum: 0
+                        maximum: 2000000000
+                      note:
+                        default: ""
+                        type: string
+                        maxLength: 2000
+                    required:
+                      - action
+                      - id
+                      - version
+                      - counted
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      action:
+                        type: string
+                        enum:
+                          - approve
+                          - recount
+                      id:
+                        type: string
+                        format: uuid
+                      version:
+                        type: integer
+                        minimum: 0
+                        maximum: 2000000000
+                    required:
+                      - action
+                      - id
+                      - version
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      action:
+                        type: string
+                        enum:
+                          - pause
+                          - resume
+                          - close
+                          - cancel
+                      id:
+                        type: string
+                        format: uuid
+                    required:
+                      - action
+                      - id
+                    additionalProperties: false
+      responses:
+        "200":
+          description: Affected lot, session, template or plan id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, replayed]
+                properties:
+                  id: { type: string, format: uuid }
+                  replayed: { type: boolean }
+        "400": { description: Invalid or missing idempotency key }
+        "403": { description: Insufficient permissions }
+        "404": { description: Record unavailable }
+        "409": { description: "Conflict with stock, version, status or idempotency key" }
+        "422": { description: Invalid command }
+  /stock/lots:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+    get:
+      tags: [Stock]
+      summary: List stock lots
+      description: Supply a lot id for trace history. Balances are by lot and location. Create using receipt for new stock or allocate for stock already on hand. Issue requires a recipient. Transfers require different locations. A null location means unassigned.
+      parameters:
+        - name: id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: "Organization catalog, capabilities, stock lots and optional detail" }
+        "403": { description: Insufficient permissions }
+    post:
+      tags: [Stock]
+      summary: Manage stock lots
+      parameters:
+        - { $ref: "#/components/parameters/RequiredIdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+                oneOf:
+                  - type: object
+                    properties:
+                      action:
+                        type: string
+                        const: create
+                      resourceId:
+                        type: string
+                        format: uuid
+                      number:
+                        type: string
+                        minLength: 1
+                        maxLength: 120
+                      expiresOn:
+                        anyOf:
+                          - type: string
+                            format: date
+                          - type: "null"
+                      supplier:
+                        type: string
+                        maxLength: 240
+                      unitPriceCents:
+                        anyOf:
+                          - type: integer
+                            minimum: 0
+                            maximum: 2000000000
+                          - type: "null"
+                      minimum:
+                        type: integer
+                        minimum: 0
+                        maximum: 2000000000
+                      kind:
+                        type: string
+                        enum:
+                          - receipt
+                          - allocate
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        maximum: 2000000000
+                      locationResourceId:
+                        anyOf:
+                          - type: string
+                            format: uuid
+                          - type: "null"
+                      note:
+                        default: ""
+                        type: string
+                        maxLength: 2000
+                    required:
+                      - action
+                      - resourceId
+                      - number
+                      - expiresOn
+                      - supplier
+                      - unitPriceCents
+                      - minimum
+                      - kind
+                      - quantity
+                      - locationResourceId
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      action:
+                        type: string
+                        enum:
+                          - receipt
+                          - issue
+                          - transfer
+                          - waste
+                          - allocate
+                          - release
+                      id:
+                        type: string
+                        format: uuid
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        maximum: 2000000000
+                      locationResourceId:
+                        anyOf:
+                          - type: string
+                            format: uuid
+                          - type: "null"
+                      destination:
+                        anyOf:
+                          - type: string
+                            format: uuid
+                          - type: "null"
+                      recipient:
+                        default: ""
+                        type: string
+                        maxLength: 240
+                      note:
+                        default: ""
+                        type: string
+                        maxLength: 2000
+                    required:
+                      - action
+                      - id
+                      - quantity
+                      - locationResourceId
+                    additionalProperties: false
+      responses:
+        "200":
+          description: Affected lot, session, template or plan id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, replayed]
+                properties:
+                  id: { type: string, format: uuid }
+                  replayed: { type: boolean }
+        "400": { description: Invalid or missing idempotency key }
+        "403": { description: Insufficient permissions }
+        "404": { description: Record unavailable }
+        "409": { description: "Conflict with stock, version, status or idempotency key" }
+        "422": { description: Invalid command }
+  /stock/maintenance/import-preview:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+    post:
+      tags: [Stock]
+      summary: Resolve inspection CSV rows without writing any records
+      description: Requires inventory.read, stock.read and stock.manage. Review the resolved rows and submit the returned command to /stock/maintenance with an idempotency key after confirmation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [csv, templateId, assignee]
+              properties:
+                csv: { type: string, minLength: 1, maxLength: 2000000 }
+                templateId: { type: string, format: uuid }
+                assignee: { type: string, minLength: 1, maxLength: 320 }
+      responses:
+        "200": { description: Validated import command with resolved resources and units }
+        "403": { description: Insufficient permissions }
+        "422": { description: Invalid CSV or unresolved identifier }
+  /stock/maintenance:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+    get:
+      tags: [Stock]
+      summary: List inspection plans
+      description: Supply a plan id for the device log. Plan actions use the current version. Failed inspections require a note and place the device on hold until repair and successful retest. Import creates new plans from historical results.
+      parameters:
+        - name: id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: "Organization catalog, capabilities, inspection plans and optional detail" }
+        "403": { description: Insufficient permissions }
+    post:
+      tags: [Stock]
+      summary: Manage inspection plans
+      parameters:
+        - { $ref: "#/components/parameters/RequiredIdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+                oneOf:
+                  - type: object
+                    properties:
+                      action:
+                        type: string
+                        const: template
+                      title:
+                        type: string
+                        minLength: 1
+                        maxLength: 160
+                      checklist:
+                        minItems: 1
+                        maxItems: 80
+                        type: array
+                        items:
+                          type: string
+                          minLength: 1
+                          maxLength: 160
+                      intervalDays:
+                        type: integer
+                        minimum: 1
+                        maximum: 3650
+                      meterInterval:
+                        anyOf:
+                          - type: integer
+                            minimum: 1
+                            maximum: 2000000000
+                          - type: "null"
+                      meterUnit:
+                        type: string
+                        minLength: 1
+                        maxLength: 25
+                    required:
+                      - action
+                      - title
+                      - checklist
+                      - intervalDays
+                      - meterInterval
+                      - meterUnit
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      action:
+                        type: string
+                        const: plan
+                      templateId:
+                        type: string
+                        format: uuid
+                      resourceId:
+                        type: string
+                        format: uuid
+                      unitId:
+                        anyOf:
+                          - type: string
+                            format: uuid
+                          - type: "null"
+                      meter:
+                        type: integer
+                        minimum: 0
+                        maximum: 2000000000
+                      assignee:
+                        type: string
+                        minLength: 1
+                        maxLength: 320
+                      dueOn:
+                        type: string
+                        format: date
+                    required:
+                      - action
+                      - templateId
+                      - resourceId
+                      - unitId
+                      - meter
+                      - assignee
+                      - dueOn
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      action:
+                        type: string
+                        const: import
+                      templateId:
+                        type: string
+                        format: uuid
+                      rows:
+                        minItems: 1
+                        maxItems: 500
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            resourceId:
+                              type: string
+                              format: uuid
+                            unitId:
+                              anyOf:
+                                - type: string
+                                  format: uuid
+                                - type: "null"
+                            meter:
+                              type: integer
+                              minimum: 0
+                              maximum: 2000000000
+                            assignee:
+                              type: string
+                              minLength: 1
+                              maxLength: 320
+                            performedOn:
+                              type: string
+                              format: date
+                            passed:
+                              type: boolean
+                            note:
+                              default: ""
+                              type: string
+                              maxLength: 2000
+                          required:
+                            - resourceId
+                            - unitId
+                            - meter
+                            - assignee
+                            - performedOn
+                            - passed
+                    required:
+                      - action
+                      - templateId
+                      - rows
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      action:
+                        type: string
+                        enum:
+                          - inspect
+                          - repair
+                          - assign
+                          - meter
+                          - archive
+                          - defect
+                      id:
+                        type: string
+                        format: uuid
+                      version:
+                        type: integer
+                        minimum: 0
+                        maximum: 2000000000
+                      meter:
+                        type: integer
+                        minimum: 0
+                        maximum: 2000000000
+                      assignee:
+                        type: string
+                        minLength: 1
+                        maxLength: 320
+                      note:
+                        default: ""
+                        type: string
+                        maxLength: 2000
+                      costCents:
+                        default: 0
+                        type: integer
+                        minimum: 0
+                        maximum: 2000000000
+                      results:
+                        default: []
+                        maxItems: 80
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            ok:
+                              type: boolean
+                            value:
+                              type: string
+                              maxLength: 500
+                          required:
+                            - ok
+                            - value
+                    required:
+                      - action
+                      - id
+                      - version
+                      - meter
+                    additionalProperties: false
+      responses:
+        "200":
+          description: Affected lot, session, template or plan id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, replayed]
+                properties:
+                  id: { type: string, format: uuid }
+                  replayed: { type: boolean }
+        "400": { description: Invalid or missing idempotency key }
+        "403": { description: Insufficient permissions }
+        "404": { description: Record unavailable }
+        "409": { description: "Conflict with stock, version, status or idempotency key" }
+        "422": { description: Invalid command }
   /inventory-counts/due:
     parameters:
       - { $ref: "#/components/parameters/OrganizationId" }

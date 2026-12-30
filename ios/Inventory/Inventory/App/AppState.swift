@@ -92,6 +92,15 @@ final class AppState: ObservableObject {
     var canUpdateInventory: Bool { allows("inventory.update", legacyScope: "write") }
     var canDeleteInventory: Bool { allows("inventory.delete", legacyScope: "write") }
     var canReadStock: Bool { allows("stock.read", legacyScope: "read") }
+    func canAccess(_ module: StockModule) -> Bool {
+        guard canReadInventory else { return false }
+        switch module {
+        case .stocktakes: return canReadItemLocation && allows("counts.read", legacyScope: "read")
+        case .lots: return canReadStock && canReadItemLocation
+        case .maintenance: return canReadStock
+        }
+    }
+
     var canManageStock: Bool { allows("stock.manage", legacyScope: "write") }
     var canReadWorkflows: Bool { allows("workflows.read", legacyScope: "read") }
     var canManageWorkflows: Bool { allows("workflows.manage", legacyScope: "write") }

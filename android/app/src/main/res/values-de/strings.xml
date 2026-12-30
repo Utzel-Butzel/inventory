@@ -602,4 +602,175 @@
     <string name="ux_search_everywhere" formatted="false">"Im gesamten Inventar suchen"</string>
     <string name="ux_filtered" formatted="false">"Aktive Filter ({0})"</string>
     <string name="ux_filtered_empty" formatted="false">"Filter schränken die Treffer ein."</string>
+    <string name="ops_section" formatted="false">"Lager &amp; Betriebsmittel"</string>
+    <string name="ops_name" formatted="false">"Bezeichnung"</string>
+    <string name="ops_choose" formatted="false">"Bitte wählen"</string>
+    <string name="ops_search" formatted="false">"Name, Kennung oder Code suchen"</string>
+    <string name="ops_scan" formatted="false">"Code scannen"</string>
+    <string name="ops_item" formatted="false">"Artikel oder Gerät"</string>
+    <string name="ops_unassigned" formatted="false">"Ohne Lagerplatz"</string>
+    <string name="ops_actor" formatted="false">"Erfasst von"</string>
+    <string name="ops_note" formatted="false">"Notiz"</string>
+    <string name="ops_date" formatted="false">"Datum"</string>
+    <string name="ops_booking" formatted="false">"Buchung"</string>
+    <string name="ops_quantity" formatted="false">"Menge"</string>
+    <string name="ops_location" formatted="false">"Lagerplatz"</string>
+    <string name="ops_number" formatted="false">"Chargennummer"</string>
+    <string name="ops_status" formatted="false">"Status"</string>
+    <string name="ops_all" formatted="false">"Alle"</string>
+    <string name="ops_filter" formatted="false">"Filtern"</string>
+    <string name="ops_save" formatted="false">"Speichern"</string>
+    <string name="ops_book" formatted="false">"Buchen"</string>
+    <string name="ops_dismiss" formatted="false">"Abbrechen"</string>
+    <string name="ops_empty" formatted="false">"Keine passenden Einträge."</string>
+    <string name="ops_reload" formatted="false">"Aktualisieren"</string>
+    <string name="ops_csv" formatted="false">"CSV"</string>
+    <string name="ops_print" formatted="false">"Drucken / PDF"</string>
+    <string name="ops_stocktakes_approvaltime" formatted="false">"Freigegeben am"</string>
+    <string name="ops_stocktakes_stale" formatted="false">"Bestand geändert · neu zählen"</string>
+    <string name="ops_stocktakes_title" formatted="false">"Inventur"</string>
+    <string name="ops_stocktakes_intro" formatted="false">"Zählt gemeinsam nach Lagerplatz und Charge. Erst der Abschluss bucht die geprüften Differenzen in den Bestand."</string>
+    <string name="ops_stocktakes_new" formatted="false">"Neue Inventur"</string>
+    <string name="ops_stocktakes_scope" formatted="false">"Umfang"</string>
+    <string name="ops_stocktakes_units" formatted="false">"Toleranz in Stück"</string>
+    <string name="ops_stocktakes_percent" formatted="false">"Toleranz in %"</string>
+    <string name="ops_stocktakes_rules" formatted="false">"Beide Grenzen müssen eingehalten werden. Größere Abweichungen gibt die Inventurleitung vor dem Abschluss frei."</string>
+    <string name="ops_stocktakes_blind" formatted="false">"Blindzählung"</string>
+    <string name="ops_stocktakes_members" formatted="false">"Zählteam · E-Mail-Adressen der Mitglieder, mit Komma getrennt"</string>
+    <string name="ops_stocktakes_everyone" formatted="false">"Leer lassen für alle mit Inventurzugriff"</string>
+    <string name="ops_stocktakes_selected" formatted="false">"{0} ausgewählt"</string>
+    <string name="ops_stocktakes_empty" formatted="false">"Noch keine Inventur. Starte mit einer Vollinventur, einer Stichprobe oder den fälligen Zählungen."</string>
+    <string name="ops_stocktakes_full" formatted="false">"Vollinventur"</string>
+    <string name="ops_stocktakes_spot" formatted="false">"Stichprobe"</string>
+    <string name="ops_stocktakes_cycle" formatted="false">"Fällige Inventurzyklen"</string>
+    <string name="ops_stocktakes_open" formatted="false">"In Arbeit"</string>
+    <string name="ops_stocktakes_paused" formatted="false">"Pausiert"</string>
+    <string name="ops_stocktakes_closed" formatted="false">"Abgeschlossen"</string>
+    <string name="ops_stocktakes_cancelled" formatted="false">"Abgebrochen"</string>
+    <string name="ops_stocktakes_actual" formatted="false">"Gezählt"</string>
+    <string name="ops_stocktakes_expected" formatted="false">"Soll"</string>
+    <string name="ops_stocktakes_delta" formatted="false">"Differenz"</string>
+    <string name="ops_stocktakes_counter" formatted="false">"Gezählt von"</string>
+    <string name="ops_stocktakes_approver" formatted="false">"Freigegeben von"</string>
+    <string name="ops_stocktakes_progress" formatted="false">"{0} von {1} Positionen gezählt"</string>
+    <string name="ops_stocktakes_review" formatted="false">"Freigabe nötig"</string>
+    <string name="ops_stocktakes_pending" formatted="false">"Noch zu zählen"</string>
+    <string name="ops_stocktakes_close" formatted="false">"Abschließen &amp; buchen"</string>
+    <string name="ops_stocktakes_closeconfirm" formatted="false">"Alle geprüften Differenzen jetzt verbindlich buchen und die Inventur abschließen?"</string>
+    <string name="ops_stocktakes_cancel" formatted="false">"Inventur abbrechen"</string>
+    <string name="ops_stocktakes_cancelconfirm" formatted="false">"Inventur ohne Bestandsänderung beenden? Dieser Vorgang ist endgültig."</string>
+    <string name="ops_stocktakes_pause" formatted="false">"Pausieren"</string>
+    <string name="ops_stocktakes_resume" formatted="false">"Fortsetzen"</string>
+    <string name="ops_stocktakes_approved" formatted="false">"Freigegeben"</string>
+    <string name="ops_stocktakes_approve" formatted="false">"Freigeben"</string>
+    <string name="ops_stocktakes_recount" formatted="false">"Neu zählen"</string>
+    <string name="ops_stocktakes_recountconfirm" formatted="false">"Zählung und Freigabe zurücksetzen und aktuellen Sollbestand übernehmen?"</string>
+    <string name="ops_stocktakes_serial" formatted="false">"Nur verfügbare Exemplare zählen. Abweichungen am Einzelgerät berichtigen und neu zählen."</string>
+    <string name="ops_lots_title" formatted="false">"Chargenverwaltung"</string>
+    <string name="ops_lots_intro" formatted="false">"Verfolge Lieferungen bis zur Ausgabe und finde bei einem Rückruf die betroffenen Lagerplätze und Empfänger."</string>
+    <string name="ops_lots_new" formatted="false">"Neue Charge"</string>
+    <string name="ops_lots_expiry" formatted="false">"MHD / Ablaufdatum"</string>
+    <string name="ops_lots_supplier" formatted="false">"Lieferant"</string>
+    <string name="ops_lots_unitprice" formatted="false">"Stückpreis"</string>
+    <string name="ops_lots_worth" formatted="false">"Chargenwert"</string>
+    <string name="ops_lots_minimum" formatted="false">"Mindestmenge"</string>
+    <string name="ops_lots_help" formatted="false">"Ein Wareneingang erhöht den Bestand. Die Zuordnung von Altbestand und das Aufheben einer Zuordnung ändern nur die Chargenverteilung."</string>
+    <string name="ops_lots_receipt" formatted="false">"Wareneingang"</string>
+    <string name="ops_lots_allocate" formatted="false">"Altbestand zuordnen"</string>
+    <string name="ops_lots_release" formatted="false">"Zuordnung aufheben"</string>
+    <string name="ops_lots_issue" formatted="false">"Ausgabe"</string>
+    <string name="ops_lots_transfer" formatted="false">"Umlagerung"</string>
+    <string name="ops_lots_waste" formatted="false">"Ausschuss"</string>
+    <string name="ops_lots_count" formatted="false">"Inventurkorrektur"</string>
+    <string name="ops_lots_low" formatted="false">"Unter Mindestmenge"</string>
+    <string name="ops_lots_expired" formatted="false">"Abgelaufen"</string>
+    <string name="ops_lots_remaining" formatted="false">"Mit Restbestand"</string>
+    <string name="ops_lots_soon" formatted="false">"Läuft in 30 Tagen ab"</string>
+    <string name="ops_lots_empty" formatted="false">"Keine Chargen gefunden. Lege eine Lieferung an oder ordne vorhandenen Bestand einer Charge zu."</string>
+    <string name="ops_lots_recipient" formatted="false">"Empfänger oder Projekt"</string>
+    <string name="ops_lots_destination" formatted="false">"Ziel"</string>
+    <string name="ops_lots_confirmexpired" formatted="false">"Das Ablaufdatum ist überschritten. Ausgabe trotzdem buchen?"</string>
+    <string name="ops_lots_trace" formatted="false">"Chargenverlauf &amp; Rückverfolgung"</string>
+    <string name="ops_maintenance_title" formatted="false">"Wartung &amp; Prüfungen"</string>
+    <string name="ops_maintenance_intro" formatted="false">"Plane Termine nach Zeit und Zählerstand. Dokumentiere Prüfungen, Mängel und Reparaturen im Gerätelogbuch."</string>
+    <string name="ops_maintenance_dueon" formatted="false">"Fällig am"</string>
+    <string name="ops_maintenance_unit" formatted="false">"Exemplar"</string>
+    <string name="ops_maintenance_template" formatted="false">"Prüfvorlage"</string>
+    <string name="ops_maintenance_assignee" formatted="false">"Zuständig"</string>
+    <string name="ops_maintenance_meter" formatted="false">"Zählerstand"</string>
+    <string name="ops_maintenance_cost" formatted="false">"Kosten"</string>
+    <string name="ops_maintenance_newtemplate" formatted="false">"Neue Vorlage"</string>
+    <string name="ops_maintenance_newplan" formatted="false">"Prüfung planen"</string>
+    <string name="ops_maintenance_newimport" formatted="false">"Prüfdaten importieren"</string>
+    <string name="ops_maintenance_days" formatted="false">"Intervall in Tagen"</string>
+    <string name="ops_maintenance_interval" formatted="false">"Zählerintervall (optional)"</string>
+    <string name="ops_maintenance_meterunit" formatted="false">"Zählereinheit"</string>
+    <string name="ops_maintenance_hours" formatted="false">"Betriebsstunden"</string>
+    <string name="ops_maintenance_checklist" formatted="false">"Checkliste · ein Prüfpunkt pro Zeile"</string>
+    <string name="ops_maintenance_csv" formatted="false">"Prüfdatei (CSV)"</string>
+    <string name="ops_maintenance_csvhelp" formatted="false">"Für neue Prüfpläne bis 500 Zeilen mit Kopfzeile importieren. Spalten sind Kennung (SKU, Barcode oder Exemplarcode), Prüfdatum (TT.MM.JJJJ), Ergebnis (bestanden oder nicht bestanden), optional Zählerstand und Bemerkung. Ein Mangel sperrt die Ausgabe."</string>
+    <string name="ops_maintenance_confirmimport" formatted="false">"Import bestätigen? Geplante Prüfungen {0} · Ausgabesperren wegen Mängeln {1}"</string>
+    <string name="ops_maintenance_active" formatted="false">"Aktive Pläne"</string>
+    <string name="ops_maintenance_mine" formatted="false">"Meine Aufgaben"</string>
+    <string name="ops_maintenance_due" formatted="false">"Fällig"</string>
+    <string name="ops_maintenance_scheduled" formatted="false">"Geplant"</string>
+    <string name="ops_maintenance_repair" formatted="false">"Reparatur"</string>
+    <string name="ops_maintenance_retest" formatted="false">"Nachprüfung"</string>
+    <string name="ops_maintenance_archived" formatted="false">"Archiviert"</string>
+    <string name="ops_maintenance_empty" formatted="false">"Lege zuerst eine Vorlage mit Intervall und Checkliste an. Du kannst sie für mehrere Geräte verwenden."</string>
+    <string name="ops_maintenance_results" formatted="false">"Prüfergebnisse"</string>
+    <string name="ops_maintenance_pass" formatted="false">"Bestanden"</string>
+    <string name="ops_maintenance_fail" formatted="false">"Mangel"</string>
+    <string name="ops_maintenance_import" formatted="false">"Bestanden (Import)"</string>
+    <string name="ops_maintenance_assign" formatted="false">"Neu zugewiesen"</string>
+    <string name="ops_maintenance_hold" formatted="false">"Ausgabe gesperrt. Erst nach dokumentierter Reparatur und bestandener Nachprüfung ist das Gerät wieder freigegeben."</string>
+    <string name="ops_maintenance_action" formatted="false">"Vorgang"</string>
+    <string name="ops_maintenance_actioninspect" formatted="false">"Prüfung abschließen"</string>
+    <string name="ops_maintenance_actionrepair" formatted="false">"Reparatur dokumentieren"</string>
+    <string name="ops_maintenance_actionmeter" formatted="false">"Zählerstand erfassen"</string>
+    <string name="ops_maintenance_actionassign" formatted="false">"Zuständigkeit ändern"</string>
+    <string name="ops_maintenance_actiondefect" formatted="false">"Mangel melden"</string>
+    <string name="ops_maintenance_actionarchive" formatted="false">"Plan archivieren"</string>
+    <string name="ops_maintenance_confirmarchive" formatted="false">"Wiederkehrende Prüfung beenden? Das Logbuch bleibt erhalten."</string>
+    <string name="ops_maintenance_measure" formatted="false">"Messwert oder Kommentar"</string>
+    <string name="ops_maintenance_notes" formatted="false">"Notiz · bei Mängeln und Reparaturen erforderlich"</string>
+    <string name="ops_maintenance_history" formatted="false">"Gerätelogbuch"</string>
+    <string name="ops_errors_invalid" formatted="false">"Prüfe die Eingaben, Mengen und Datumsangaben."</string>
+    <string name="ops_errors_failed" formatted="false">"Vorgang fehlgeschlagen. Aktualisiere die Ansicht und prüfe den Stand vor einem erneuten Versuch."</string>
+    <string name="ops_errors_forbidden" formatted="false">"Dafür fehlen die erforderlichen Bestands-, Inventur- oder Standortrechte."</string>
+    <string name="ops_errors_conflict" formatted="false">"Der Stand hat sich geändert. Prüfe die aktuellen Daten."</string>
+    <string name="ops_errors_duplicate" formatted="false">"Diese Chargennummer oder dieser aktive Prüfplan existiert bereits."</string>
+    <string name="ops_errors_lot_stock_conflict" formatted="false">"Die Menge ist einer Charge zugeordnet. Buche sie in der Chargenverwaltung."</string>
+    <string name="ops_errors_inspection_hold" formatted="false">"Die Ausgabe ist bis zur bestandenen Nachprüfung gesperrt."</string>
+    <string name="ops_errors_empty" formatted="false">"Keine zählbaren Positionen für diese Auswahl gefunden."</string>
+    <string name="ops_errors_missing" formatted="false">"Eintrag nicht mehr verfügbar."</string>
+    <string name="ops_errors_serialized" formatted="false">"Chargen sind nur für Mengenbestand verfügbar."</string>
+    <string name="ops_errors_recipient" formatted="false">"Bitte Empfänger angeben."</string>
+    <string name="ops_errors_samelocation" formatted="false">"Wähle einen anderen Zielort."</string>
+    <string name="ops_errors_noterequired" formatted="false">"Dokumentiere den Grund im Notizfeld."</string>
+    <string name="ops_errors_shortage" formatted="false">"Am gewählten Ort ist nicht genug frei verfügbarer Bestand vorhanden."</string>
+    <string name="ops_errors_pricerange" formatted="false">"Der Gesamtwert ist zu hoch."</string>
+    <string name="ops_errors_unknownmember" formatted="false">"Mindestens eine E-Mail-Adresse gehört keinem aktiven Mitglied."</string>
+    <string name="ops_errors_incomplete" formatted="false">"Erst alle Positionen zählen und Abweichungen freigeben."</string>
+    <string name="ops_errors_stale" formatted="false">"Der Bestand hat sich seit Beginn geändert. Zähle die betroffenen Positionen erneut."</string>
+    <string name="ops_errors_serializedcount" formatted="false">"Korrigiere zuerst den Status der einzelnen Exemplare und zähle erneut."</string>
+    <string name="ops_errors_lead" formatted="false">"Nur die Inventurleitung kann diese Aktion ausführen."</string>
+    <string name="ops_errors_state" formatted="false">"Dieser Vorgang ist im aktuellen Status nicht möglich."</string>
+    <string name="ops_errors_unitrequired" formatted="false">"Wähle ein Exemplar des Geräts."</string>
+    <string name="ops_errors_future" formatted="false">"Importierte Prüfungen dürfen nicht in der Zukunft liegen."</string>
+    <string name="ops_errors_meterbackwards" formatted="false">"Prüfe den Zählerstand. Er darf nicht zurückgehen."</string>
+    <string name="ops_errors_assignee" formatted="false">"Gib die zuständige Person an."</string>
+    <string name="ops_errors_checklist" formatted="false">"Fülle alle Prüfpunkte aus."</string>
+    <string name="ops_errors_csv" formatted="false">"CSV konnte nicht zugeordnet werden. Prüfe Kopfzeile, eindeutige Kennungen, Datum und Ergebnis."</string>
+    <string name="ops_lead" formatted="false">"Inventurleitung"</string>
+    <string name="ops_expiry_toggle" formatted="false">"Ablaufdatum festlegen"</string>
+    <string name="ops_export" formatted="false">"Bericht exportieren"</string>
+    <string name="ops_review" formatted="false">"Angaben prüfen"</string>
+    <string name="ops_allplaces" formatted="false">"Alle Lagerplätze"</string>
+    <string name="ops_meter_due" formatted="false">"Nächste Prüfung bei"</string>
+    <string name="ops_preview" formatted="false">"Import prüfen"</string>
+    <string name="ops_scanner_error" formatted="false">"Kamera nicht verfügbar. Gib den Code in der Suche ein."</string>
+    <string name="ops_notes_required" formatted="false">"Begründung (erforderlich)"</string>
+    <string name="ops_retry" formatted="false">"Erneut versuchen"</string>
+    <string name="ops_errors_refresh" formatted="false">"Gespeichert. Aktualisiere die Ansicht, um den neuen Stand zu sehen."</string>
 </resources>

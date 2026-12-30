@@ -69,6 +69,8 @@ export default async function ResourceStockPage({ params, searchParams }: Props)
       <ResourceStockManager
         resourceId={resource?.id ?? id}
         canViewLocation={canViewLocation}
+        canViewCounts={Boolean(identity?.permissions.includes("inventory.read") && identity.permissions.includes("counts.read"))}
+        canViewOperations={Boolean(identity?.permissions.includes("inventory.read") && identity.permissions.includes("stock.read"))}
         canEdit={canManageStock}
         canPrintLabels={Boolean(identity?.permissions.includes("labels.read"))}
         initialTask={initialTask}

@@ -384,6 +384,7 @@ struct StockManagementView: View {
     private func stockForm(_ detail: StockDetailResponse) -> some View {
         Form {
             summarySection(detail)
+            Section { StockOperationLinks(resource: detail.resource.id.uuidString.lowercased()) }
             if let selectedUnitID {
                 Section(L10n.text("ui_scanned_unit_725b4b80")) {
                     if let unit = detail.units.first(where: { $0.id == selectedUnitID }) {

@@ -5,6 +5,8 @@ Jetpack Compose mit Material 3, dynamischen Systemfarben, Hell-/Dunkelmodus,
 Android-Zurücknavigation, NavigationBar auf Telefonen und NavigationRail ab
 840 dp. Die App verwendet dieselben `/api/v1`-Schnittstellen wie die iOS-App.
 
+Im Inventarmenü und unter **Mehr** findest du [Inventur, Chargen und Wartung](../docs/stock-operations.md). Die Module nutzen die Server-API ab Migration 0092.
+
 ## Starten
 
 Voraussetzungen: Java 17, Android SDK 37.1 mit Build Tools 36.0.0, Android Studio mit
@@ -62,6 +64,9 @@ prüft weiterhin Debug-Builds ohne Release-Schlüssel.
 | Inventar | Suche, Seiten, Typ-/Statusfilter, Favoriten, ausleihbare Einträge, Details, Erstellen, Bearbeiten und Löschen |
 | Stammdaten | Kategorien, Tags, SKU/Barcode/Seriennummer, Standort/GPS, Zahlen, eigene Felder und Ressourcenverweise |
 | Struktur | Hauptressourcen/Varianten, Beziehungen, Stücklisten einschließlich Vererbung und Rücksetzen |
+| Inventur | Vollinventur, Stichproben und Zyklen, Blindzählung, Toleranzen, Freigabe und Differenzbuchung |
+| Chargen | Lagerplätze, Mindest- und Restmengen, Haltbarkeit, Zuordnung von Altbestand und Buchungsverlauf |
+| Wartung und Prüfungen | Prüfvorlagen, Termine, Zählerstände, Mängel, Reparatur und Nachprüfung, CSV-Import sowie Berichte |
 | Bestand | Warenein-/ausgang mit Prüfung, Bestandsregeln, Prognose und Beschaffung, serialisierte Einheiten, Status und Standort |
 | Ausleihe | Ausgaben, Rücknahmen, Reservierungen/Aktivierung, Zuweisungen an Personen/Ressourcen, Ausleihregeln |
 | Interne Anfragen | Mehrere Positionen, Details, Genehmigen, Ablehnen, Ausgeben und Stornieren gemäß Berechtigungen |

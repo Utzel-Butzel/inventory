@@ -546,6 +546,37 @@ async function loadCandidates(preference: PreferenceRecord, now: Date) {
     });
   }
 
+  if (enabled.has("expiry")) {
+    const rows = await db.execute<{ id: string; resource: string; name: string; due: string }>(sql`
+      select l.id, r.id as resource, r.name || ' · ' || l.number as name, l.expires_on::text as due
+      from stock_lots l join resources r on r.id=l.resource_id
+      where l.organization_id=${preference.organizationId} and r.status<>'archived' and l.expires_on is not null
+      and exists (select from stock_lot_positions where lot_id=l.id and quantity>0)`);
+    for (const row of rows) {
+      if (!fallsWithinWindow(row.due, now, preference.expiryWindowDays)) continue;
+      candidates.push({
+        eventType: "expiry", sourceKey: `lot:${row.id}`, resourceId: row.resource,
+        href: `/stock/lots?id=${row.id}`, metadata: { name: row.name, dueAt: dateMetadata(row.due) },
+      });
+    }
+  }
+  if (enabled.has("maintenance")) {
+    const rows = await db.execute<{ id: string; resource: string; name: string; due: string; urgent: boolean; assignee: string }>(sql`
+      select p.id, r.id as resource, concat_ws(' · ', r.name, u.code, t.title) as name, p.due_on::text as due,
+        (p.state<>'scheduled' or coalesce(p.meter>=p.next_meter,false)) urgent, p.assignee
+      from inspection_plans p join resources r on r.id=p.resource_id join inspection_templates t on t.id=p.template_id
+      left join stock_units u on u.id=p.unit_id
+      where p.organization_id=${preference.organizationId} and r.status<>'archived' and p.state<>'archived'`);
+    for (const row of rows) {
+      if (!row.urgent && !fallsWithinWindow(row.due, now, preference.maintenanceWindowDays)) continue;
+      candidates.push({
+        eventType: "maintenance", sourceKey: `plan:${row.id}`, resourceId: row.resource,
+        href: `/stock/maintenance?id=${row.id}`,
+        metadata: { name: row.name, assignee: row.assignee, dueAt: row.urgent ? undefined : dateMetadata(row.due) },
+      });
+    }
+  }
+
   for (const row of resourceRows) {
     if (enabled.has("expiry")) {
       const value = row.customFields[preference.expiryFieldKey];

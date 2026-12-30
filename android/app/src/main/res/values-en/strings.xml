@@ -602,4 +602,175 @@
     <string name="ux_search_everywhere" formatted="false">"Search all items"</string>
     <string name="ux_filtered" formatted="false">"Active filters ({0})"</string>
     <string name="ux_filtered_empty" formatted="false">"Filters limit your results."</string>
+    <string name="ops_section" formatted="false">"Stock &amp; equipment"</string>
+    <string name="ops_name" formatted="false">"Name"</string>
+    <string name="ops_choose" formatted="false">"Select"</string>
+    <string name="ops_search" formatted="false">"Search by name, ID or code"</string>
+    <string name="ops_scan" formatted="false">"Scan code"</string>
+    <string name="ops_item" formatted="false">"Item or device"</string>
+    <string name="ops_unassigned" formatted="false">"Unassigned"</string>
+    <string name="ops_actor" formatted="false">"Recorded by"</string>
+    <string name="ops_note" formatted="false">"Note"</string>
+    <string name="ops_date" formatted="false">"Date"</string>
+    <string name="ops_booking" formatted="false">"Movement"</string>
+    <string name="ops_quantity" formatted="false">"Quantity"</string>
+    <string name="ops_location" formatted="false">"Location"</string>
+    <string name="ops_number" formatted="false">"Lot number"</string>
+    <string name="ops_status" formatted="false">"Status"</string>
+    <string name="ops_all" formatted="false">"All"</string>
+    <string name="ops_filter" formatted="false">"Filter"</string>
+    <string name="ops_save" formatted="false">"Save"</string>
+    <string name="ops_book" formatted="false">"Post movement"</string>
+    <string name="ops_dismiss" formatted="false">"Dismiss"</string>
+    <string name="ops_empty" formatted="false">"No matching entries."</string>
+    <string name="ops_reload" formatted="false">"Refresh"</string>
+    <string name="ops_csv" formatted="false">"CSV"</string>
+    <string name="ops_print" formatted="false">"Print / PDF"</string>
+    <string name="ops_stocktakes_approvaltime" formatted="false">"Approved at"</string>
+    <string name="ops_stocktakes_stale" formatted="false">"Stock changed · recount"</string>
+    <string name="ops_stocktakes_title" formatted="false">"Stocktakes"</string>
+    <string name="ops_stocktakes_intro" formatted="false">"Count together by location and lot. Only closing a session posts reviewed differences to stock."</string>
+    <string name="ops_stocktakes_new" formatted="false">"New stocktake"</string>
+    <string name="ops_stocktakes_scope" formatted="false">"Scope"</string>
+    <string name="ops_stocktakes_units" formatted="false">"Tolerance in units"</string>
+    <string name="ops_stocktakes_percent" formatted="false">"Tolerance in %"</string>
+    <string name="ops_stocktakes_rules" formatted="false">"Both thresholds must be met. The session lead reviews larger differences before closing."</string>
+    <string name="ops_stocktakes_blind" formatted="false">"Blind count"</string>
+    <string name="ops_stocktakes_members" formatted="false">"Count team · member email addresses separated by commas"</string>
+    <string name="ops_stocktakes_everyone" formatted="false">"Leave blank for everyone with count access"</string>
+    <string name="ops_stocktakes_selected" formatted="false">"{0} selected"</string>
+    <string name="ops_stocktakes_empty" formatted="false">"No stocktakes yet. Start a full count, spot check or count due items."</string>
+    <string name="ops_stocktakes_full" formatted="false">"Full count"</string>
+    <string name="ops_stocktakes_spot" formatted="false">"Spot check"</string>
+    <string name="ops_stocktakes_cycle" formatted="false">"Due cycle counts"</string>
+    <string name="ops_stocktakes_open" formatted="false">"In progress"</string>
+    <string name="ops_stocktakes_paused" formatted="false">"Paused"</string>
+    <string name="ops_stocktakes_closed" formatted="false">"Closed"</string>
+    <string name="ops_stocktakes_cancelled" formatted="false">"Cancelled"</string>
+    <string name="ops_stocktakes_actual" formatted="false">"Counted"</string>
+    <string name="ops_stocktakes_expected" formatted="false">"Expected"</string>
+    <string name="ops_stocktakes_delta" formatted="false">"Variance"</string>
+    <string name="ops_stocktakes_counter" formatted="false">"Counted by"</string>
+    <string name="ops_stocktakes_approver" formatted="false">"Approved by"</string>
+    <string name="ops_stocktakes_progress" formatted="false">"{0} of {1} lines counted"</string>
+    <string name="ops_stocktakes_review" formatted="false">"Needs review"</string>
+    <string name="ops_stocktakes_pending" formatted="false">"Pending"</string>
+    <string name="ops_stocktakes_close" formatted="false">"Close and post"</string>
+    <string name="ops_stocktakes_closeconfirm" formatted="false">"Post all reviewed differences and close this stocktake?"</string>
+    <string name="ops_stocktakes_cancel" formatted="false">"Cancel stocktake"</string>
+    <string name="ops_stocktakes_cancelconfirm" formatted="false">"End this stocktake without changing stock? This cannot be undone."</string>
+    <string name="ops_stocktakes_pause" formatted="false">"Pause"</string>
+    <string name="ops_stocktakes_resume" formatted="false">"Resume"</string>
+    <string name="ops_stocktakes_approved" formatted="false">"Approved"</string>
+    <string name="ops_stocktakes_approve" formatted="false">"Approve"</string>
+    <string name="ops_stocktakes_recount" formatted="false">"Recount"</string>
+    <string name="ops_stocktakes_recountconfirm" formatted="false">"Reset this count and approval and refresh expected stock?"</string>
+    <string name="ops_stocktakes_serial" formatted="false">"Count available units only. Correct discrepancies on the individual unit and recount."</string>
+    <string name="ops_lots_title" formatted="false">"Lot tracking"</string>
+    <string name="ops_lots_intro" formatted="false">"Trace deliveries through to issue. Find affected locations and recipients during a recall."</string>
+    <string name="ops_lots_new" formatted="false">"New lot"</string>
+    <string name="ops_lots_expiry" formatted="false">"Best before / expiry"</string>
+    <string name="ops_lots_supplier" formatted="false">"Supplier"</string>
+    <string name="ops_lots_unitprice" formatted="false">"Unit cost"</string>
+    <string name="ops_lots_worth" formatted="false">"Lot value"</string>
+    <string name="ops_lots_minimum" formatted="false">"Minimum quantity"</string>
+    <string name="ops_lots_help" formatted="false">"A receipt increases stock. Allocating or releasing existing stock only changes its lot assignment."</string>
+    <string name="ops_lots_receipt" formatted="false">"Receive stock"</string>
+    <string name="ops_lots_allocate" formatted="false">"Allocate existing stock"</string>
+    <string name="ops_lots_release" formatted="false">"Release lot allocation"</string>
+    <string name="ops_lots_issue" formatted="false">"Issue"</string>
+    <string name="ops_lots_transfer" formatted="false">"Transfer"</string>
+    <string name="ops_lots_waste" formatted="false">"Waste"</string>
+    <string name="ops_lots_count" formatted="false">"Stocktake adjustment"</string>
+    <string name="ops_lots_low" formatted="false">"Below minimum"</string>
+    <string name="ops_lots_expired" formatted="false">"Expired"</string>
+    <string name="ops_lots_remaining" formatted="false">"In stock"</string>
+    <string name="ops_lots_soon" formatted="false">"Expires within 30 days"</string>
+    <string name="ops_lots_empty" formatted="false">"No lots found. Receive a delivery or allocate existing stock to a lot."</string>
+    <string name="ops_lots_recipient" formatted="false">"Recipient or project"</string>
+    <string name="ops_lots_destination" formatted="false">"Destination"</string>
+    <string name="ops_lots_confirmexpired" formatted="false">"This lot has expired. Issue it anyway?"</string>
+    <string name="ops_lots_trace" formatted="false">"Lot history and traceability"</string>
+    <string name="ops_maintenance_title" formatted="false">"Maintenance &amp; inspections"</string>
+    <string name="ops_maintenance_intro" formatted="false">"Schedule by time and meter reading. Record inspections, defects and repairs in the device log."</string>
+    <string name="ops_maintenance_dueon" formatted="false">"Due on"</string>
+    <string name="ops_maintenance_unit" formatted="false">"Unit"</string>
+    <string name="ops_maintenance_template" formatted="false">"Inspection template"</string>
+    <string name="ops_maintenance_assignee" formatted="false">"Assigned to"</string>
+    <string name="ops_maintenance_meter" formatted="false">"Reading"</string>
+    <string name="ops_maintenance_cost" formatted="false">"Cost"</string>
+    <string name="ops_maintenance_newtemplate" formatted="false">"New template"</string>
+    <string name="ops_maintenance_newplan" formatted="false">"Schedule inspection"</string>
+    <string name="ops_maintenance_newimport" formatted="false">"Import inspections"</string>
+    <string name="ops_maintenance_days" formatted="false">"Interval in days"</string>
+    <string name="ops_maintenance_interval" formatted="false">"Meter interval (optional)"</string>
+    <string name="ops_maintenance_meterunit" formatted="false">"Meter unit"</string>
+    <string name="ops_maintenance_hours" formatted="false">"Operating hours"</string>
+    <string name="ops_maintenance_checklist" formatted="false">"Checklist · one item per line"</string>
+    <string name="ops_maintenance_csv" formatted="false">"Inspection file (CSV)"</string>
+    <string name="ops_maintenance_csvhelp" formatted="false">"Import up to 500 new plans with column headers Code (SKU, barcode or unit code), Date (YYYY-MM-DD), Result (pass or fail), optionally Meter and Note. A failed result blocks issue."</string>
+    <string name="ops_maintenance_confirmimport" formatted="false">"Create {0} inspection plans? {1} devices will be placed on hold."</string>
+    <string name="ops_maintenance_active" formatted="false">"Active plans"</string>
+    <string name="ops_maintenance_mine" formatted="false">"My tasks"</string>
+    <string name="ops_maintenance_due" formatted="false">"Due"</string>
+    <string name="ops_maintenance_scheduled" formatted="false">"Scheduled"</string>
+    <string name="ops_maintenance_repair" formatted="false">"Repair"</string>
+    <string name="ops_maintenance_retest" formatted="false">"Retest"</string>
+    <string name="ops_maintenance_archived" formatted="false">"Archived"</string>
+    <string name="ops_maintenance_empty" formatted="false">"First create a reusable template with an interval and checklist."</string>
+    <string name="ops_maintenance_results" formatted="false">"Test results"</string>
+    <string name="ops_maintenance_pass" formatted="false">"Passed"</string>
+    <string name="ops_maintenance_fail" formatted="false">"Failed"</string>
+    <string name="ops_maintenance_import" formatted="false">"Passed (imported)"</string>
+    <string name="ops_maintenance_assign" formatted="false">"Reassigned"</string>
+    <string name="ops_maintenance_hold" formatted="false">"Issue blocked until a repair is recorded and the device passes a retest."</string>
+    <string name="ops_maintenance_action" formatted="false">"Action"</string>
+    <string name="ops_maintenance_actioninspect" formatted="false">"Complete inspection"</string>
+    <string name="ops_maintenance_actionrepair" formatted="false">"Record repair"</string>
+    <string name="ops_maintenance_actionmeter" formatted="false">"Record meter reading"</string>
+    <string name="ops_maintenance_actionassign" formatted="false">"Reassign"</string>
+    <string name="ops_maintenance_actiondefect" formatted="false">"Report defect"</string>
+    <string name="ops_maintenance_actionarchive" formatted="false">"Archive plan"</string>
+    <string name="ops_maintenance_confirmarchive" formatted="false">"Stop recurring inspections? The log will be retained."</string>
+    <string name="ops_maintenance_measure" formatted="false">"Measurement or comment"</string>
+    <string name="ops_maintenance_notes" formatted="false">"Note · required for defects and repairs"</string>
+    <string name="ops_maintenance_history" formatted="false">"Device log"</string>
+    <string name="ops_errors_invalid" formatted="false">"Check the entries, quantities and dates."</string>
+    <string name="ops_errors_failed" formatted="false">"Operation failed. Refresh and check the current status before retrying."</string>
+    <string name="ops_errors_forbidden" formatted="false">"Required stock, counting or location permissions are missing."</string>
+    <string name="ops_errors_conflict" formatted="false">"This record has changed. Check the latest data."</string>
+    <string name="ops_errors_duplicate" formatted="false">"This lot number or active inspection plan already exists."</string>
+    <string name="ops_errors_lot_stock_conflict" formatted="false">"Stock is allocated to a lot. Use lot tracking to book it."</string>
+    <string name="ops_errors_inspection_hold" formatted="false">"Issue is blocked until the device passes its retest."</string>
+    <string name="ops_errors_empty" formatted="false">"No count lines for this selection."</string>
+    <string name="ops_errors_missing" formatted="false">"Record unavailable."</string>
+    <string name="ops_errors_serialized" formatted="false">"Lots require bulk stock."</string>
+    <string name="ops_errors_recipient" formatted="false">"Specify a recipient."</string>
+    <string name="ops_errors_samelocation" formatted="false">"Choose another destination."</string>
+    <string name="ops_errors_noterequired" formatted="false">"Document the reason in the note field."</string>
+    <string name="ops_errors_shortage" formatted="false">"Insufficient available stock at this location."</string>
+    <string name="ops_errors_pricerange" formatted="false">"Total cost exceeds the supported range."</string>
+    <string name="ops_errors_unknownmember" formatted="false">"One or more addresses do not belong to active members."</string>
+    <string name="ops_errors_incomplete" formatted="false">"Count all lines and approve variances first."</string>
+    <string name="ops_errors_stale" formatted="false">"Stock changed during this session. Recount the affected lines."</string>
+    <string name="ops_errors_serializedcount" formatted="false">"Correct the individual unit statuses first and recount."</string>
+    <string name="ops_errors_lead" formatted="false">"Only the session lead can perform this action."</string>
+    <string name="ops_errors_state" formatted="false">"This action is unavailable in the current state."</string>
+    <string name="ops_errors_unitrequired" formatted="false">"Select a unit of this item."</string>
+    <string name="ops_errors_future" formatted="false">"Imported inspection dates cannot be in the future."</string>
+    <string name="ops_errors_meterbackwards" formatted="false">"Check the meter reading. It cannot decrease."</string>
+    <string name="ops_errors_assignee" formatted="false">"Specify the person responsible."</string>
+    <string name="ops_errors_checklist" formatted="false">"Complete every checklist item."</string>
+    <string name="ops_errors_csv" formatted="false">"Cannot match the CSV. Check headers, unique codes, date and result."</string>
+    <string name="ops_lead" formatted="false">"Stocktake lead"</string>
+    <string name="ops_expiry_toggle" formatted="false">"Set expiry date"</string>
+    <string name="ops_export" formatted="false">"Export report"</string>
+    <string name="ops_review" formatted="false">"Review details"</string>
+    <string name="ops_allplaces" formatted="false">"All locations"</string>
+    <string name="ops_meter_due" formatted="false">"Next inspection at"</string>
+    <string name="ops_preview" formatted="false">"Preview import"</string>
+    <string name="ops_scanner_error" formatted="false">"Camera unavailable. Enter the code in the search field."</string>
+    <string name="ops_notes_required" formatted="false">"Reason (required)"</string>
+    <string name="ops_retry" formatted="false">"Retry"</string>
+    <string name="ops_errors_refresh" formatted="false">"Saved. Refresh to see the latest data."</string>
 </resources>

@@ -1,4 +1,5 @@
 import "server-only";
+import { stockGuardFailure } from "@/lib/stock-operations/conflict";
 
 import { prepareOrderHandover, recordOrderLoanHandover } from "@/lib/order-loan-handovers";
 import { HandoverBodyError } from "@/lib/loan-handover-contract";
@@ -62,6 +63,8 @@ export class OrderOperationError extends Error {
 }
 
 export function orderHttpError(error: unknown, fallback: string) {
+  const guard = stockGuardFailure(error);
+  if (guard) return guard;
   if (error instanceof OrderOperationError || error instanceof StockOperationError || error instanceof HandoverBodyError) {
     return { status: error.status, message: error.message };
   }

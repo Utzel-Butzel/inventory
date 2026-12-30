@@ -172,6 +172,7 @@ import org.json.JSONObject
             if (api.session.capabilities.o("organization").optBoolean("isReadOnly")) Notice(L10n.text(R.string.ui_this_workspace_is_read_only_ca669940))
         }
         Section(L10n.text(R.string.ui_activity_46f08d7f)) {
+            OperationLinks(api.session, navigate)
             LinkRow(L10n.text(R.string.ui_uploads_pending_operations_27e3f08e)) { navigate("jobs") }
             LinkRow(L10n.text(R.string.ui_notifications_f7205df4)) { navigate("notifications") }
             if (api.session.allows("assignments.read")) LinkRow(L10n.text(R.string.ui_loans_reservations_8cafe909)) { navigate("loans") }

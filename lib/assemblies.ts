@@ -1,4 +1,5 @@
 import "server-only";
+import { stockGuardFailure } from "@/lib/stock-operations/conflict";
 
 import {
   and,
@@ -104,6 +105,8 @@ export class AssemblyOperationError extends Error {
 }
 
 export function assemblyHttpError(error: unknown, fallback: string) {
+  const guard = stockGuardFailure(error);
+  if (guard) return guard;
   if (error instanceof AssemblyOperationError) {
     return { status: error.status, message: error.message };
   }

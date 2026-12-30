@@ -63,6 +63,7 @@ type NavigationChild = {
   labelKey: string;
   href: string;
   permission?: AppPermission;
+  requires?: AppPermission[];
 };
 
 type NavigationItem = {
@@ -101,6 +102,24 @@ const navigation: NavigationItem[] = [
       {
         labelKey: "navigation.stockOverview",
         href: "/stock",
+        permission: "stock.read",
+      },
+      {
+        labelKey: "navigation.stocktakes",
+        href: "/stock/stocktakes",
+        requires: ["inventory.read", "inventory.location.read"],
+        permission: "counts.read",
+      },
+      {
+        labelKey: "navigation.lots",
+        href: "/stock/lots",
+        requires: ["inventory.read", "inventory.location.read"],
+        permission: "stock.read",
+      },
+      {
+        labelKey: "navigation.maintenance",
+        href: "/stock/maintenance",
+        requires: ["inventory.read"],
         permission: "stock.read",
       },
       {
@@ -539,7 +558,8 @@ function SidebarContent({
               ...item,
               visibleChildren: item.children?.filter(
                 (child) =>
-                  !child.permission || user.permissions.includes(child.permission),
+                  (!child.permission || user.permissions.includes(child.permission)) &&
+                  (!child.requires || child.requires.every((permission) => user.permissions.includes(permission))),
               ),
             }))
             .filter(
@@ -784,7 +804,7 @@ export function AppShell({
   })();
   const stockNestedPageName =
     section === "stock"
-      ? (pathSegments[1] === "forecast" ? t("navigation.stockForecast") : pathSegments[1] === "scan" ? t("navigation.stockScan") : t("navigation.stockOverview"))
+      ? (["lots", "maintenance", "stocktakes"].includes(pathSegments[1]) ? t(`navigation.${pathSegments[1]}`) : pathSegments[1] === "forecast" ? t("navigation.stockForecast") : pathSegments[1] === "scan" ? t("navigation.stockScan") : t("navigation.stockOverview"))
       : undefined;
   const operationsNestedPageName = (() => {
     if (section === "contacts") return t("navigation.contacts");

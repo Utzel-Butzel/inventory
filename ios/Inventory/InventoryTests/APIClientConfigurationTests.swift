@@ -128,6 +128,32 @@ final class APIClientConfigurationTests: XCTestCase {
         )
     }
 
+    func testStockModulesUseOrganizationAndIdempotencyHeaders() async throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StockOperationsProtocol.self]
+        let client = try APIClient(
+            serverURL: try XCTUnwrap(URL(string: "https://inventory.example")),
+            credentialStore: InMemoryCredentialStore(token: "ops-token"),
+            organizationID: UUID(uuidString: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"),
+            session: URLSession(configuration: config)
+        )
+        for module in StockModule.allCases {
+            let overview = try await client.stockOperations(module, id: "detail")
+            XCTAssertEqual(overview.subject, module.rawValue)
+            let draft: StockOperationDraft
+            switch module {
+            case .stocktakes: draft = StockOperationDraft(module, "approve", id: "line", version: 3)
+            case .lots: draft = StockOperationDraft(module, "receipt", id: "lot")
+            case .maintenance: draft = StockOperationDraft(module, "meter", id: "device", version: 2)
+            }
+            let receipt = try await client.submitOperation(module, body: draft.command(), key: UUID())
+            XCTAssertEqual(receipt.id, draft.action)
+        }
+        let preview = try await client.inspectionPreview(template: "t", assignee: "team", csv: "codes")
+        let command = try XCTUnwrap(JSONSerialization.jsonObject(with: preview) as? [String: Any])
+        XCTAssertEqual(command["action"] as? String, "import")
+    }
+
     func testOrganizationDiscoveryAndSelectionContract() async throws {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [OrganizationEndpointsURLProtocol.self]
@@ -956,4 +982,44 @@ private final class RecognitionURLProtocol: URLProtocol, @unchecked Sendable {
     }
 
     override func stopLoading() { }
+}
+
+private final class StockOperationsProtocol: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url, url.path.hasPrefix("/api/v1/stock/"),
+              request.value(forHTTPHeaderField: "Authorization") == "Bearer ops-token",
+              request.value(forHTTPHeaderField: "X-Organization-ID") == "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
+        let body: String
+        if request.httpMethod == "GET" && url.query == "id=detail" {
+            body = """
+            {"subject":"\(url.lastPathComponent)","permissions":{"manage":true,"price":false,"export":false},"items":[]}
+            """
+        } else if request.httpMethod == "POST", let data = requestBodyData(request),
+                  let fields = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  request.value(forHTTPHeaderField: "Content-Type") == "application/json" {
+            if url.path == "/api/v1/stock/maintenance/import-preview", fields["csv"] as? String == "codes" {
+                body = #"{"action":"import","rows":[]}"#
+            } else if let key = request.value(forHTTPHeaderField: "Idempotency-Key"), UUID(uuidString: key) != nil,
+                      let action = fields["action"] as? String {
+                body = #"{"id":"\#(action)"}"#
+            } else {
+                client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+                return
+            }
+        } else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
 }

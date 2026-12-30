@@ -92,9 +92,10 @@ struct InventoryListView: View {
                 }
             }
             .safeAreaInset(edge: .top, spacing: 0) { inventoryContext }
-            .sheet(isPresented: $showOperations) {
+            .sheet(isPresented: $showOperations, onDismiss: { Task { await load(reset: true) } }) {
                 NavigationStack {
                     List {
+                        StockOperationLinks()
                         if state.canReadAssignments {
                             NavigationLink(L10n.text("ui_loans_reservations_8cafe909")) { LoansOverviewView() }
                         }
@@ -301,7 +302,7 @@ struct InventoryListView: View {
                     if let typeFilter { Text(typeFilter.localizedName).font(.subheadline.bold()) }
                     else if searching { Text(L10n.text("ux_all_items")).font(.subheadline) }
                     Spacer()
-                    if !searching && (state.canReadAssignments || state.canReadRequests) {
+                    if !searching && (state.canReadAssignments || state.canReadRequests || StockModule.allCases.contains(where: state.canAccess)) {
                         Button { showOperations = true } label: {
                             Label(L10n.text("ux_operations"), systemImage: "list.clipboard")
                         }.font(.subheadline.weight(.medium))

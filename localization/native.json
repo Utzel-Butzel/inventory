@@ -7234,5 +7234,741 @@
   "ux_receipt_notice": {
     "en": "Added {0}.",
     "de": "Zugang gebucht · {0}"
+  },
+  "ops_section": {
+    "de": "Lager & Betriebsmittel",
+    "en": "Stock & equipment"
+  },
+  "ops_name": {
+    "de": "Bezeichnung",
+    "en": "Name"
+  },
+  "ops_choose": {
+    "de": "Bitte wählen",
+    "en": "Select"
+  },
+  "ops_search": {
+    "de": "Name, Kennung oder Code suchen",
+    "en": "Search by name, ID or code"
+  },
+  "ops_scan": {
+    "de": "Code scannen",
+    "en": "Scan code"
+  },
+  "ops_item": {
+    "de": "Artikel oder Gerät",
+    "en": "Item or device"
+  },
+  "ops_unassigned": {
+    "de": "Ohne Lagerplatz",
+    "en": "Unassigned"
+  },
+  "ops_actor": {
+    "de": "Erfasst von",
+    "en": "Recorded by"
+  },
+  "ops_note": {
+    "de": "Notiz",
+    "en": "Note"
+  },
+  "ops_date": {
+    "de": "Datum",
+    "en": "Date"
+  },
+  "ops_booking": {
+    "de": "Buchung",
+    "en": "Movement"
+  },
+  "ops_quantity": {
+    "de": "Menge",
+    "en": "Quantity"
+  },
+  "ops_location": {
+    "de": "Lagerplatz",
+    "en": "Location"
+  },
+  "ops_number": {
+    "de": "Chargennummer",
+    "en": "Lot number"
+  },
+  "ops_status": {
+    "de": "Status",
+    "en": "Status"
+  },
+  "ops_all": {
+    "de": "Alle",
+    "en": "All"
+  },
+  "ops_filter": {
+    "de": "Filtern",
+    "en": "Filter"
+  },
+  "ops_save": {
+    "de": "Speichern",
+    "en": "Save"
+  },
+  "ops_saved": {
+    "de": "Gespeichert",
+    "en": "Saved"
+  },
+  "ops_book": {
+    "de": "Buchen",
+    "en": "Post movement"
+  },
+  "ops_dismiss": {
+    "de": "Abbrechen",
+    "en": "Dismiss"
+  },
+  "ops_empty": {
+    "de": "Keine passenden Einträge.",
+    "en": "No matching entries."
+  },
+  "ops_back": {
+    "de": "Zur Übersicht",
+    "en": "Back to list"
+  },
+  "ops_reload": {
+    "de": "Aktualisieren",
+    "en": "Refresh"
+  },
+  "ops_loading": {
+    "de": "Daten werden geladen …",
+    "en": "Loading…"
+  },
+  "ops_previous": {
+    "de": "Zurück",
+    "en": "Previous"
+  },
+  "ops_next": {
+    "de": "Weiter",
+    "en": "Next"
+  },
+  "ops_csv": {
+    "de": "CSV",
+    "en": "CSV"
+  },
+  "ops_print": {
+    "de": "Drucken / PDF",
+    "en": "Print / PDF"
+  },
+  "ops_stocktakes_approvaltime": {
+    "de": "Freigegeben am",
+    "en": "Approved at"
+  },
+  "ops_stocktakes_stale": {
+    "de": "Bestand geändert · neu zählen",
+    "en": "Stock changed · recount"
+  },
+  "ops_stocktakes_title": {
+    "de": "Inventur",
+    "en": "Stocktakes"
+  },
+  "ops_stocktakes_intro": {
+    "de": "Zählt gemeinsam nach Lagerplatz und Charge. Erst der Abschluss bucht die geprüften Differenzen in den Bestand.",
+    "en": "Count together by location and lot. Only closing a session posts reviewed differences to stock."
+  },
+  "ops_stocktakes_new": {
+    "de": "Neue Inventur",
+    "en": "New stocktake"
+  },
+  "ops_stocktakes_scope": {
+    "de": "Umfang",
+    "en": "Scope"
+  },
+  "ops_stocktakes_units": {
+    "de": "Toleranz in Stück",
+    "en": "Tolerance in units"
+  },
+  "ops_stocktakes_percent": {
+    "de": "Toleranz in %",
+    "en": "Tolerance in %"
+  },
+  "ops_stocktakes_rules": {
+    "de": "Beide Grenzen müssen eingehalten werden. Größere Abweichungen gibt die Inventurleitung vor dem Abschluss frei.",
+    "en": "Both thresholds must be met. The session lead reviews larger differences before closing."
+  },
+  "ops_stocktakes_blind": {
+    "de": "Blindzählung",
+    "en": "Blind count"
+  },
+  "ops_stocktakes_members": {
+    "de": "Zählteam · E-Mail-Adressen der Mitglieder, mit Komma getrennt",
+    "en": "Count team · member email addresses separated by commas"
+  },
+  "ops_stocktakes_everyone": {
+    "de": "Leer lassen für alle mit Inventurzugriff",
+    "en": "Leave blank for everyone with count access"
+  },
+  "ops_stocktakes_selected": {
+    "de": "{0} ausgewählt",
+    "en": "{0} selected"
+  },
+  "ops_stocktakes_start": {
+    "de": "Inventur starten",
+    "en": "Start stocktake"
+  },
+  "ops_stocktakes_empty": {
+    "de": "Noch keine Inventur. Starte mit einer Vollinventur, einer Stichprobe oder den fälligen Zählungen.",
+    "en": "No stocktakes yet. Start a full count, spot check or count due items."
+  },
+  "ops_stocktakes_full": {
+    "de": "Vollinventur",
+    "en": "Full count"
+  },
+  "ops_stocktakes_spot": {
+    "de": "Stichprobe",
+    "en": "Spot check"
+  },
+  "ops_stocktakes_cycle": {
+    "de": "Fällige Inventurzyklen",
+    "en": "Due cycle counts"
+  },
+  "ops_stocktakes_open": {
+    "de": "In Arbeit",
+    "en": "In progress"
+  },
+  "ops_stocktakes_paused": {
+    "de": "Pausiert",
+    "en": "Paused"
+  },
+  "ops_stocktakes_closed": {
+    "de": "Abgeschlossen",
+    "en": "Closed"
+  },
+  "ops_stocktakes_cancelled": {
+    "de": "Abgebrochen",
+    "en": "Cancelled"
+  },
+  "ops_stocktakes_actual": {
+    "de": "Gezählt",
+    "en": "Counted"
+  },
+  "ops_stocktakes_expected": {
+    "de": "Soll",
+    "en": "Expected"
+  },
+  "ops_stocktakes_delta": {
+    "de": "Differenz",
+    "en": "Variance"
+  },
+  "ops_stocktakes_counter": {
+    "de": "Gezählt von",
+    "en": "Counted by"
+  },
+  "ops_stocktakes_approver": {
+    "de": "Freigegeben von",
+    "en": "Approved by"
+  },
+  "ops_stocktakes_progress": {
+    "de": "{0} von {1} Positionen gezählt",
+    "en": "{0} of {1} lines counted"
+  },
+  "ops_stocktakes_review": {
+    "de": "Freigabe nötig",
+    "en": "Needs review"
+  },
+  "ops_stocktakes_pending": {
+    "de": "Noch zu zählen",
+    "en": "Pending"
+  },
+  "ops_stocktakes_close": {
+    "de": "Abschließen & buchen",
+    "en": "Close and post"
+  },
+  "ops_stocktakes_closeconfirm": {
+    "de": "Alle geprüften Differenzen jetzt verbindlich buchen und die Inventur abschließen?",
+    "en": "Post all reviewed differences and close this stocktake?"
+  },
+  "ops_stocktakes_cancel": {
+    "de": "Inventur abbrechen",
+    "en": "Cancel stocktake"
+  },
+  "ops_stocktakes_cancelconfirm": {
+    "de": "Inventur ohne Bestandsänderung beenden? Dieser Vorgang ist endgültig.",
+    "en": "End this stocktake without changing stock? This cannot be undone."
+  },
+  "ops_stocktakes_pause": {
+    "de": "Pausieren",
+    "en": "Pause"
+  },
+  "ops_stocktakes_resume": {
+    "de": "Fortsetzen",
+    "en": "Resume"
+  },
+  "ops_stocktakes_approved": {
+    "de": "Freigegeben",
+    "en": "Approved"
+  },
+  "ops_stocktakes_approve": {
+    "de": "Freigeben",
+    "en": "Approve"
+  },
+  "ops_stocktakes_recount": {
+    "de": "Neu zählen",
+    "en": "Recount"
+  },
+  "ops_stocktakes_recountconfirm": {
+    "de": "Zählung und Freigabe zurücksetzen und aktuellen Sollbestand übernehmen?",
+    "en": "Reset this count and approval and refresh expected stock?"
+  },
+  "ops_stocktakes_serial": {
+    "de": "Nur verfügbare Exemplare zählen. Abweichungen am Einzelgerät berichtigen und neu zählen.",
+    "en": "Count available units only. Correct discrepancies on the individual unit and recount."
+  },
+  "ops_lots_title": {
+    "de": "Chargenverwaltung",
+    "en": "Lot tracking"
+  },
+  "ops_lots_intro": {
+    "de": "Verfolge Lieferungen bis zur Ausgabe und finde bei einem Rückruf die betroffenen Lagerplätze und Empfänger.",
+    "en": "Trace deliveries through to issue. Find affected locations and recipients during a recall."
+  },
+  "ops_lots_new": {
+    "de": "Neue Charge",
+    "en": "New lot"
+  },
+  "ops_lots_create": {
+    "de": "Charge anlegen & buchen",
+    "en": "Create and post lot"
+  },
+  "ops_lots_expiry": {
+    "de": "MHD / Ablaufdatum",
+    "en": "Best before / expiry"
+  },
+  "ops_lots_supplier": {
+    "de": "Lieferant",
+    "en": "Supplier"
+  },
+  "ops_lots_unitprice": {
+    "de": "Stückpreis",
+    "en": "Unit cost"
+  },
+  "ops_lots_worth": {
+    "de": "Chargenwert",
+    "en": "Lot value"
+  },
+  "ops_lots_minimum": {
+    "de": "Mindestmenge",
+    "en": "Minimum quantity"
+  },
+  "ops_lots_help": {
+    "de": "Ein Wareneingang erhöht den Bestand. Die Zuordnung von Altbestand und das Aufheben einer Zuordnung ändern nur die Chargenverteilung.",
+    "en": "A receipt increases stock. Allocating or releasing existing stock only changes its lot assignment."
+  },
+  "ops_lots_receipt": {
+    "de": "Wareneingang",
+    "en": "Receive stock"
+  },
+  "ops_lots_allocate": {
+    "de": "Altbestand zuordnen",
+    "en": "Allocate existing stock"
+  },
+  "ops_lots_release": {
+    "de": "Zuordnung aufheben",
+    "en": "Release lot allocation"
+  },
+  "ops_lots_issue": {
+    "de": "Ausgabe",
+    "en": "Issue"
+  },
+  "ops_lots_transfer": {
+    "de": "Umlagerung",
+    "en": "Transfer"
+  },
+  "ops_lots_waste": {
+    "de": "Ausschuss",
+    "en": "Waste"
+  },
+  "ops_lots_count": {
+    "de": "Inventurkorrektur",
+    "en": "Stocktake adjustment"
+  },
+  "ops_lots_low": {
+    "de": "Unter Mindestmenge",
+    "en": "Below minimum"
+  },
+  "ops_lots_expired": {
+    "de": "Abgelaufen",
+    "en": "Expired"
+  },
+  "ops_lots_remaining": {
+    "de": "Mit Restbestand",
+    "en": "In stock"
+  },
+  "ops_lots_soon": {
+    "de": "Läuft in 30 Tagen ab",
+    "en": "Expires within 30 days"
+  },
+  "ops_lots_sorted": {
+    "de": "{0} Chargen · frühestes Ablaufdatum zuerst",
+    "en": "{0} lots · earliest expiry first"
+  },
+  "ops_lots_empty": {
+    "de": "Keine Chargen gefunden. Lege eine Lieferung an oder ordne vorhandenen Bestand einer Charge zu.",
+    "en": "No lots found. Receive a delivery or allocate existing stock to a lot."
+  },
+  "ops_lots_recipient": {
+    "de": "Empfänger oder Projekt",
+    "en": "Recipient or project"
+  },
+  "ops_lots_destination": {
+    "de": "Ziel",
+    "en": "Destination"
+  },
+  "ops_lots_confirmexpired": {
+    "de": "Das Ablaufdatum ist überschritten. Ausgabe trotzdem buchen?",
+    "en": "This lot has expired. Issue it anyway?"
+  },
+  "ops_lots_trace": {
+    "de": "Chargenverlauf & Rückverfolgung",
+    "en": "Lot history and traceability"
+  },
+  "ops_maintenance_title": {
+    "de": "Wartung & Prüfungen",
+    "en": "Maintenance & inspections"
+  },
+  "ops_maintenance_intro": {
+    "de": "Plane Termine nach Zeit und Zählerstand. Dokumentiere Prüfungen, Mängel und Reparaturen im Gerätelogbuch.",
+    "en": "Schedule by time and meter reading. Record inspections, defects and repairs in the device log."
+  },
+  "ops_maintenance_dueon": {
+    "de": "Fällig am",
+    "en": "Due on"
+  },
+  "ops_maintenance_unit": {
+    "de": "Exemplar",
+    "en": "Unit"
+  },
+  "ops_maintenance_template": {
+    "de": "Prüfvorlage",
+    "en": "Inspection template"
+  },
+  "ops_maintenance_assignee": {
+    "de": "Zuständig",
+    "en": "Assigned to"
+  },
+  "ops_maintenance_meter": {
+    "de": "Zählerstand",
+    "en": "Reading"
+  },
+  "ops_maintenance_cost": {
+    "de": "Kosten",
+    "en": "Cost"
+  },
+  "ops_maintenance_newtemplate": {
+    "de": "Neue Vorlage",
+    "en": "New template"
+  },
+  "ops_maintenance_newplan": {
+    "de": "Prüfung planen",
+    "en": "Schedule inspection"
+  },
+  "ops_maintenance_newimport": {
+    "de": "Prüfdaten importieren",
+    "en": "Import inspections"
+  },
+  "ops_maintenance_example": {
+    "de": "z. B. Leiterprüfung",
+    "en": "e.g. ladder inspection"
+  },
+  "ops_maintenance_days": {
+    "de": "Intervall in Tagen",
+    "en": "Interval in days"
+  },
+  "ops_maintenance_daysshort": {
+    "de": "Tage",
+    "en": "days"
+  },
+  "ops_maintenance_interval": {
+    "de": "Zählerintervall (optional)",
+    "en": "Meter interval (optional)"
+  },
+  "ops_maintenance_meterunit": {
+    "de": "Zählereinheit",
+    "en": "Meter unit"
+  },
+  "ops_maintenance_hours": {
+    "de": "Betriebsstunden",
+    "en": "Operating hours"
+  },
+  "ops_maintenance_checklist": {
+    "de": "Checkliste · ein Prüfpunkt pro Zeile",
+    "en": "Checklist · one item per line"
+  },
+  "ops_maintenance_points": {
+    "de": "Sichtprüfung durchführen\nFunktion prüfen",
+    "en": "Visual inspection\nFunctional check"
+  },
+  "ops_maintenance_csv": {
+    "de": "Prüfdatei (CSV)",
+    "en": "Inspection file (CSV)"
+  },
+  "ops_maintenance_csvhelp": {
+    "de": "Für neue Prüfpläne bis 500 Zeilen mit Kopfzeile importieren. Spalten sind Kennung (SKU, Barcode oder Exemplarcode), Prüfdatum (TT.MM.JJJJ), Ergebnis (bestanden oder nicht bestanden), optional Zählerstand und Bemerkung. Ein Mangel sperrt die Ausgabe.",
+    "en": "Import up to 500 new plans with column headers Code (SKU, barcode or unit code), Date (YYYY-MM-DD), Result (pass or fail), optionally Meter and Note. A failed result blocks issue."
+  },
+  "ops_maintenance_confirmimport": {
+    "de": "Import bestätigen? Geplante Prüfungen {0} · Ausgabesperren wegen Mängeln {1}",
+    "en": "Create {0} inspection plans? {1} devices will be placed on hold."
+  },
+  "ops_maintenance_active": {
+    "de": "Aktive Pläne",
+    "en": "Active plans"
+  },
+  "ops_maintenance_mine": {
+    "de": "Meine Aufgaben",
+    "en": "My tasks"
+  },
+  "ops_maintenance_due": {
+    "de": "Fällig",
+    "en": "Due"
+  },
+  "ops_maintenance_scheduled": {
+    "de": "Geplant",
+    "en": "Scheduled"
+  },
+  "ops_maintenance_repair": {
+    "de": "Reparatur",
+    "en": "Repair"
+  },
+  "ops_maintenance_retest": {
+    "de": "Nachprüfung",
+    "en": "Retest"
+  },
+  "ops_maintenance_archived": {
+    "de": "Archiviert",
+    "en": "Archived"
+  },
+  "ops_maintenance_empty": {
+    "de": "Lege zuerst eine Vorlage mit Intervall und Checkliste an. Du kannst sie für mehrere Geräte verwenden.",
+    "en": "First create a reusable template with an interval and checklist."
+  },
+  "ops_maintenance_results": {
+    "de": "Prüfergebnisse",
+    "en": "Test results"
+  },
+  "ops_maintenance_pass": {
+    "de": "Bestanden",
+    "en": "Passed"
+  },
+  "ops_maintenance_fail": {
+    "de": "Mangel",
+    "en": "Failed"
+  },
+  "ops_maintenance_import": {
+    "de": "Bestanden (Import)",
+    "en": "Passed (imported)"
+  },
+  "ops_maintenance_assign": {
+    "de": "Neu zugewiesen",
+    "en": "Reassigned"
+  },
+  "ops_maintenance_device": {
+    "de": "Gerät öffnen",
+    "en": "Open item"
+  },
+  "ops_maintenance_hold": {
+    "de": "Ausgabe gesperrt. Erst nach dokumentierter Reparatur und bestandener Nachprüfung ist das Gerät wieder freigegeben.",
+    "en": "Issue blocked until a repair is recorded and the device passes a retest."
+  },
+  "ops_maintenance_action": {
+    "de": "Vorgang",
+    "en": "Action"
+  },
+  "ops_maintenance_actioninspect": {
+    "de": "Prüfung abschließen",
+    "en": "Complete inspection"
+  },
+  "ops_maintenance_actionrepair": {
+    "de": "Reparatur dokumentieren",
+    "en": "Record repair"
+  },
+  "ops_maintenance_actionmeter": {
+    "de": "Zählerstand erfassen",
+    "en": "Record meter reading"
+  },
+  "ops_maintenance_actionassign": {
+    "de": "Zuständigkeit ändern",
+    "en": "Reassign"
+  },
+  "ops_maintenance_actiondefect": {
+    "de": "Mangel melden",
+    "en": "Report defect"
+  },
+  "ops_maintenance_actionarchive": {
+    "de": "Plan archivieren",
+    "en": "Archive plan"
+  },
+  "ops_maintenance_confirmarchive": {
+    "de": "Wiederkehrende Prüfung beenden? Das Logbuch bleibt erhalten.",
+    "en": "Stop recurring inspections? The log will be retained."
+  },
+  "ops_maintenance_measure": {
+    "de": "Messwert oder Kommentar",
+    "en": "Measurement or comment"
+  },
+  "ops_maintenance_notes": {
+    "de": "Notiz · bei Mängeln und Reparaturen erforderlich",
+    "en": "Note · required for defects and repairs"
+  },
+  "ops_maintenance_history": {
+    "de": "Gerätelogbuch",
+    "en": "Device log"
+  },
+  "ops_errors_invalid": {
+    "de": "Prüfe die Eingaben, Mengen und Datumsangaben.",
+    "en": "Check the entries, quantities and dates."
+  },
+  "ops_errors_failed": {
+    "de": "Vorgang fehlgeschlagen. Aktualisiere die Ansicht und prüfe den Stand vor einem erneuten Versuch.",
+    "en": "Operation failed. Refresh and check the current status before retrying."
+  },
+  "ops_errors_forbidden": {
+    "de": "Dafür fehlen die erforderlichen Bestands-, Inventur- oder Standortrechte.",
+    "en": "Required stock, counting or location permissions are missing."
+  },
+  "ops_errors_conflict": {
+    "de": "Der Stand hat sich geändert. Prüfe die aktuellen Daten.",
+    "en": "This record has changed. Check the latest data."
+  },
+  "ops_errors_duplicate": {
+    "de": "Diese Chargennummer oder dieser aktive Prüfplan existiert bereits.",
+    "en": "This lot number or active inspection plan already exists."
+  },
+  "ops_errors_lot_stock_conflict": {
+    "de": "Die Menge ist einer Charge zugeordnet. Buche sie in der Chargenverwaltung.",
+    "en": "Stock is allocated to a lot. Use lot tracking to book it."
+  },
+  "ops_errors_inspection_hold": {
+    "de": "Die Ausgabe ist bis zur bestandenen Nachprüfung gesperrt.",
+    "en": "Issue is blocked until the device passes its retest."
+  },
+  "ops_errors_empty": {
+    "de": "Keine zählbaren Positionen für diese Auswahl gefunden.",
+    "en": "No count lines for this selection."
+  },
+  "ops_errors_missing": {
+    "de": "Eintrag nicht mehr verfügbar.",
+    "en": "Record unavailable."
+  },
+  "ops_errors_serialized": {
+    "de": "Chargen sind nur für Mengenbestand verfügbar.",
+    "en": "Lots require bulk stock."
+  },
+  "ops_errors_recipient": {
+    "de": "Bitte Empfänger angeben.",
+    "en": "Specify a recipient."
+  },
+  "ops_errors_samelocation": {
+    "de": "Wähle einen anderen Zielort.",
+    "en": "Choose another destination."
+  },
+  "ops_errors_noterequired": {
+    "de": "Dokumentiere den Grund im Notizfeld.",
+    "en": "Document the reason in the note field."
+  },
+  "ops_errors_shortage": {
+    "de": "Am gewählten Ort ist nicht genug frei verfügbarer Bestand vorhanden.",
+    "en": "Insufficient available stock at this location."
+  },
+  "ops_errors_pricerange": {
+    "de": "Der Gesamtwert ist zu hoch.",
+    "en": "Total cost exceeds the supported range."
+  },
+  "ops_errors_unknownmember": {
+    "de": "Mindestens eine E-Mail-Adresse gehört keinem aktiven Mitglied.",
+    "en": "One or more addresses do not belong to active members."
+  },
+  "ops_errors_incomplete": {
+    "de": "Erst alle Positionen zählen und Abweichungen freigeben.",
+    "en": "Count all lines and approve variances first."
+  },
+  "ops_errors_stale": {
+    "de": "Der Bestand hat sich seit Beginn geändert. Zähle die betroffenen Positionen erneut.",
+    "en": "Stock changed during this session. Recount the affected lines."
+  },
+  "ops_errors_serializedcount": {
+    "de": "Korrigiere zuerst den Status der einzelnen Exemplare und zähle erneut.",
+    "en": "Correct the individual unit statuses first and recount."
+  },
+  "ops_errors_lead": {
+    "de": "Nur die Inventurleitung kann diese Aktion ausführen.",
+    "en": "Only the session lead can perform this action."
+  },
+  "ops_errors_state": {
+    "de": "Dieser Vorgang ist im aktuellen Status nicht möglich.",
+    "en": "This action is unavailable in the current state."
+  },
+  "ops_errors_unitrequired": {
+    "de": "Wähle ein Exemplar des Geräts.",
+    "en": "Select a unit of this item."
+  },
+  "ops_errors_future": {
+    "de": "Importierte Prüfungen dürfen nicht in der Zukunft liegen.",
+    "en": "Imported inspection dates cannot be in the future."
+  },
+  "ops_errors_meterbackwards": {
+    "de": "Prüfe den Zählerstand. Er darf nicht zurückgehen.",
+    "en": "Check the meter reading. It cannot decrease."
+  },
+  "ops_errors_assignee": {
+    "de": "Gib die zuständige Person an.",
+    "en": "Specify the person responsible."
+  },
+  "ops_errors_checklist": {
+    "de": "Fülle alle Prüfpunkte aus.",
+    "en": "Complete every checklist item."
+  },
+  "ops_errors_csv": {
+    "de": "CSV konnte nicht zugeordnet werden. Prüfe Kopfzeile, eindeutige Kennungen, Datum und Ergebnis.",
+    "en": "Cannot match the CSV. Check headers, unique codes, date and result."
+  },
+  "ops_lead": {
+    "de": "Inventurleitung",
+    "en": "Stocktake lead"
+  },
+  "ops_expiry_toggle": {
+    "de": "Ablaufdatum festlegen",
+    "en": "Set expiry date"
+  },
+  "ops_export": {
+    "de": "Bericht exportieren",
+    "en": "Export report"
+  },
+  "ops_review": {
+    "de": "Angaben prüfen",
+    "en": "Review details"
+  },
+  "ops_confirm": {
+    "de": "Bestätigen",
+    "en": "Confirm"
+  },
+  "ops_allplaces": {
+    "de": "Alle Lagerplätze",
+    "en": "All locations"
+  },
+  "ops_meter_due": {
+    "de": "Nächste Prüfung bei",
+    "en": "Next inspection at"
+  },
+  "ops_preview": {
+    "de": "Import prüfen",
+    "en": "Preview import"
+  },
+  "ops_scanner_error": {
+    "de": "Kamera nicht verfügbar. Gib den Code in der Suche ein.",
+    "en": "Camera unavailable. Enter the code in the search field."
+  },
+  "ops_notes_required": {
+    "de": "Begründung (erforderlich)",
+    "en": "Reason (required)"
+  },
+  "ops_retry": {
+    "de": "Erneut versuchen",
+    "en": "Retry"
+  },
+  "ops_errors_refresh": {
+    "de": "Gespeichert. Aktualisiere die Ansicht, um den neuen Stand zu sehen.",
+    "en": "Saved. Refresh to see the latest data."
   }
 }

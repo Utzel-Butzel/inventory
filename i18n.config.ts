@@ -42,6 +42,7 @@ export const UI_NAMESPACES = [
   "resource",
   "stock",
   "counting",
+  "stockOps",
   "scanner",
   "assembly",
   "spatial",

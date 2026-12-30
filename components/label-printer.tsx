@@ -93,7 +93,7 @@ const DEFAULT_ELEMENTS: LabelElement[] = [
   { type: "location", x: 46, y: 90, width: 51, height: 7, visible: false, fontSizeMm: 1.55, align: "left" },
 ];
 
-export function LabelPrinter({ canWrite = false, canManagePrinters = false, canDesignScreens = false }: { canWrite?: boolean; canManagePrinters?: boolean; canDesignScreens?: boolean }) {
+export function LabelPrinter({ canWrite = false, canManagePrinters = false, canDesignScreens = false, workspaceReadOnly = false }: { workspaceReadOnly?: boolean; canWrite?: boolean; canManagePrinters?: boolean; canDesignScreens?: boolean }) {
   const { t } = useT("labels");
   const router = useRouter();
   const organizationHref = useOrganizationHref();
@@ -197,7 +197,7 @@ export function LabelPrinter({ canWrite = false, canManagePrinters = false, canD
   }, []);
 
   useEffect(() => {
-    if (!workspaceReady || setupsLoading) return;
+    if (!workspaceReady || setupsLoading || workspaceReadOnly) return;
     const preferences = { setupId, ...(printMediaSchema.safeParse(media).success ? { media } : {}) };
     const devicePreferences = { printTarget, tape, printer, sharedPrinter };
     const key = JSON.stringify({ preferences, devicePreferences }) + preferenceRetry;
@@ -213,10 +213,14 @@ export function LabelPrinter({ canWrite = false, canManagePrinters = false, canD
       } catch (error) { if (preferenceKey.current === key) setPreferenceError(String(error)); }
       finally { if (preferenceKey.current === key) setSavingPreferences(false); }
     });
-  }, [workspaceReady, setupsLoading, setupId, printTarget, tape, printer, sharedPrinter, media, preferenceRetry]);
+  }, [workspaceReadOnly, workspaceReady, setupsLoading, setupId, printTarget, tape, printer, sharedPrinter, media, preferenceRetry]);
 
   const saveQueue = async (labels: PreparedLabel[]) => {
     if (!workspaceReady || queueLock.current) throw new Error(t("workspace.busy"));
+    if (workspaceReadOnly) {
+      setPreparedLabels(labels);
+      return;
+    }
     queueLock.current = true;
     setSavingQueue(true);
     setWorkspaceError(null);
@@ -652,10 +656,12 @@ export function LabelPrinter({ canWrite = false, canManagePrinters = false, canD
     setQueueNotice(null);
     let dispatching = false;
     try {
-      const latest = await fetchJson<LabelWorkspace>("/api/v1/label-workspace", { cache: "no-store" });
-      if (latest.revision !== queueRevision.current) {
-        setWorkspaceError(t("workspace.changed"));
-        return;
+      if (!workspaceReadOnly) {
+        const latest = await fetchJson<LabelWorkspace>("/api/v1/label-workspace", { cache: "no-store" });
+        if (latest.revision !== queueRevision.current) {
+          setWorkspaceError(t("workspace.changed"));
+          return;
+        }
       }
       if (!isRasterPrint) {
         showDocument(repeatLabelCopies(preparedLabels.map(preparedSnapshot), effectiveSeriesCopies));
@@ -850,7 +856,7 @@ export function LabelPrinter({ canWrite = false, canManagePrinters = false, canD
             {t("header.title")}
           </h1>
 
-          <p role="status" className="mt-1 text-xs text-muted">{t(!workspaceReady ? "workspace.loading" : savingQueue || savingPreferences ? "workspace.saving" : preferenceError ? "workspace.unsaved" : "workspace.saved")}</p>
+          <p role="status" className="mt-1 text-xs text-muted">{t(!workspaceReady ? "workspace.loading" : workspaceReadOnly ? "workspace.sessionOnly" : savingQueue || savingPreferences ? "workspace.saving" : preferenceError ? "workspace.unsaved" : "workspace.saved")}</p>
         </div>
         {(workspaceReady || preparedLabels.length > 0) ? <a href="#prepared-labels" className="rounded-xl border border-border bg-surface px-4 py-2 text-sm font-medium">{t("queue.title")} · {preparedLabels.length}</a> : null}
       </div>

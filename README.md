@@ -117,6 +117,7 @@ The full documentation lives at
 - [REST API](https://docs.openinventory.polyxo.de/api)
   · [API reference](https://docs.openinventory.polyxo.de/api-reference)
   · [MCP integration](https://docs.openinventory.polyxo.de/mcp)
+- [Team stocktakes, lot tracking and equipment inspections (German)](docs/stock-operations.md)
 - [WooCommerce order sync and manual stock updates](docs/woocommerce.md)
 - [Paperlesspaper E-Paper integration](integrations/paperlesspaper/README.md)
   · Configure the instance URL, API key and stock view directly in Paperlesspaper.

@@ -1,4 +1,5 @@
 import "server-only";
+import { stockGuardFailure } from "@/lib/stock-operations/conflict";
 
 import {
   and,
@@ -141,6 +142,8 @@ export class StockOperationError extends Error {
 }
 
 export function stockHttpError(error: unknown, fallback: string) {
+  const guard = stockGuardFailure(error);
+  if (guard) return guard;
   if (error instanceof CustomFieldError) {
     return { status: error.status, message: error.message };
   }
@@ -861,7 +864,10 @@ const editableMovementTypes = new Set([
   "waste",
 ]);
 
-function assertManualMovementEditable(movement: StockMovementRecord) {
+async function assertManualMovementEditable(transaction: StockTransaction, movement: StockMovementRecord) {
+  const linked = await transaction.execute(sql`select 1 from stock_lot_entries
+    where organization_id=${movement.organizationId} and movement_id=${movement.id} limit 1`);
+  if (linked.length) throw new StockOperationError("LOT_STOCK_CONFLICT");
   if (
     !editableMovementTypes.has(movement.type) ||
     movement.unitId ||
@@ -1113,7 +1119,7 @@ export async function updateStockMovement(
       .limit(1)
       .for("update");
     if (!movement) throw new StockOperationError("Movement not found", 404);
-    assertManualMovementEditable(movement);
+    await assertManualMovementEditable(transaction, movement);
     await assertStockMovementContact(
       transaction,
       organizationId,
@@ -1299,7 +1305,7 @@ export async function deleteStockMovement(
       .limit(1)
       .for("update");
     if (!movement) throw new StockOperationError("Movement not found", 404);
-    assertManualMovementEditable(movement);
+    await assertManualMovementEditable(transaction, movement);
 
     const [settings] = await transaction
       .select({ trackingMode: stockSettings.trackingMode })

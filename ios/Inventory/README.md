@@ -8,8 +8,14 @@ QR labels open the web app, which offers an **Open in app** button on iPhone/iPa
 See [iOS app links](../../docs/ios-app-links.md) for self-hosted instances,
 deployment and device verification.
 
+The inventory operations menu and item details include [stocktakes, lots and maintenance](../../docs/stock-operations.md). These features require the server API with migration 0092.
+
 ## Features
 
+- Shared stocktakes with blind counting, tolerances, recounts and approvals
+- Lot balances, expiry warnings, transfers and recipient history
+- Inspections by date or meter, checklists, repairs, retests and CSV imports
+- Export stocktake results, lot movements and device logs as CSV or PDF
 - One native rear-camera session for fast still photos, code recognition, and
   visual inventory matching
 - QR, EAN-8/EAN-13, UPC-E, Code 128, Data Matrix, PDF417, and Aztec scanning

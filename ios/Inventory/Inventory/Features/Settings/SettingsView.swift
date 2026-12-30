@@ -193,6 +193,7 @@ struct SettingsView: View {
             }
 
             Section(L10n.text("ui_activity_46f08d7f")) {
+                StockOperationLinks()
                 if state.canReadRequests {
                     NavigationLink {
                         InternalRequestsView()

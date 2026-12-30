@@ -39,6 +39,9 @@
     "reservationCalendar": "Reservation calendar",
     "loans": "Loans",
     "settings": "Settings",
+    "stocktakes": "Stocktakes",
+    "lots": "Lots",
+    "maintenance": "Maintenance & inspections",
     "stockForecast": "Stock forecast",
     "roomBookings": "Room booking"
   },

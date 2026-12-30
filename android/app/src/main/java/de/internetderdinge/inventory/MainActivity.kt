@@ -125,6 +125,7 @@ class MainActivity : ComponentActivity() {
                 TopAppBar(title = { Text(if (history.isEmpty()) "Inventory" else screenTitle(route)) }, navigationIcon = {
                     if (history.isNotEmpty()) IconButton(onClick = { leaveEditor(::back) }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, L10n.text(R.string.ui_previous_548611ce)) }
                 }, actions = {
+                    if (route == "inventory") OperationMenu(api.session, ::navigate)
                     if (route == "inventory") AccountSwitcher(model) { navigate("login") }
                     if (route == "inventory") IconButton(onClick = { navigate("notifications") }) { Icon(Icons.Outlined.Notifications, L10n.text(R.string.ui_notifications_f7205df4)) }
                     if (model.busy) CircularProgressIndicator(Modifier.padding(12.dp).size(22.dp), strokeWidth = 2.dp)
@@ -143,6 +144,10 @@ class MainActivity : ComponentActivity() {
                         "resource" -> ResourceScreen(model, api, id, ::navigate, ::back)
                         "edit" -> ResourceEditor(model, api, id.ifEmpty { null }, ::back) { editorDirty = it }
                         "new" -> ResourceEditor(model, api, null, ::back, android.net.Uri.decode(id)) { editorDirty = it }
+                        "stocktakes", "lots", "maintenance" -> key(route) {
+                            val module = StockModule.entries.first { it.path == route.substringBefore('/') }
+                            OperationsScreen(model, api, module, id.substringBefore('/'), id.substringAfter('/', ""), ::navigate)
+                        }
                         "stock" -> StockScreen(model, api, id.substringBefore('?'), ::navigate, id.substringAfter("?unit=", "").ifBlank { null })
                         "assignments" -> AssignmentsScreen(model, api, id)
                         "family" -> FamilyScreen(model, api, id, ::navigate)
@@ -174,4 +179,5 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-private fun screenTitle(route: String): String = mapOf("resource" to L10n.text(R.string.ui_details_45989de4), "edit" to L10n.text(R.string.ui_edit_84e45ee7), "new" to L10n.text(R.string.ui_new_item_c325efcf), "stock" to L10n.text(R.string.ui_stock_82cb99ec), "assignments" to L10n.text(R.string.ui_loans_assignments_931054aa), "family" to L10n.text(R.string.ui_variants_741cba75), "relations" to L10n.text(R.string.ui_relationships_80a6bf24), "bom" to L10n.text(R.string.ui_bill_of_materials_2a456394), "translations" to L10n.text(R.string.ui_translations_22c9ef6d), "ai" to L10n.text(R.string.ui_ai_tools_ac717458), "media" to L10n.text(R.string.ui_media_0031e362), "camera" to L10n.text(R.string.ui_camera_32edeecd), "flow" to L10n.text(R.string.ui_workflow_0560f3a1), "room" to L10n.text(R.string.ui_room_d2fc5e58), "loans" to L10n.text(R.string.ui_loans_ca70339f), "requests" to L10n.text(R.string.ui_requests_5dfb5bcd), "request" to L10n.text(R.string.ui_request_d131ffca), "new-request" to L10n.text(R.string.ui_new_request_d6b3176f), "notifications" to L10n.text(R.string.ui_notifications_f7205df4), "notification-settings" to L10n.text(R.string.ui_notifications_f7205df4), "jobs" to L10n.text(R.string.ui_uploads_operations_5c8e7a6f), "references" to L10n.text(R.string.ui_workspace_6a85b576), "ai-settings" to L10n.text(R.string.ui_ai_defaults_dec724c7))[route.substringBefore('/')] ?: "Inventory"
+private fun screenTitle(route: String): String = StockModule.entries.firstOrNull { it.path == route.substringBefore('/') }
+    ?.let { L10n.text(it.title) } ?: mapOf("resource" to L10n.text(R.string.ui_details_45989de4), "edit" to L10n.text(R.string.ui_edit_84e45ee7), "new" to L10n.text(R.string.ui_new_item_c325efcf), "stock" to L10n.text(R.string.ui_stock_82cb99ec), "assignments" to L10n.text(R.string.ui_loans_assignments_931054aa), "family" to L10n.text(R.string.ui_variants_741cba75), "relations" to L10n.text(R.string.ui_relationships_80a6bf24), "bom" to L10n.text(R.string.ui_bill_of_materials_2a456394), "translations" to L10n.text(R.string.ui_translations_22c9ef6d), "ai" to L10n.text(R.string.ui_ai_tools_ac717458), "media" to L10n.text(R.string.ui_media_0031e362), "camera" to L10n.text(R.string.ui_camera_32edeecd), "flow" to L10n.text(R.string.ui_workflow_0560f3a1), "room" to L10n.text(R.string.ui_room_d2fc5e58), "loans" to L10n.text(R.string.ui_loans_ca70339f), "requests" to L10n.text(R.string.ui_requests_5dfb5bcd), "request" to L10n.text(R.string.ui_request_d131ffca), "new-request" to L10n.text(R.string.ui_new_request_d6b3176f), "notifications" to L10n.text(R.string.ui_notifications_f7205df4), "notification-settings" to L10n.text(R.string.ui_notifications_f7205df4), "jobs" to L10n.text(R.string.ui_uploads_operations_5c8e7a6f), "references" to L10n.text(R.string.ui_workspace_6a85b576), "ai-settings" to L10n.text(R.string.ui_ai_defaults_dec724c7))[route.substringBefore('/')] ?: "Inventory"

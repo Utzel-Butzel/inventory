@@ -1,4 +1,5 @@
 import "server-only";
+import { stockGuardFailure } from "@/lib/stock-operations/conflict";
 
 import {
   and,
@@ -76,6 +77,8 @@ export class InternalRequestError extends Error {
 }
 
 export function internalRequestHttpError(error: unknown, fallback: string) {
+  const guard = stockGuardFailure(error);
+  if (guard) return guard;
   if (error instanceof InternalRequestError) {
     return { status: error.status, message: error.message };
   }

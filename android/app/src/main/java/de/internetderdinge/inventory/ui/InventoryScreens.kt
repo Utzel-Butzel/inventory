@@ -142,6 +142,7 @@ fun cover(resource: JSONObject) = resource.o("cover").s("url").ifEmpty { resourc
             if (r.s("description").isNotBlank()) Text(r.s("description"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { r.a("tags").strings().forEach { Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surfaceVariant) { Text(it, Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) } } }
             Section(L10n.text(R.string.ui_manage_9e2096cf)) {
+                OperationLinks(api.session, navigate, id)
                 if (api.session.allows("stock.read")) LinkRow(L10n.text(R.string.ui_stock_units_a61769ad), L10n.text(R.string.ui_movements_minimum_stock_and_forecast_d328871b)) { navigate("stock/$id") }
                 if (api.session.allows("assignments.read")) LinkRow(L10n.text(R.string.ui_loans_assignments_931054aa), L10n.text(R.string.ui_issue_reserve_return_a2262ddb)) { navigate("assignments/$id") }
                 LinkRow(L10n.text(R.string.ui_media_0031e362), L10n.text(R.string.ui_files_0_98dcd6a9, r.a("media").length())) { navigate("media/$id") }
