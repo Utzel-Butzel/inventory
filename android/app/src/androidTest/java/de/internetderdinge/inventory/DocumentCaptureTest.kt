@@ -49,6 +49,5 @@ class DocumentCaptureTest {
             ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("cp ${copy.absolutePath} /sdcard/Download/inventory-qa/document.pdf")).use { it.readBytes() }
             upload.file.delete(); copy.delete()
         } finally { input.delete() }
-        Unit
     }
 }

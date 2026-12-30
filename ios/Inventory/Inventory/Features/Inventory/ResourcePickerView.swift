@@ -32,7 +32,16 @@ struct ResourcePickerView: View {
                 ProgressView(L10n.text("ui_loading_inventory_fa7ba9ab"))
                     .frame(maxWidth: .infinity)
             } else if resources.isEmpty {
-                ContentUnavailableView.search(text: query)
+                if loanableOnly {
+                    ContentUnavailableView {
+                        Label(query.isEmpty ? L10n.text("ux_loanable_empty") : L10n.text("ux_loanable_no_match", query),
+                              systemImage: "shippingbox")
+                    } description: {
+                        Text(L10n.text("ux_loanable_hint"))
+                    }
+                } else {
+                    ContentUnavailableView.search(text: query)
+                }
             } else {
                 ForEach(resources) { resource in
                     Button {

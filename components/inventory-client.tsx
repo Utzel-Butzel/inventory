@@ -151,13 +151,13 @@ function ResourceTags({ tags }: { tags: string[] }) {
   );
 }
 
-function StockQuickActions({ resource, canManage }: { resource: ClientResource; canManage: boolean }) {
+function StockQuickActions({ resource, canManage, onOpen }: { resource: ClientResource; canManage: boolean; onOpen: () => void }) {
   const { t } = useT("inventory");
   if (resource.type === "place") return null;
   const href = `/inventory/${primaryResourceReference(resource)}/stock`;
   return <div className="flex flex-wrap items-center gap-1.5" aria-label={t("workspace.stockFor", { name: resource.name })}>
     {(canManage ? ["issue", "receipt"] : ["stock"]).map((task) => (
-      <Link key={task} href={task === "stock" ? href : `${href}?task=${task}`}
+      <Link key={task} onClick={onOpen} href={task === "stock" ? href : `${href}?task=${task}`}
         aria-label={t(`workspace.${task}For`, { name: resource.name })}
         className="inline-flex min-h-9 items-center rounded-lg border border-border bg-surface px-2.5 text-xs font-semibold text-muted-strong transition hover:border-brand-border hover:bg-brand-soft hover:text-brand">
         {t(`workspace.${task}`)}
@@ -174,6 +174,7 @@ export function InventoryClient({
   fieldAccess,
   canViewStock = false,
   canManageStock = false,
+  canEdit = false,
 }: {
   initialQuery?: string;
   initialPageSize?: number;
@@ -182,6 +183,7 @@ export function InventoryClient({
   fieldAccess: { price: boolean; location: boolean };
   canViewStock?: boolean;
   canManageStock?: boolean;
+  canEdit?: boolean;
 }) {
   const { t, i18n } = useT("inventory");
   const locale = i18n.resolvedLanguage ?? i18n.language ?? "en";
@@ -227,11 +229,47 @@ export function InventoryClient({
   const [inventoryTypes, setInventoryTypes] = useState<InventoryTypeOption[]>([]);
   const [filterOptions, setFilterOptions] = useState<{ tags: string[]; categories: string[] }>({ tags: [], categories: [] });
   const [selectionMode, setSelectionMode] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selection, setSelection] = useState<Record<string, string>>({});
+  const selectedIds = useMemo(() => Object.keys(selection), [selection]);
   const [batchForm, setBatchForm] = useState<BatchForm>(emptyBatchForm);
   const [applyLocation, setApplyLocation] = useState(false);
   const [batchSaving, setBatchSaving] = useState(false);
   const [favoriteSavingIds, setFavoriteSavingIds] = useState<string[]>([]);
+
+  const returnTarget = useRef<string | null>(null);
+  const { restore, scopeKey } = list;
+  const rememberResult = (id: string) => {
+    const inventoryReturn = {
+      key: scopeKey, path: location.pathname + location.search, config: list.config,
+      active: list.active?.key ?? null, page, id,
+    };
+    history.replaceState({ ...history.state, inventoryReturn }, "");
+  };
+  useEffect(() => {
+    const saved = history.state?.inventoryReturn;
+    if (saved?.path !== location.pathname + location.search ||
+        !Number.isSafeInteger(saved.page) || saved.page < 1 ||
+        typeof saved.id !== "string" || !restore(saved.key, saved.config, saved.active)) return;
+    returnTarget.current = saved.id;
+    setPage(saved.page);
+    setDebouncedQuery(saved.config.query);
+  }, [restore]);
+  useEffect(() => {
+    if (loading || !returnTarget.current || list.loading) return;
+    const link = document.querySelector<HTMLElement>(`[data-result-id="${CSS.escape(returnTarget.current)}"]`);
+    if (!link) {
+      // A removed item must not suppress the next filter's pagination reset.
+      returnTarget.current = null;
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      link.focus({ preventScroll: true });
+      const rect = link.getBoundingClientRect();
+      if (rect.top < 105 || rect.bottom > innerHeight - 80) link.scrollIntoView({ block: "center", behavior: "instant" });
+      returnTarget.current = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loading, list.loading, resources]);
 
   const previousInitialQuery = useRef(normalizedInitialQuery);
   useEffect(() => {
@@ -267,13 +305,20 @@ export function InventoryClient({
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setDebouncedQuery(query);
-      setPage(1);
+      if (query !== debouncedQuery) {
+        setDebouncedQuery(query);
+        setPage(1);
+      }
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [query]);
+  }, [query, debouncedQuery]);
 
-  useEffect(() => { setPage(1); }, [type, status, priority, tag, category, excludeCategory, sort, direction, pageSize]);
+  const filterKey = JSON.stringify([type, status, priority, tag, category, excludeCategory, sort, direction, pageSize]);
+  const lastFilterKey = useRef(filterKey);
+  useEffect(() => {
+    if (lastFilterKey.current !== filterKey && !returnTarget.current) setPage(1);
+    lastFilterKey.current = filterKey;
+  }, [filterKey]);
   const loadGeneration = useRef(0);
   const loadResources = useCallback(async () => {
     const generation = ++loadGeneration.current;
@@ -310,7 +355,7 @@ export function InventoryClient({
     } finally {
       if (generation === loadGeneration.current) setLoading(false);
     }
-  }, [debouncedQuery, favoritesOnly, tag, category, excludeCategory, page, pageSize, priority, sort, direction, status, t, type]);
+  }, [debouncedQuery, favoritesOnly, tag, category, excludeCategory, page, pageSize, priority, sort, direction, status, t, type, setLoading, setError]);
 
   useEffect(() => {
     void loadResources();
@@ -343,15 +388,20 @@ export function InventoryClient({
     [favoriteSavingIds],
   );
   const pageIds = useMemo(() => resources.map((resource) => resource.id), [resources]);
+  const hiddenIds = selectedIds.filter((id) => !pageIds.includes(id));
+  const selectIds = (ids: string[]) => {
+    if (!ids.length) return clearSelection();
+    const names = new Map(resources.map((row) => [row.id, [row.name, row.sku].filter(Boolean).join(" · ")]));
+    setSelection(Object.fromEntries(ids.map((id) => [id, names.get(id) ?? selection[id] ?? id])));
+  };
   const eagerCoverId = resources.find((resource) => resource.cover?.url)?.id;
   const pageIsSelected =
     pageIds.length > 0 && pageIds.every((resourceId) => selectedSet.has(resourceId));
 
-  const clearFilters = () => { list.resetFilters(); setPage(1); };
 
   const clearSelection = () => {
     setError(null);
-    setSelectedIds([]);
+    setSelection({});
     setBatchForm(emptyBatchForm);
     setApplyLocation(false);
   };
@@ -366,7 +416,7 @@ export function InventoryClient({
   const toggleResourceSelection = (resourceId: string) => {
     if (selectedSet.has(resourceId)) {
       setError(null);
-      setSelectedIds((current) => current.filter((id) => id !== resourceId));
+      selectIds(selectedIds.filter((id) => id !== resourceId));
       return;
     }
     if (selectedIds.length >= MAX_BATCH_SELECTION) {
@@ -378,7 +428,7 @@ export function InventoryClient({
       return;
     }
     setError(null);
-    setSelectedIds((current) => [...current, resourceId]);
+    selectIds([...selectedIds, resourceId]);
   };
 
   const toggleFavorite = async (resource: ClientResource) => {
@@ -417,7 +467,7 @@ export function InventoryClient({
     if (pageIsSelected) {
       const currentPageIds = new Set(pageIds);
       setError(null);
-      setSelectedIds((current) => current.filter((id) => !currentPageIds.has(id)));
+      selectIds(selectedIds.filter((id) => !currentPageIds.has(id)));
       return;
     }
     const additions = pageIds.filter((id) => !selectedSet.has(id));
@@ -431,7 +481,7 @@ export function InventoryClient({
       return;
     }
     const selectedAdditions = additions.slice(0, remainingCapacity);
-    setSelectedIds((current) => [...current, ...selectedAdditions]);
+    selectIds([...selectedIds, ...selectedAdditions]);
     setError(
       selectedAdditions.length < additions.length
         ? t("batchSelection.errors.limit", {
@@ -441,7 +491,11 @@ export function InventoryClient({
     );
   };
 
-  const applyBatch = async () => {
+  const hasChanges = Boolean(batchForm.status || batchForm.type || batchForm.priority ||
+    (fieldAccess.location && applyLocation) || batchForm.addTags.split(",").some((tag) => tag.trim()));
+  const archiving = batchForm.status === "archived";
+  const batchReview = useRef<HTMLDialogElement>(null);
+  const applyBatch = async (confirmed = false) => {
     if (!selectedIds.length) return;
     const changes: Record<string, unknown> = {};
     if (batchForm.status) changes.status = batchForm.status;
@@ -457,6 +511,10 @@ export function InventoryClient({
       return;
     }
 
+    if ((hiddenIds.length || archiving) && !confirmed) {
+      batchReview.current?.showModal();
+      return;
+    }
     const selectedCount = selectedIds.length;
     setBatchSaving(true);
     setError(null);
@@ -493,7 +551,7 @@ export function InventoryClient({
 
       <ListViewToolbar
         list={list}
-        searchPlaceholder={t("search.placeholder")}
+        searchPlaceholder={t(fieldAccess.location ? "search.placeholder" : "search.noLocation")}
         total={pagination.total}
         layouts
         pageSizes={INVENTORY_PAGE_SIZE_OPTIONS}
@@ -501,9 +559,16 @@ export function InventoryClient({
         sorts={["updatedAt", "name", "type", "status", "sku", "location", "quantity", "valueCents", "priority", "createdAt"].filter(fieldVisible).map((value) => ({ value, label: t("common:listView.fields." + value) }))}
         filters={[
           { key: "type", label: t("filters.typeLabel"), options: typeOptions.map((option) => ({ value: option.key, label: option.label })) },
+          { key: "status", label: t("filters.statusLabel"), options: ["available", "in-use", "maintenance", "archived"].map((value) => ({ value, label: statusLabel(value) })) },
+          { key: "category", label: t("filters.categoryLabel"), options: filterOptions.categories.map((name) => ({ value: "=" + name, label: name })) },
           {
             key: "tag", label: t("filters.tagLabel"), options: [],
-            render: (value, onChange) => <InventoryTagFilterControl value={value} tags={filterOptions.tags} onChange={onChange} />,
+            render: (value, onChange) => (
+              <details>
+                <summary className="cursor-pointer text-xs font-semibold">{t("filters.tagAdvanced")}</summary>
+                <InventoryTagFilterControl value={value} tags={filterOptions.tags} onChange={onChange} />
+              </details>
+            ),
             isActive: (value) => isInventoryTagFilterActive(readInventoryTagFilter(value)),
             formatValue: (value) => {
               return inventoryTagConditions(readInventoryTagFilter(value))
@@ -514,9 +579,7 @@ export function InventoryClient({
                 }).join(` ${t("filters.tagAnd")} `);
             },
           },
-          { key: "category", label: t("filters.categoryLabel"), options: filterOptions.categories.map((name) => ({ value: "=" + name, label: name })) },
           { key: "excludeCategory", label: t("filters.excludeCategoryLabel"), options: filterOptions.categories.map((name) => ({ value: "=" + name, label: name })) },
-          { key: "status", label: t("filters.statusLabel"), options: ["available", "in-use", "maintenance", "archived"].map((value) => ({ value, label: statusLabel(value) })) },
           { key: "priority", label: t("batchSelection.fields.priority"), options: [1, 2, 3, 4, 5].map((value) => ({ value: String(value), label: t("batchSelection.priority", { value }) })) },
         ]}
         actions={
@@ -531,10 +594,10 @@ export function InventoryClient({
                 {t("workspace.checkStock")}
               </Link>
             ) : null}
-            <button type="button" onClick={toggleSelectionMode} aria-pressed={selectionMode}
+            {canEdit && <button type="button" onClick={toggleSelectionMode} aria-pressed={selectionMode}
               className="inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold text-muted-strong">
               <ListChecks size={15} />{selectionMode ? t("batchSelection.finish") : t("batchSelection.start")}
-            </button>
+            </button>}
           </>
         }
       />
@@ -597,6 +660,34 @@ export function InventoryClient({
             ) : null}
           </div>
 
+          <dialog ref={batchReview} aria-labelledby="review-selection" className="m-auto w-[min(90vw,30rem)] rounded-2xl bg-surface p-6 text-foreground shadow-lg backdrop:bg-black/50">
+            <h2 className="text-lg font-semibold" id="review-selection">
+              {archiving ? t("batchSelection.confirmArchive") : t("batchSelection.confirmHidden", { total: selectedIds.length, hidden: hiddenIds.length })}
+            </h2>
+            <ul className="my-4 max-h-52 list-disc overflow-auto pl-5 text-sm">
+              {(archiving ? selectedIds : hiddenIds).map((id) => <li key={id}>{selection[id]}</li>)}
+            </ul>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" className="rounded-xl border border-border px-4 py-2" onClick={() => batchReview.current?.close()}>{t("batchSelection.cancel")}</button>
+              <button type="button" className="rounded-xl bg-strong px-4 py-2 text-on-strong" disabled={!hasChanges || batchSaving || loading || query !== debouncedQuery} onClick={() => {
+                batchReview.current?.close();
+                void applyBatch(true);
+              }}>{t("batchSelection.apply")}</button>
+            </div>
+          </dialog>
+          {hiddenIds.length > 0 && (
+            <details className="mt-3 rounded-lg bg-warning-soft p-3 text-sm text-foreground" open>
+              <summary className="cursor-pointer font-semibold">
+                {t("batchSelection.hidden", { hidden: hiddenIds.length, total: selectedIds.length })}
+              </summary>
+              <ul className="my-2 max-h-40 list-disc overflow-auto pl-5">
+                {(archiving ? selectedIds : hiddenIds).map((id) => <li key={id}>{selection[id]}</li>)}
+              </ul>
+              <button type="button" className="font-medium underline" onClick={() => selectIds(selectedIds.filter((id) => pageIds.includes(id)))}>
+                {t("batchSelection.onlyVisible")}
+              </button>
+            </details>
+          )}
           {selectedIds.length ? (
             <form
               className="mt-4 border-t border-success-border pt-4"
@@ -721,7 +812,7 @@ export function InventoryClient({
               <div className="mt-4 flex justify-end">
                 <button
                   type="submit"
-                  disabled={batchSaving}
+                  disabled={!hasChanges || batchSaving || loading || query !== debouncedQuery}
                   className="inline-flex h-10 items-center gap-2 rounded-xl bg-strong px-4 text-xs font-semibold text-on-strong disabled:opacity-50"
                 >
                   {batchSaving ? (
@@ -771,14 +862,14 @@ export function InventoryClient({
                 ? t("favorites.emptyDescription")
                 : t("empty.description")}
           </p>
-          {activeFilters ? (
+          {activeFilters === 1 && query ? (
             <div className="mt-4">
               <button
                 type="button"
-                onClick={clearFilters}
+                onClick={() => patch({ query: "" })}
                 className="rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold text-muted-strong"
               >
-                {t("filters.clear")}
+                {t("common:listView.clearSearch")}
               </button>
             </div>
           ) : null}
@@ -789,13 +880,13 @@ export function InventoryClient({
             const selected = selectedSet.has(resource.id);
             const content = (
               <>
-                <div data-list-image className="relative aspect-square overflow-hidden bg-surface-muted">
+                <div data-list-image className="relative aspect-square overflow-hidden bg-surface-muted max-sm:m-2 max-sm:size-20 max-sm:shrink-0 max-sm:rounded-lg">
                   <ResourceVisual
                     resource={resource}
                     eager={resource.id === eagerCoverId}
                   />
                   <span
-                    className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[12px] font-semibold capitalize ring-1 ring-inset ${statusStyles[resource.status] ?? statusStyles.archived}`}
+                    className={`absolute left-3 top-3 max-sm:hidden rounded-full px-2.5 py-1 text-[12px] font-semibold capitalize ring-1 ring-inset ${statusStyles[resource.status] ?? statusStyles.archived}`}
                   >
                     {statusLabel(resource.status)}
                   </span>
@@ -812,9 +903,9 @@ export function InventoryClient({
                     </span>
                   ) : null}
                 </div>
-                <div className="p-4 text-left">
+                <div className="min-w-0 flex-1 p-4 text-left max-sm:py-3 max-sm:pl-0 max-sm:pr-12">
                   <div className="mb-1 flex items-start justify-between gap-3">
-                    <h2 title={resourceTitleText(resource)} className="line-clamp-1 font-semibold tracking-[-0.01em] text-foreground">
+                    <h2 title={resourceTitleText(resource)} className="line-clamp-2 font-semibold tracking-[-0.01em] text-foreground">
                       <ResourceTitle resource={resource} />
                     </h2>
                     {!selectionMode ? (
@@ -824,7 +915,11 @@ export function InventoryClient({
                       />
                     ) : null}
                   </div>
-                  <p className="line-clamp-1 text-xs leading-5 text-muted">
+                  <p className="mb-1 break-words text-xs font-medium text-muted-strong">
+                    {[resource.sku, t("item.units", { count: resource.quantity, value: integer.format(resource.quantity) })].filter(Boolean).join(" · ")}
+                  </p>
+                  <span className="text-xs text-muted sm:hidden">{statusLabel(resource.status)}</span>
+                  <p className="line-clamp-1 text-xs leading-5 text-muted max-sm:hidden">
                     {markdownToPlainText(resource.description) ||
                       t("item.noDescription")}
                   </p>
@@ -845,9 +940,7 @@ export function InventoryClient({
                         {resource.location || t("item.noLocation")}
                       </span>
                     </div>}
-                    <span className="ml-3 shrink-0 font-semibold text-muted-strong">
-                      {t("item.units", { count: resource.quantity, value: integer.format(resource.quantity) })}
-                    </span>
+
                   </div>
                 </div>
               </>
@@ -875,12 +968,14 @@ export function InventoryClient({
             ) : (
               <div key={resource.id} className={"relative " + cardClass}>
                 <Link
+                  data-result-id={resource.id}
+                  onClick={() => rememberResult(resource.id)}
                   href={`/inventory/${primaryResourceReference(resource)}`}
-                  className="group block"
+                  className="group block max-sm:flex max-sm:items-start"
                 >
                   {content}
                 </Link>
-                {canViewStock && resource.type !== "place" ? <div className="border-t border-border px-4 py-2"><StockQuickActions resource={resource} canManage={canManageStock} /></div> : null}
+                {canViewStock && resource.type !== "place" ? <div className="border-t border-border px-4 py-2"><StockQuickActions resource={resource} canManage={canManageStock} onOpen={() => rememberResult(resource.id)} /></div> : null}
                 <button
                   type="button"
                   onClick={() => void toggleFavorite(resource)}
@@ -943,7 +1038,7 @@ export function InventoryClient({
                     <div className="min-w-0">
                       <div title={resourceTitleText(resource)} className="truncate text-sm font-semibold text-foreground"><ResourceTitle resource={resource} /></div>
                       <div className="mt-0.5 truncate text-xs text-muted">
-                        {typeLabel(resource.type)}{!visibleColumns.includes("quantity") ? ` · ${t("item.units", { count: resource.quantity, value: integer.format(resource.quantity) })}` : ""}
+                        {resource.sku && !visibleColumns.includes("sku") ? `${resource.sku} · ` : ""}{typeLabel(resource.type)}{!visibleColumns.includes("quantity") ? ` · ${t("item.units", { count: resource.quantity, value: integer.format(resource.quantity) })}` : ""}
                       </div>
                       <ResourceTags tags={resource.tags} />
                       {developerMode ? (
@@ -988,14 +1083,16 @@ export function InventoryClient({
               ) : (
                 <div key={resource.id} className="relative">
                   <Link
-                    href={`/inventory/${primaryResourceReference(resource)}`}
+                    data-result-id={resource.id}
+                  onClick={() => rememberResult(resource.id)}
+                  href={`/inventory/${primaryResourceReference(resource)}`}
                     data-list-row
                     style={rowStyle}
                     className={rowClass + " pr-14 lg:pr-4"}
                   >
                     {content}
                   </Link>
-                  {canViewStock && resource.type !== "place" ? <div className="px-4 pb-3 lg:absolute lg:right-14 lg:top-1/2 lg:-translate-y-1/2 lg:p-0"><StockQuickActions resource={resource} canManage={canManageStock} /></div> : null}
+                  {canViewStock && resource.type !== "place" ? <div className="px-4 pb-3 lg:absolute lg:right-14 lg:top-1/2 lg:-translate-y-1/2 lg:p-0"><StockQuickActions resource={resource} canManage={canManageStock} onOpen={() => rememberResult(resource.id)} /></div> : null}
                   <button
                     type="button"
                     onClick={() => void toggleFavorite(resource)}

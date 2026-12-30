@@ -47,6 +47,16 @@ async function checkDenied(label) {
   console.log(`${label}: 13 write/upload/AI/worker requests blocked`);
 }
 
+const authOptions = await request('/api/v1/auth/options');
+assert.equal(authOptions.status, 200, 'Public native sign-in options');
+assert.match(authOptions.headers.get('content-type') ?? '', /^application\/json\b/i);
+assert.match(authOptions.headers.get('cache-control') ?? '', /\bno-store\b/i);
+assert.deepEqual(await authOptions.json(), {
+  passwordEnabled: false,
+  browserSignIn: false,
+  providers: [],
+});
+
 const landing = await request('/');
 assert.equal(landing.status, 302);
 assert.equal(new URL(landing.headers.get('location'), base).href, `${base.origin}/login?demo=1`);

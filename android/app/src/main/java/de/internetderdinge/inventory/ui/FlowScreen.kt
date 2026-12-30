@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.toColorInt
 import de.internetderdinge.inventory.AppModel
 import de.internetderdinge.inventory.data.*
 import kotlinx.coroutines.CancellationException
@@ -112,7 +113,7 @@ import org.json.JSONObject
                 when (f.s("type", "select")) {
                     "checkbox" -> Toggle(title, values.optBoolean(key)) { set(it) }
                     "radio" -> { Text(title); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { f.a("options").objects().forEach { option ->
-                        FilterChip(values.s(key) == option.s("value"), { set(option.s("value")) }, label = { Text(option.s("label")) }, leadingIcon = if (option.s("color").matches(Regex("#[0-9a-fA-F]{6}"))) ({ Box(Modifier.size(18.dp).background(Color(android.graphics.Color.parseColor(option.s("color"))), CircleShape)) }) else null)
+                        FilterChip(values.s(key) == option.s("value"), { set(option.s("value")) }, label = { Text(option.s("label")) }, leadingIcon = if (option.s("color").matches(Regex("#[0-9a-fA-F]{6}"))) ({ Box(Modifier.size(18.dp).background(Color(option.s("color").toColorInt()), CircleShape)) }) else null)
                     } } }
                     "select" -> Choice(title, values.s(key), listOf("" to L10n.text(R.string.ui_please_select_fd148453)) + f.a("options").objects().map { it.s("value") to it.s("label") }) { set(it) }
                     "media", "file" -> OutlinedButton(enabled = !model.busy, onClick = { importing = key; picker.launch(if (f.s("type") == "media") arrayOf("image/*") else arrayOf("*/*")) }) { Text(L10n.text(R.string.ui_0_1_selected_3fee04f7, title, files[key]?.size ?: 0)) }

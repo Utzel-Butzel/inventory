@@ -188,7 +188,12 @@
       "noChanges": "Choose at least one batch change.",
       "limit": "Batch actions support up to {{max}} items at once.",
       "update": "The selected items could not be updated. Check your access and try again."
-    }
+    },
+    "confirmArchive": "Archive these items?",
+    "confirmHidden": "Change all {{total}} items? {{hidden}} are hidden.",
+    "hidden": "{{hidden}} of {{total}} selected items are hidden",
+    "onlyVisible": "Deselect hidden items",
+    "cancel": "Cancel"
   },
   "list": {
     "title": "Inventory"
@@ -205,8 +210,9 @@
   },
   "search": {
     "label": "Search inventory",
-    "placeholder": "Search name, slug, description, SKU, tag or location…",
-    "clear": "Clear search"
+    "placeholder": "Name, code or location",
+    "clear": "Clear search",
+    "noLocation": "Name or code"
   },
   "filters": {
     "tagAnd": "AND",
@@ -239,7 +245,8 @@
     "clearActive_one": "Clear {{value}} filter",
     "clearActive_other": "Clear {{value}} filters",
     "records_one": "{{value}} record",
-    "records_other": "{{value}} records"
+    "records_other": "{{value}} records",
+    "tagAdvanced": "Advanced tag filters"
   },
   "views": {
     "grid": "Grid view",

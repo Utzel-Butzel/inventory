@@ -4,7 +4,7 @@ import { z } from "zod";
 export const PRINTER_STATUS_TTL_MS = 45_000;
 export const printerTelemetrySchema = z.object({
   host: z.string().trim().min(1).max(120),
-  transport: z.enum(["bluetooth", "system"]),
+  transport: z.enum(["bluetooth", "system", "opengate"]),
   device: z.string().trim().max(200),
   state: z.enum(["ready", "busy", "unreachable", "error", "unknown"]),
   tape: z.number().min(0).max(1000).nullable(),

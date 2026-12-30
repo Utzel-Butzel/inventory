@@ -7,8 +7,8 @@ Android-Zurücknavigation, NavigationBar auf Telefonen und NavigationRail ab
 
 ## Starten
 
-Voraussetzungen: Java 17, Android SDK 36 mit Build Tools, Android Studio mit
-Unterstützung für Android Gradle Plugin 8.13. Android-Geräte ab Android 8.0
+Voraussetzungen: Java 17, Android SDK 37.1 mit Build Tools 36.0.0, Android Studio mit
+Unterstützung für Android Gradle Plugin 9.5. Android-Geräte ab Android 8.0
 (API 26). Der Gradle Wrapper ist enthalten und per SHA-256 geprüft.
 
 1. `android/` in Android Studio öffnen und Gradle synchronisieren.
@@ -17,6 +17,11 @@ Unterstützung für Android Gradle Plugin 8.13. Android-Geräte ab Android 8.0
 4. Mit einem auf diesem Server konfigurierten SSO-Anbieter, E-Mail/Passwort
    oder unter der Expertenoption einem API-Token anmelden. Der Server muss den aktuellen Migrationsstand dieses Repositories
    einschließlich Aktionsketten und Idempotenz unterstützen.
+
+Ab Android 17 kann für selbst gehostete Server der Zugriff auf das lokale
+Netzwerk nötig sein. Falls die Verbindung beim Anmelden oder Wiederherstellen
+der Sitzung fehlschlägt, lässt sich die Berechtigung dort gezielt anfordern.
+Nach der Freigabe versucht die App erneut, den Server zu erreichen.
 
 Alternativ vom Repository-Stamm:
 

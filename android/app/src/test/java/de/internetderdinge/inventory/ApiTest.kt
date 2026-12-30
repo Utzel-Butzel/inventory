@@ -18,6 +18,15 @@ class ApiTest {
         assertEquals("http://localhost:3000/", Api.normalizeServer("http://localhost:3000"))
         assertTrue(runCatching { Api.normalizeServer("http://localhost.evil.example") }.isFailure)
     }
+    @Test fun localNetworkAccessIsOnlyOfferedForConnectionFailures() {
+        assertTrue(isConnectionFailure(java.net.UnknownHostException()))
+        assertTrue(isConnectionFailure(java.net.ConnectException()))
+        assertTrue(isConnectionFailure(java.net.SocketTimeoutException()))
+        assertFalse(isConnectionFailure(ApiError(401, "Unauthorized")))
+        assertFalse(isConnectionFailure(ApiError(503, "Offline")))
+        assertFalse(isConnectionFailure(javax.net.ssl.SSLHandshakeException("Untrusted certificate")))
+        assertFalse(isConnectionFailure(null))
+    }
     @Test fun contextIncludesServerOrganizationAndAccount() {
         val s = Session("https://example.org/", "secret", "org-a", "user-a", obj())
         assertNotEquals(s.context, s.copy(organization = "org-b").context)

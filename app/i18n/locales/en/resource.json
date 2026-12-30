@@ -103,7 +103,8 @@
       "technicalDetails": "Technical details"
     },
     "subtitle": "Subtitle",
-    "subtitlePlaceholder": "Optional, e.g. 18 V · battery and charger included"
+    "subtitlePlaceholder": "Optional, e.g. 18 V · battery and charger included",
+    "more": "Subtitle and links"
   },
   "customFields": {
     "title": "Custom fields",
@@ -831,5 +832,17 @@
     "delete": "Unable to delete item.",
     "automaticAi": "The item was saved, but an automatic AI step failed. You can retry it here.",
     "aiSettings": "AI defaults must load before saving."
+  },
+  "retry": {
+    "leave": "The item is saved. Abandon the pending uploads?",
+    "discard": "Discard unsaved changes? Choose Cancel to keep editing.",
+    "media": "Item saved. File upload could not be confirmed. Retry it here.",
+    "unknown": "No confirmation from the server. Retry the same request to check its status.",
+    "files": "Retry upload",
+    "open": "Open item",
+    "check": "Retry save",
+    "continue": "Continue editing",
+    "drop": "Discard",
+    "discardTitle": "Discard unsaved changes?"
   }
 }

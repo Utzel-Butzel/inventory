@@ -1,7 +1,7 @@
 package de.internetderdinge.inventory
 
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -68,17 +68,20 @@ class InventoryJourneyTest {
         ui.onNodeWithText(L10n.text(R.string.ui_stock_units_a61769ad)).performScrollTo().performClick()
         ui.waitUntil(15_000) { ui.onAllNodesWithText(L10n.text(R.string.ui_book_stock_e4df72bd)).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText(L10n.text(R.string.ui_book_stock_e4df72bd)).performClick()
-        ui.onNodeWithText(L10n.text(R.string.ui_save_f6b2ff39)).performClick()
+        ui.onNodeWithText(L10n.text(R.string.ui_review_a1ca1357)).performClick()
         ui.onNodeWithText(L10n.text(R.string.ui_review_stock_change_6bb00922)).assertIsDisplayed()
         screenshot("stock-confirmation")
         assertTrue(writes.none { it.path!!.contains("/stock/movements") })
-        ui.onNodeWithText(L10n.text(R.string.ui_confirm_15b63b4d)).performClick()
+        ui.onNode(hasText(L10n.text(R.string.ui_book_stock_e4df72bd)) and hasAnyAncestor(isDialog())).performClick()
         ui.waitUntil(15_000) { writes.any { it.path!!.contains("/stock/movements") } }
         val request = writes.first { it.path!!.contains("/stock/movements") }
         assertEquals("test-org", request.getHeader("X-Organization-ID"))
         assertEquals("Bearer test-token", request.getHeader("Authorization"))
         assertNotNull(request.getHeader("Idempotency-Key"))
-        assertEquals(1, JSONObject(request.body.clone().readUtf8()).getInt("delta"))
+        val movement = JSONObject(request.body.clone().readUtf8())
+        assertEquals("receipt", movement.getString("type"))
+        assertEquals(12, movement.getInt("expectedQuantity"))
+        assertEquals(1, movement.getInt("delta"))
     }
     private fun screenshot(name: String) {
         val context = ApplicationProvider.getApplicationContext<InventoryApplication>()

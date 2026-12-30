@@ -1,5 +1,7 @@
 "use client";
 
+import { newOperationKey } from "@/lib/client-operation-key";
+
 import {
   OrganizationLink as Link,
   useOrganizationHref,
@@ -582,17 +584,95 @@ export function ResourceEditor({
   const [customFieldsLoading, setCustomFieldsLoading] = useState(true);
   const [customFieldsError, setCustomFieldsError] = useState<string | null>(null);
   const [files, setFiles] = useState<File[]>([]);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const [nameChecked, setNameChecked] = useState(false);
+  const missingName = isNew && !form.name.trim() && !files.some((file) => file.type.startsWith("image/"));
   const [previews, setPreviews] = useState<string[]>([]);
   const [editingFileIndex, setEditingFileIndex] = useState<number | null>(null);
   const [loading, setLoading] = useState(Boolean(resourceId));
   const [saving, setSaving] = useState(false);
+  type Attempt = { createKey: string; mediaKey: string; body: string; resource?: ClientResource };
+  const attempt = useRef<Attempt | null>(null);
+  const [retry, setRetry] = useState<"media" | "unknown" | null>(null);
+  const leaving = useRef(false);
+  const discardDialog = useRef<HTMLDialogElement>(null);
+  const pendingExit = useRef<(() => void) | null>(null);
+  const changed = !loading && (files.length > 0 ||
+    JSON.stringify(form) !== JSON.stringify(resource ? toForm(resource) : emptyForm) ||
+    JSON.stringify(customFields) !== JSON.stringify(resource?.customFields ?? {}));
+
+  useEffect(() => {
+    if (!changed) return;
+    const mayLeave = () => leaving.current || window.confirm(t(retry === "media" ? "retry.leave" : "retry.discard"));
+    const onExit = (event: BeforeUnloadEvent) => {
+      if (leaving.current) return;
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    const onLink = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest("a") : null;
+      if (!link || link.target || link.hasAttribute("download") || !link.href ||
+          link.href.split("#")[0] === location.href.split("#")[0]) return;
+      if (leaving.current || link.hasAttribute("data-open-saved-resource")) return;
+      if (discardDialog.current && link instanceof HTMLAnchorElement) {
+        event.preventDefault();
+        event.stopPropagation();
+        pendingExit.current = () => link.click();
+        discardDialog.current.showModal();
+      } else if (!mayLeave()) {
+        event.preventDefault();
+        event.stopPropagation();
+      } else leaving.current = true;
+    };
+    // A same-document traversal can unmount the editor before popstate.
+    // Cancel it before the URL changes and replay it only after confirmation.
+    const navigation = (window as Window & {
+      navigation?: EventTarget & { currentEntry: { index: number } | null };
+    }).navigation;
+    const current = location.href;
+    const startIndex = navigation?.currentEntry?.index;
+    const onNavigate = (event: Event) => {
+      const { navigationType, destination, hashChange } = event as Event & {
+        navigationType: string;
+        destination: { sameDocument: boolean; index: number };
+        hashChange: boolean;
+      };
+      if (navigationType !== "traverse" || hashChange || leaving.current ||
+          !event.cancelable || event.defaultPrevented || !destination.sameDocument ||
+          startIndex === undefined || !discardDialog.current) return;
+      const delta = destination.index - startIndex;
+      if (!delta) return;
+      event.preventDefault();
+      pendingExit.current = () => history.go(delta);
+      discardDialog.current.showModal();
+    };
+    const onHistory = (event: PopStateEvent) => {
+      if (location.href === current || leaving.current) return;
+      const index = navigation?.currentEntry?.index;
+      const delta = index !== undefined && startIndex !== undefined ? index - startIndex : -1;
+      if (!delta || mayLeave()) return;
+      event.stopImmediatePropagation();
+      history.go(-delta);
+    };
+    navigation?.addEventListener("navigate", onNavigate);
+    window.addEventListener("beforeunload", onExit);
+    document.addEventListener("click", onLink, true);
+    window.addEventListener("popstate", onHistory, true);
+    return () => {
+      navigation?.removeEventListener("navigate", onNavigate);
+      window.removeEventListener("beforeunload", onExit);
+      document.removeEventListener("click", onLink, true);
+      window.removeEventListener("popstate", onHistory, true);
+    };
+  }, [changed, retry, t]);
   const [aiAction, setAiAction] = useState<
     "analyze" | "research" | "cover" | "image" | null
   >(null);
   const [aiDialog, setAiDialog] = useState<
     "analyze" | "research" | "cover" | "image" | null
   >(null);
-  const [analysisOverwrite, setAnalysisOverwrite] = useState(true);
+  const [analysisOverwrite, setAnalysisOverwrite] = useState(!isNew);
   const [imageAcquisitionMode, setImageAcquisitionMode] = useState<
     "search" | "generate"
   >("search");
@@ -626,10 +706,11 @@ export function ResourceEditor({
     imageModelPreference.effectiveModel?.estimatedCost,
     1,
   );
+  const hasPhoto = files.some((file) => file.type.startsWith("image/"));
   const createResourceCostEstimate = combinedAiCost([
-    autoAnalyze ? promptLibrary.costEstimates?.inventoryAnalysis : undefined,
-    autoResearch ? promptLibrary.costEstimates?.inventoryResearch : undefined,
-    autoCover ? coverCostEstimate : undefined,
+    canAnalyzeAi && hasPhoto && autoAnalyze ? promptLibrary.costEstimates?.inventoryAnalysis : undefined,
+    canResearchAi && autoResearch ? promptLibrary.costEstimates?.inventoryResearch : undefined,
+    canGenerateImagesAi && hasPhoto && autoCover ? coverCostEstimate : undefined,
   ]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -648,8 +729,8 @@ export function ResourceEditor({
     if (!settings) return;
     if (!aiPreferencesTouched.current.analyze) setAutoAnalyze(canAnalyzeAi && settings.autoAnalyze);
     if (!aiPreferencesTouched.current.research) setAutoResearch(canResearchAi && settings.autoResearch);
-    if (!aiPreferencesTouched.current.overwrite) setAnalysisOverwrite(settings.overwrite);
-  }, [promptLibrary.inventorySettings, canAnalyzeAi, canResearchAi]);
+    if (!isNew && !aiPreferencesTouched.current.overwrite) setAnalysisOverwrite(settings.overwrite);
+  }, [promptLibrary.inventorySettings, canAnalyzeAi, canResearchAi, isNew]);
 
   useEffect(() => {
     if (resourceId && new URLSearchParams(window.location.search).has("aiWarning")) {
@@ -937,13 +1018,13 @@ export function ResourceEditor({
     notes: form.notes.trim(),
   });
 
-  const uploadMedia = async (id: string) => {
+  const uploadMedia = async (id: string, operationId?: string) => {
     if (!files.length) return null;
     const body = new FormData();
     files.forEach((file) => body.append("files", file, file.name));
     return fetchJson<{ media: ClientMedia[]; uploaded: ClientMedia[] }>(
       `/api/v1/resources/${id}/media`,
-      { method: "POST", body },
+      { method: "POST", body, headers: operationId ? { "Idempotency-Key": operationId } : undefined },
     );
   };
 
@@ -1124,6 +1205,14 @@ export function ResourceEditor({
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (saving) return;
+    setNameChecked(true);
+    if (missingName) {
+      setError(null);
+      nameInput.current?.focus();
+      nameInput.current?.scrollIntoView({ block: "center" });
+      return;
+    }
     const parsedSlugs = resourceSlugsSchema.safeParse(
       form.slugs.map((slug) => slug.trim()).filter(Boolean),
     );
@@ -1160,15 +1249,37 @@ export function ResourceEditor({
     setNotice(null);
     try {
       if (isNew) {
-        if (!form.name.trim() && !files.some((file) => file.type.startsWith("image/"))) {
-          throw new Error(t("errors.nameOrImage"));
-        }
-        const created = await fetchJson<{ resource: ClientResource }>("/api/v1/resources", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+        // A dropped response can leave either stage committed. Replay that stage
+        // using the same body and operation key instead of creating a second item.
+        const operation: Attempt = attempt.current ??= {
+          createKey: newOperationKey(), mediaKey: newOperationKey(),
           body: JSON.stringify(payload()),
+        };
+        if (!operation.resource) {
+          try {
+            const response = await fetchJson<{ resource: ClientResource }>("/api/v1/resources", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Idempotency-Key": operation.createKey },
+              body: operation.body,
+            });
+            operation.resource = response.resource;
+          } catch (failure) {
+            if (failure instanceof ApiRequestError && failure.status < 500) {
+              attempt.current = null;
+              setRetry(null);
+              throw failure;
+            }
+            setRetry("unknown");
+            return;
+          }
+        }
+        const created = { resource: operation.resource };
+        const uploadResult = await uploadMedia(created.resource.id, operation.mediaKey).catch(() => {
+          setResource(created.resource);
+          setRetry("media");
+          return undefined;
         });
-        const uploadResult = await uploadMedia(created.resource.id);
+        if (uploadResult === undefined) return;
         const selectedUpload =
           coverSourceFileIndex === null
             ? null
@@ -1200,7 +1311,8 @@ export function ResourceEditor({
             (await runCover(created.resource.id, uploadedCoverSourceId)) ??
             latest;
         }
-        router.push(
+        leaving.current = true;
+        router.replace(
           organizationHref(
             `/inventory/${primaryResourceReference(latest)}${aiFailed ? "/edit?aiWarning=1" : ""}`,
           ),
@@ -1363,6 +1475,47 @@ export function ResourceEditor({
     );
   }
 
+  const saveButton = (
+          <span className="col-span-2 flex flex-col items-stretch gap-1 sm:col-auto sm:items-end">
+            <button
+              type="submit"
+              disabled={
+                saving ||
+                Boolean(aiAction) ||
+                (isNew && canUseAi && !promptLibrary.inventorySettings) ||
+                customFieldsLoading ||
+                Boolean(customFieldsError)
+              }
+              className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-strong px-4 text-sm font-semibold text-on-strong shadow-sm transition hover:bg-success disabled:cursor-wait disabled:opacity-60 sm:h-10"
+            >
+              {saving ? <LoaderCircle size={16} className="animate-spin" /> : <Save size={16} />}
+              {saving
+                ? t("actions.saving")
+                : isNew
+                  ? t("actions.createItem")
+                  : t("actions.saveChanges")}
+            </button>
+            {isNew ? (
+              <EstimatedAiCost estimate={createResourceCostEstimate} />
+            ) : null}
+          </span>
+  );
+
+  if (retry) {
+    return (
+      <form onSubmit={onSubmit} className="mx-auto my-10 max-w-xl space-y-4 rounded-xl border border-border bg-surface p-6">
+        <h1 className="text-xl font-semibold">{resource?.name ?? form.name}</h1>
+        <p role="alert">{t(retry === "media" ? "retry.media" : "retry.unknown")}</p>
+        <div className="flex flex-wrap items-center gap-4">
+          <button type="submit" disabled={saving} className="rounded-xl bg-brand-solid px-4 py-3 text-white disabled:opacity-60">
+            {t(saving ? "actions.saving" : resource ? "retry.files" : "retry.check")}
+          </button>
+          {resource && <Link data-open-saved-resource href={`/inventory/${primaryResourceReference(resource)}`} className="text-brand underline">{t("retry.open")}</Link>}
+        </div>
+      </form>
+    );
+  }
+
   return (
     <>
     <form onSubmit={onSubmit} className="app-page mx-auto w-full max-w-[1450px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
@@ -1462,29 +1615,7 @@ export function ResourceEditor({
               <Trash2 size={17} />
             </button>
           ) : null}
-          <span className="col-span-2 flex flex-col items-stretch gap-1 sm:col-auto sm:items-end">
-            <button
-              type="submit"
-              disabled={
-                saving ||
-                Boolean(aiAction) ||
-                (isNew && canUseAi && !promptLibrary.inventorySettings) ||
-                customFieldsLoading ||
-                Boolean(customFieldsError)
-              }
-              className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-strong px-4 text-sm font-semibold text-on-strong shadow-sm transition hover:bg-success disabled:cursor-wait disabled:opacity-60 sm:h-10"
-            >
-              {saving ? <LoaderCircle size={16} className="animate-spin" /> : <Save size={16} />}
-              {saving
-                ? t("actions.saving")
-                : isNew
-                  ? t("actions.createItem")
-                  : t("actions.saveChanges")}
-            </button>
-            {isNew ? (
-              <EstimatedAiCost estimate={createResourceCostEstimate} />
-            ) : null}
-          </span>
+          {saveButton}
         </div>
       </header>
 
@@ -1561,6 +1692,9 @@ export function ResourceEditor({
               <label className={`${labelClass} sm:col-span-2`}>
                 {t("details.name")}
                 <input
+                  ref={nameInput}
+                  aria-invalid={nameChecked && missingName}
+                  aria-describedby={nameChecked && missingName ? "missing-name" : undefined}
                   value={form.name}
                   onChange={(event) => setField("name", event.target.value)}
                   placeholder={
@@ -1570,7 +1704,55 @@ export function ResourceEditor({
                   }
                   className={inputClass}
                 />
+                {nameChecked && missingName ? <span id="missing-name" className="mt-1 block text-sm text-danger" role="alert">{t("errors.nameOrImage")}</span> : null}
               </label>
+              <label className={labelClass}>
+                {t("details.type")}
+                <select value={form.type} onChange={(event) => setField("type", event.target.value)} className={inputClass}>
+                  {!inventoryTypes.some((type) => type.key === form.type) ? (
+                    <option value={form.type}>{form.type}</option>
+                  ) : null}
+                  {inventoryTypes.map((type) => (
+                    <option key={type.key} value={type.key}>
+                      {fallbackTypes.includes(type.key) &&
+                      type.label.toLowerCase() === type.key
+                        ? t(`types.${type.key}`)
+                        : type.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={labelClass}>
+                {t("details.status")}
+                <select value={form.status} onChange={(event) => setField("status", event.target.value)} className={inputClass}>
+                  <option value="available">{t("statuses.available")}</option>
+                  <option value="in-use">{t("statuses.inUse")}</option>
+                  <option value="maintenance">{t("statuses.maintenance")}</option>
+                  <option value="archived">{t("statuses.archived")}</option>
+                </select>
+              </label>
+              <label className={labelClass}>{t("operations.sku")}<input value={form.sku} onChange={(event) => setField("sku", event.target.value)} placeholder={t("operations.skuPlaceholder")} className={inputClass} /></label>
+              {isNew ? (
+                <label className={labelClass}>{t("operations.openingQuantity")}<input type="number" min="0" value={form.quantity} onChange={(event) => setField("quantity", event.target.value)} className={inputClass} /></label>
+              ) : (
+                <div className={labelClass}>
+                  {t("operations.currentStock")}
+                  <div className="mt-1.5 flex h-11 items-center rounded-xl border border-border bg-surface-subtle px-3.5 text-sm font-semibold text-muted-strong">
+                    <span className="inline-flex items-center gap-2"><Warehouse size={15} />{t("operations.units", { count: Number(form.quantity) })}</span>
+                  </div>
+                </div>
+              )}
+              {fieldAccess.location && <label className={`${labelClass} sm:col-span-2`}>
+                {t("operations.location")}
+                <input
+                  value={form.location}
+                  onChange={(event) => setField("location", event.target.value)}
+                  placeholder={t("operations.locationPlaceholder")}
+                  className={inputClass}
+                />
+              </label>}
+              <details className="space-y-4 sm:col-span-2">
+                <summary className="cursor-pointer text-sm font-semibold">{t("details.more")}</summary>
               <label className={`${labelClass} sm:col-span-2`}>
                 {t("details.subtitle")}
                 <input value={form.subtitle} maxLength={240}
@@ -1679,40 +1861,7 @@ export function ResourceEditor({
                   </p>
                 )}
               </div>
-              <label className={labelClass}>
-                {t("details.type")}
-                <select value={form.type} onChange={(event) => setField("type", event.target.value)} className={inputClass}>
-                  {!inventoryTypes.some((type) => type.key === form.type) ? (
-                    <option value={form.type}>{form.type}</option>
-                  ) : null}
-                  {inventoryTypes.map((type) => (
-                    <option key={type.key} value={type.key}>
-                      {fallbackTypes.includes(type.key) &&
-                      type.label.toLowerCase() === type.key
-                        ? t(`types.${type.key}`)
-                        : type.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={labelClass}>
-                {t("details.status")}
-                <select value={form.status} onChange={(event) => setField("status", event.target.value)} className={inputClass}>
-                  <option value="available">{t("statuses.available")}</option>
-                  <option value="in-use">{t("statuses.inUse")}</option>
-                  <option value="maintenance">{t("statuses.maintenance")}</option>
-                  <option value="archived">{t("statuses.archived")}</option>
-                </select>
-              </label>
-              {fieldAccess.location && <label className={`${labelClass} sm:col-span-2`}>
-                {t("operations.location")}
-                <input
-                  value={form.location}
-                  onChange={(event) => setField("location", event.target.value)}
-                  placeholder={t("operations.locationPlaceholder")}
-                  className={inputClass}
-                />
-              </label>}
+              </details>
               <div className="sm:col-span-2">
                 <p className={`${labelClass} mb-1.5`}>
                   {t("details.itemDescription")}
@@ -2010,19 +2159,8 @@ export function ResourceEditor({
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <label className={labelClass}>{t("operations.sku")}<input value={form.sku} onChange={(event) => setField("sku", event.target.value)} placeholder={t("operations.skuPlaceholder")} className={inputClass} /></label>
               <label className={labelClass}>{t("operations.serialNumber")}<input value={form.serialNumber} onChange={(event) => setField("serialNumber", event.target.value)} className={inputClass} /></label>
               <label className={labelClass}>{t("operations.barcode")}<input value={form.barcode} onChange={(event) => setField("barcode", event.target.value)} placeholder={t("operations.barcodePlaceholder")} className={inputClass} /></label>
-              {isNew ? (
-                <label className={labelClass}>{t("operations.openingQuantity")}<input type="number" min="0" value={form.quantity} onChange={(event) => setField("quantity", event.target.value)} className={inputClass} /></label>
-              ) : (
-                <div className={labelClass}>
-                  {t("operations.currentStock")}
-                  <div className="mt-1.5 flex h-11 items-center rounded-xl border border-border bg-surface-subtle px-3.5 text-sm font-semibold text-muted-strong">
-                    <span className="inline-flex items-center gap-2"><Warehouse size={15} />{t("operations.units", { count: Number(form.quantity) })}</span>
-                  </div>
-                </div>
-              )}
               <label className={labelClass}>{t("operations.priority")}<select value={form.priority} onChange={(event) => setField("priority", event.target.value)} className={inputClass}><option value="1">1 · {t("operations.priorityLow")}</option><option value="2">2</option><option value="3">3 · {t("operations.priorityNormal")}</option><option value="4">4</option><option value="5">5 · {t("operations.priorityHigh")}</option></select></label>
               {fieldAccess.price && <label className={labelClass}>{t("operations.value")}<div className="mt-1.5 flex items-center"><input type="number" min="0" step="0.01" value={form.value} onChange={(event) => setField("value", event.target.value)} className={`${inputBaseClass} min-w-0 rounded-r-none`} /><input value={form.currency} onChange={(event) => setField("currency", event.target.value.slice(0, 3))} className="h-11 w-20 shrink-0 rounded-r-xl border border-l-0 border-border bg-surface-subtle px-3 text-center text-xs font-bold uppercase text-muted outline-none" aria-label={t("operations.currency")} /></div></label>}
               <label className={`${labelClass} sm:col-span-2 lg:col-span-3`}>{t("operations.notes")}<textarea value={form.notes} onChange={(event) => setField("notes", event.target.value)} rows={4} className={`${inputClass} h-auto py-3`} /></label>
@@ -2032,8 +2170,9 @@ export function ResourceEditor({
 
         <aside className="space-y-5 xl:sticky xl:top-5">
           {canUseAi ? (
-          <section className="rounded-2xl border border-border bg-surface p-5">
-            <div className="mb-4 flex items-center gap-3 border-b border-border pb-4"><div className="grid h-9 w-9 place-items-center rounded-xl bg-surface-muted text-muted-strong"><ImageIcon size={17} /></div><div><h2 className="text-sm font-semibold text-foreground">{t("ai.title")}</h2><p className="text-xs text-muted">{t("ai.description")}</p></div></div>
+          <details className="rounded-2xl border border-border bg-surface p-5" open={!isNew || hasPhoto}>
+            <summary className="cursor-pointer text-sm font-semibold">{t("ai.title")}</summary>
+            <p className="mb-4 mt-2 text-xs text-muted">{t("ai.description")}</p>
             {isNew ? (
               <div className="space-y-3">
                 {!promptLibrary.inventorySettings ? <p role="status" className="text-sm">{t("errors.aiSettings")} <button type="button" className="underline" onClick={promptLibrary.retry}>{t("ai.reloadSettings")}</button></p> : null}
@@ -2142,7 +2281,7 @@ export function ResourceEditor({
                 <p className="text-[12px] leading-4 text-muted">{t("ai.modalHint")}</p>
               </div>
             )}
-          </section>
+          </details>
           ) : null}
 
           {fieldAccess.location && canManageSpatial ? (
@@ -2177,7 +2316,19 @@ export function ResourceEditor({
           ) : null}
         </aside>
       </div>
+      <footer className="mt-5 border-t border-border pt-5">{saveButton}</footer>
     </form>
+    <dialog ref={discardDialog} className="m-auto max-w-[min(90vw,28rem)] rounded-2xl bg-surface p-6 text-foreground shadow-lg backdrop:bg-black/50" aria-labelledby="discard-title">
+      <h2 id="discard-title" className="text-lg font-semibold">{t(retry === "media" ? "retry.leave" : "retry.discardTitle")}</h2>
+      <div className="mt-5 flex flex-wrap gap-3">
+        <button type="button" className="rounded-xl bg-strong px-4 py-3 text-on-strong" onClick={() => discardDialog.current?.close()}>{t("retry.continue")}</button>
+        <button type="button" className="rounded-xl px-4 py-3 text-danger" onClick={() => {
+          discardDialog.current?.close();
+          leaving.current = true;
+          pendingExit.current?.();
+        }}>{t("retry.drop")}</button>
+      </div>
+    </dialog>
     {aiDialog === "analyze" ? (
       <AiActionModal
         title={t("ai.analyzeModalTitle")}

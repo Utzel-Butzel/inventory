@@ -48,8 +48,8 @@ val Spacing = 16.dp
     }
 }
 @Composable fun LinkRow(title: String, subtitle: String = "", onClick: () -> Unit) {
-    ListItem(headlineContent = { Text(title) }, supportingContent = if (subtitle.isNotBlank()) ({ Text(subtitle) }) else null,
-        trailingContent = { Icon(Icons.AutoMirrored.Outlined.ArrowForward, null) }, modifier = Modifier.clickable(onClick = onClick))
+    ListItem(content = { Text(title) }, supportingContent = if (subtitle.isNotBlank()) ({ Text(subtitle) }) else null,
+        trailingContent = { Icon(Icons.AutoMirrored.Outlined.ArrowForward, null) }, onClick = onClick)
 }
 @Composable fun Empty(title: String = L10n.text(R.string.ui_no_items_yet_cb2e41a3), detail: String = L10n.text(R.string.ui_new_items_appear_here_43cbb685)) {
     Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {

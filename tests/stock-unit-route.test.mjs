@@ -13,7 +13,7 @@ mock.module("../lib/api-auth.ts", { namedExports: {
   requireResourcePermission: async (_request, permission, resourceId) => {
     assert.equal(permission, "stock.manage");
     assert.equal(resourceId, id);
-    return denied ? { response: Response.json({}, { status: 403 }) } : { identity: { organizationId: "org", subject: "actor" } };
+    return denied ? { response: Response.json({}, { status: 403 }) } : { identity: { organizationId: "org", subject: "actor", permissions: ["stock.manage", "inventory.location.read"] } };
   },
 } });
 mock.module("../lib/stock.ts", { namedExports: {

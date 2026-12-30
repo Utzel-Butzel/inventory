@@ -46,6 +46,7 @@ import {
 import {
   decryptWooCommerceCredentials,
   getWooCommerceConnection,
+  legacyWooCommerceSyncAvailable,
   requestWooCommerceApi,
   WooCommerceConfigurationError,
   WooCommerceConnectionError,
@@ -196,6 +197,9 @@ export async function enableWooCommerceStockSync(
       return;
     }
 
+    if (!legacyWooCommerceSyncAvailable(connection.connection)) {
+      throw new WooCommerceSyncError("This connection is in preview mode. Live sync is disabled.");
+    }
     const credentials = decryptWooCommerceCredentials(connection.connection);
     const secret = `wcsync_${randomBytes(32).toString("base64url")}`;
     const createdIds: number[] = [];
@@ -1444,6 +1448,9 @@ export async function runManualWooCommerceSync(
       "No WooCommerce connection is configured.",
       404,
     );
+  }
+  if (!connection.syncEnabled) {
+    throw new WooCommerceSyncError("Live sync must be enabled before importing orders.");
   }
   const recentImport =
     "window" in input && input.window === "last-7-days"

@@ -4776,6 +4776,28 @@ export const wooCommerceConnections = pgTable(
   ],
 );
 
+export const wooCommercePreviewDrafts = pgTable(
+  "woocommerce_preview_drafts",
+  {
+    organizationId: organizationIdColumn(),
+    connectionId: uuid("connection_id").primaryKey(),
+    storeUrl: varchar("store_url", { length: 2048 }).notNull(),
+    revision: integer("revision").notNull(),
+    draft: jsonb("draft").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedBy: varchar("updated_by", { length: 320 }).notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "woocommerce_preview_connection_fk",
+      columns: [table.organizationId, table.connectionId],
+      foreignColumns: [wooCommerceConnections.organizationId, wooCommerceConnections.id],
+    }).onDelete("cascade"),
+    check("woocommerce_preview_drafts_revision_check", sql`${table.revision} > 0`),
+    check("woocommerce_preview_drafts_draft_check", sql`jsonb_typeof(${table.draft}) = 'object'`),
+  ],
+);
+
 export const wooCommerceCustomerLinks = pgTable(
   "woocommerce_customer_links",
   {
@@ -5299,6 +5321,8 @@ export const labelPrinters = pgTable("label_printers", {
   enabled: boolean("enabled").notNull().default(true),
   tapeWidth: doublePrecision("tape_width").notNull().default(24),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+  opengate: boolean("opengate").notNull().default(false),
+  pairingExpiresAt: timestamp("pairing_expires_at", { withTimezone: true }),
   agentVersion: integer("agent_version").notNull().default(1),
   agentStatus: jsonb("agent_status"),
   statusCheckedAt: timestamp("status_checked_at", { withTimezone: true }),

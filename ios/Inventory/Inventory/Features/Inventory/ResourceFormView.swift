@@ -58,6 +58,7 @@ struct ResourceFormView: View {
     let onSaved: (InventoryResource) -> Void
     let onDeleted: (() -> Void)?
 
+    @FocusState private var nameFocused: Bool
     @State private var name: String
     @State private var slugs: [String]
     @State private var description: String
@@ -94,7 +95,7 @@ struct ResourceFormView: View {
     @State private var uploadedObjectMedia: MediaUploadResponse?
     @State private var autoAnalyze = true
     @State private var autoResearch = false
-    @State private var analysisOverwrite = true
+    @State private var analysisOverwrite = false
     @State private var aiDefaultsLoaded = false
     @State private var researchCompleted = false
     @State private var researchOperationID = UUID()
@@ -106,6 +107,19 @@ struct ResourceFormView: View {
     @State private var currentMedia: [InventoryMedia]
     @State private var pendingMediaUploads: [PendingResourceMedia] = []
     @State private var mediaBusy = false
+    @State private var confirmDiscard = false
+    @State private var initialFields: [String]?
+    @State private var initialNumbers: [String: String] = [:]
+    private var draftFields: [String] {
+        [name, description, type.rawValue, status.rawValue, sku, barcode, serialNumber,
+         String(quantity), location, tags, categories, value, currency, String(priority),
+         gpsLatitude, gpsLongitude, gpsAltitude, notes] + slugs
+    }
+    private var hasChanges: Bool {
+        guard let initialFields else { return false }
+        return initialFields != draftFields || customFieldValues != (resource?.customFields ?? [:])
+            || !pendingMediaUploads.isEmpty || initialNumbers != customFieldNumberDrafts
+    }
     @State private var confirmDeletion = false
     @State private var deleting = false
 
@@ -163,9 +177,49 @@ struct ResourceFormView: View {
         _currentMedia = State(initialValue: resource?.media ?? [])
     }
 
+    private var saveDisabled: Bool {
+        saving || mediaBusy || deleting || (resource == nil && state.canUseAI && !aiDefaultsLoaded) ||
+            name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     var body: some View {
         NavigationStack {
             Form {
+                Section(L10n.text("ui_item_72e2f335")) {
+                    TextField(L10n.text("ui_name_dcd1d522"), text: $name)
+                        .focused($nameFocused)
+                    Picker(L10n.text("ui_type_1b024183"), selection: $type) {
+                        ForEach(selectableTypes, id: \.self) {
+                            Text(typeLabel(for: $0)).tag($0)
+                        }
+                    }
+                    Picker(L10n.text("ui_status_920e413c"), selection: $status) {
+                        ForEach(InventoryResourceStatus.allCases, id: \.self) {
+                            Text($0.localizedName).tag($0)
+                        }
+                    }
+                    identifierField("SKU", value: $sku)
+                    identifierField(L10n.text("ui_barcode_a401f372"), value: $barcode)
+                    identifierField(L10n.text("ui_serial_number_760abc3d"), value: $serialNumber)
+                    if state.canReadItemLocation {
+                        TextField(L10n.text("ui_location_shelf_or_room_5161bf8f"), text: $location)
+                    }
+                    if resource == nil {
+                        LabeledContent(L10n.text("ui_quantity_1bece813")) {
+                            HStack {
+                                TextField(L10n.text("ui_quantity_1bece813"), value: $quantity, format: .number.grouping(.never))
+                                    .multilineTextAlignment(.trailing).keyboardType(.numberPad)
+                                    .onChange(of: quantity) { _, value in quantity = min(1_000_000, max(0, value)) }
+                                Stepper(L10n.text("ui_quantity_1bece813"), value: $quantity, in: 0 ... 1_000_000)
+                                    .labelsHidden()
+                            }
+                        }
+                    } else {
+                        LabeledContent(L10n.text("ui_quantity_1bece813"), value: "\(quantity)")
+                    }
+                }
+                .disabled(createdResource != nil)
+
                 if let prefilledCode, !prefilledCode.isEmpty {
                     Section {
                         Label {
@@ -219,7 +273,7 @@ struct ResourceFormView: View {
                     if !aiDefaultsLoaded {
                         Button(L10n.text("ui_reload_ai_defaults_647b46ea")) { Task { await loadAIDefaults() } }
                     }
-                    Section(L10n.text("ui_ai_on_creation_2345a631")) {
+                    DisclosureGroup(L10n.text("ui_ai_on_creation_2345a631")) {
                         if objectModel != nil && state.canAnalyzeInventory {
                             Toggle(L10n.text("ui_analyze_photos_957b01f7"), isOn: $autoAnalyze)
                             if autoAnalyze { Toggle(L10n.text("ui_overwrite_existing_text_e3d8f4dd"), isOn: $analysisOverwrite) }
@@ -231,18 +285,7 @@ struct ResourceFormView: View {
                     }.disabled(saving || !aiDefaultsLoaded || createdResource != nil)
                 }
 
-                Section(L10n.text("ui_item_72e2f335")) {
-                    TextField(L10n.text("ui_name_dcd1d522"), text: $name)
-                    Picker(L10n.text("ui_type_1b024183"), selection: $type) {
-                        ForEach(selectableTypes, id: \.self) {
-                            Text(typeLabel(for: $0)).tag($0)
-                        }
-                    }
-                    Picker(L10n.text("ui_status_920e413c"), selection: $status) {
-                        ForEach(InventoryResourceStatus.allCases, id: \.self) {
-                            Text($0.localizedName).tag($0)
-                        }
-                    }
+                Section(L10n.text("ui_description_e9262f00")) {
                     TextField(L10n.text("ui_description_e9262f00"), text: $description, axis: .vertical)
                         .lineLimit(3 ... 8)
                     if !description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -262,27 +305,6 @@ struct ResourceFormView: View {
                 .disabled(createdResource != nil)
 
                 slugEditorSection
-
-                Section(L10n.text("ui_identification_113dc810")) {
-                    TextField("SKU", text: $sku)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    TextField(L10n.text("ui_barcode_a401f372"), text: $barcode)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    TextField(L10n.text("ui_serial_number_760abc3d"), text: $serialNumber)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    if state.canReadItemLocation {
-                        TextField(L10n.text("ui_location_shelf_or_room_5161bf8f"), text: $location)
-                    }
-                    if resource == nil {
-                        Stepper(L10n.text("ui_quantity_0_ae0b74e1", quantity), value: $quantity, in: 0 ... 1_000_000)
-                    } else {
-                        LabeledContent(L10n.text("ui_quantity_1bece813"), value: "\(quantity)")
-                    }
-                }
-                .disabled(createdResource != nil)
 
                 Section(L10n.text("ui_additional_details_66fb159b")) {
                     TextField(L10n.text("ui_tags_separated_by_commas_49ffb625"), text: $tags)
@@ -338,14 +360,19 @@ struct ResourceFormView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                Button(saving ? L10n.text("ui_saving_4e85ab63") : L10n.text("ui_save_f6b2ff39")) { save() }
+                    .disabled(saveDisabled)
             }
-            .navigationTitle(resource == nil ? L10n.text("ui_new_item_c325efcf") : L10n.text("ui_edit_84e45ee7"))
+            .navigationTitle(resource == nil ? L10n.text("ux_new") : L10n.text("ui_edit_84e45ee7"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(L10n.text("ui_cancel_f7ff1178")) {
+                        guard !saving && !deleting && !mediaBusy else { return }
                         if createdResource != nil {
                             confirmCloseAfterCreation = true
+                        } else if hasChanges {
+                            confirmDiscard = true
                         } else {
                             dismiss()
                         }
@@ -353,13 +380,20 @@ struct ResourceFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(saving ? L10n.text("ui_saving_4e85ab63") : L10n.text("ui_save_f6b2ff39")) { save() }
-                        .disabled(
-                            saving || mediaBusy || deleting || (resource == nil && state.canUseAI && !aiDefaultsLoaded) ||
-                                name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                        )
+                        .disabled(saveDisabled)
                 }
             }
-            .interactiveDismissDisabled(saving || mediaBusy || deleting || createdResource != nil)
+            .onAppear {
+                if initialFields == nil {
+                    initialFields = draftFields
+                    nameFocused = resource == nil && prefilledCode != nil
+                }
+            }
+            .interactiveDismissDisabled(saving || mediaBusy || deleting || createdResource != nil || hasChanges)
+            .alert(L10n.text("ux_discard_question"), isPresented: $confirmDiscard) {
+                Button(L10n.text("ux_discard"), role: .destructive) { dismiss() }
+                Button(L10n.text("ui_continue_editing_4ec78c78"), role: .cancel) {}
+            }
             .task(id: state.organizationContextIdentifier) { await loadMetadata() }
             .task(id: state.organizationContextIdentifier) { await loadAIDefaults() }
             .onDisappear {
@@ -407,7 +441,7 @@ struct ResourceFormView: View {
     }
 
     private var slugEditorSection: some View {
-        Section {
+        DisclosureGroup(L10n.text("ui_aliases_and_links_6a298f95")) {
             if slugs.isEmpty {
                 Text(L10n.text("ui_no_readable_short_link_has_been_configured_fcb5aa6f"))
                     .font(.caption)
@@ -430,12 +464,18 @@ struct ResourceFormView: View {
                 Label(L10n.text("ui_add_alias_b55ea7b8"), systemImage: "plus")
             }
             .disabled(slugs.count >= 20)
-        } header: {
-            Text(L10n.text("ui_aliases_and_links_6a298f95"))
-        } footer: {
-            Text(L10n.text("ui_the_first_alias_is_the_default_link_b68877ad"))
+            Text(L10n.text("ui_the_first_alias_is_the_default_link_b68877ad")).font(.caption).foregroundStyle(.secondary)
         }
         .disabled(createdResource != nil)
+    }
+
+    private func identifierField(_ label: String, value: Binding<String>) -> some View {
+        LabeledContent(label) {
+            TextField(label, text: value, prompt: Text("–"))
+                .multilineTextAlignment(.trailing)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        }
     }
 
     private func slugMenu(at index: Int) -> some View {
@@ -523,7 +563,7 @@ struct ResourceFormView: View {
             let response = try await state.refreshInventoryAISettings()
             autoAnalyze = state.canAnalyzeInventory && response.inventorySettings.autoAnalyze
             autoResearch = state.canResearchInventory && response.inventorySettings.autoResearch
-            analysisOverwrite = response.inventorySettings.overwrite
+            analysisOverwrite = false
             aiDefaultsLoaded = true
         } catch { errorMessage = error.localizedDescription }
     }
@@ -784,6 +824,7 @@ struct ResourceFormView: View {
                 guard customFieldNumberDrafts[definition.key] == nil,
                       case .number(let number) = customFieldValues[definition.key] else { continue }
                 customFieldNumberDrafts[definition.key] = number.formatted(.number.grouping(.never))
+                initialNumbers[definition.key] = customFieldNumberDrafts[definition.key]
             }
         } catch {
             customFieldMetadataLoaded = false
@@ -1049,7 +1090,9 @@ struct ResourceFormView: View {
     }
 
     private func typeLabel(for type: InventoryResourceType) -> String {
-        inventoryTypes.first(where: { $0.key == type.rawValue })?.label ?? type.localizedName
+        let label = inventoryTypes.first(where: { $0.key == type.rawValue })?.label
+        if type.isBuiltIn, label?.lowercased() == type.rawValue { return type.localizedName }
+        return label ?? type.localizedName
     }
 
     private func normalized(_ value: String) -> String {

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useT } from "next-i18next/client";
 import { useOrganizationId, useOrganizationSlug } from "@/components/organization-routing";
 import { Alert, Button, cn } from "@/components/ui";
-import { combineListViews, createListViewConfig, listViewCollectionSchema, orderListItems, removeListView, restoreListView, sameListView, saveListView, type ListViewCollection, type ListViewCollections, type ListViewConfig, type ListViewVisibility } from "@/lib/list-view-contract";
+import { combineListViews, createListViewConfig, listViewConfigSchema, listViewCollectionSchema, orderListItems, removeListView, restoreListView, sameListView, saveListView, type ListViewCollection, type ListViewCollections, type ListViewConfig, type ListViewVisibility } from "@/lib/list-view-contract";
 
 const emptyCollection: ListViewCollection = { views: [], defaultId: null };
 
@@ -34,6 +34,15 @@ export function useListView(scope: string, initial: Partial<ListViewConfig> = {}
   const generation = useRef(0);
   const savingRef = useRef(false);
   const [reload, setReload] = useState(0);
+  const scopeKey = organizationId + ":" + scope;
+  const restore = useCallback((key: string, value: unknown, active: string | null) => {
+    const saved = listViewConfigSchema.safeParse(value);
+    if (!saved.success || key !== scopeKey) return false;
+    interacted.current = true;
+    setConfig(restoreListView(saved.data, defaults, restorableColumns));
+    setActiveId(active);
+    return true;
+  }, [scopeKey, defaults, restorableColumns, setActiveId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -95,7 +104,9 @@ export function useListView(scope: string, initial: Partial<ListViewConfig> = {}
     setNotice(null);
   };
   const active = collection.views.find((view) => view.key === activeId);
-  const dirty = !sameListView(config, active?.config ?? defaults);
+  const baseline = active?.config ?? defaults;
+  const dirty = !sameListView(config, baseline);
+  const viewChanged = !sameListView({ ...config, query: baseline.query, filters: baseline.filters }, baseline);
 
   const canManageActive = canSave && (active?.visibility !== "organization" || canManageOrganizationViews);
   const persist = async (next: ListViewCollections, nextId = activeId) => {
@@ -142,7 +153,7 @@ export function useListView(scope: string, initial: Partial<ListViewConfig> = {}
     }
   };
   return {
-    config, patch, setFilter, collection, active, dirty, loading, saving, canSave, canManageActive, canManageOrganizationViews, error, notice,
+    config, patch, setFilter, scopeKey, restore, viewChanged, collection, active, dirty, loading, saving, canSave, canManageActive, canManageOrganizationViews, error, notice,
     select, save,
     refresh: () => setReload((value) => value + 1),
     remove: async () => {
@@ -216,6 +227,7 @@ export function ListViewToolbar({ list, filters = [], sorts, searchPlaceholder, 
 }) {
   const { t } = useT("common");
   const [editing, setEditing] = useState<"new" | "manage" | null>(null);
+  const [mobileTools, setMobileTools] = useState(false);
   const [name, setName] = useState("");
   const [visibility, setVisibility] = useState<ListViewVisibility>("personal");
   const [makeDefault, setMakeDefault] = useState(false);
@@ -244,14 +256,14 @@ export function ListViewToolbar({ list, filters = [], sorts, searchPlaceholder, 
 
   return (
     <section ref={root} aria-label={t("listView.toolbar")} className="relative mb-4 min-w-0 rounded-xl border border-border bg-surface">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
-        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" aria-label={t("listView.views")}>
+      <div className={cn("flex-wrap items-center gap-2 border-b border-border px-3 py-2 sm:flex", mobileTools ? "flex" : "hidden")}>
+        <div className="flex min-w-0 items-center gap-1 overflow-x-auto max-sm:w-full max-sm:flex-wrap sm:flex-1" aria-label={t("listView.views")}>
           <button type="button" disabled={list.saving} onClick={() => { list.select(null); setEditing(null); }} aria-pressed={!list.active} className={cn("inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold", !list.active ? "bg-brand-soft text-brand" : "text-muted hover:bg-surface-hover")}><List size={14} />{t("listView.all")}</button>
           {list.collection.views.map((view) => <button key={view.key} type="button" disabled={list.saving} onClick={() => { list.select(view.key); setEditing(null); }} aria-pressed={list.active?.key === view.key} className={cn("inline-flex max-w-64 shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold", list.active?.key === view.key ? "bg-brand-soft text-brand" : "text-muted hover:bg-surface-hover")}>
             {view.isDefault ? <Star size={12} fill="currentColor" /> : <Bookmark size={12} />}<span className="truncate">{view.name}</span>{view.visibility === "organization" ? <span className="inline-flex items-center gap-1 text-[10px]" title={t("listView.organization")}><Users size={12} />{t("listView.sharedBadge")}</span> : null}{list.active?.key === view.key && list.dirty ? <span aria-label={t("listView.modified")}>•</span> : null}
           </button>)}
         </div>
-        <div className="flex flex-wrap items-center gap-1">
+        <div className={cn("flex flex-wrap items-center gap-1", !list.canSave && !list.canManageActive && "max-sm:hidden")}>
           {list.active ? <button type="button" disabled={list.saving || !list.canManageActive} className={summaryClass} onClick={() => { setName(list.active!.name); setVisibility(list.active!.visibility); setMakeDefault(list.active!.isDefault); setEditing(editing === "manage" ? null : "manage"); setConfirmDelete(false); }}><Settings2 size={14} />{t("listView.manage")}</button> : null}
           {list.active && list.dirty ? <button type="button" disabled={list.saving || !list.canManageActive} className={summaryClass} onClick={() => void list.save(list.active!.name, false)}><Save size={14} />{t("listView.save")}</button> : null}
           <button type="button" disabled={list.loading || list.saving || !list.canSave} onClick={() => { setName(""); setVisibility("personal"); setMakeDefault(false); setEditing(editing === "new" ? null : "new"); }} className={cn(summaryClass, "disabled:opacity-40")}><Plus size={14} />{t("listView.saveAs")}</button>
@@ -268,9 +280,11 @@ export function ListViewToolbar({ list, filters = [], sorts, searchPlaceholder, 
         <Button size="sm" variant="secondary" onClick={() => setEditing(null)}>{t("listView.cancel")}</Button>
         <p className="w-full text-xs text-muted">{t(visibility === "organization" ? "listView.organizationHint" : editing === "manage" && list.active?.visibility === "organization" ? "listView.makePersonalHint" : "listView.personalHint")}</p>
       </form> : null}
-      <div className="flex flex-wrap items-center gap-2 p-3">
-        <label className="relative min-w-40 flex-1 sm:max-w-sm"><span className="sr-only">{t("listView.search")}</span><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" /><input type="search" maxLength={500} value={config.query} onChange={(event) => list.patch({ query: event.target.value })} placeholder={searchPlaceholder ?? t("listView.searchPlaceholder")} className={cn(controlClass, "w-full bg-surface-subtle pl-9 pr-8 [&::-webkit-search-cancel-button]:appearance-none")} />{config.query ? <button type="button" onClick={() => list.patch({ query: "" })} aria-label={t("listView.clearSearch")} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted"><X size={13} /></button> : null}</label>
-        {filters.length ? <details className="static sm:relative"><summary className={summaryClass}><Filter size={14} />{t("listView.filter")}{activeFilters.length ? <span className="rounded bg-brand-soft px-1.5 text-brand">{activeFilters.length}</span> : null}<ChevronDown size={12} /></summary><div className={panelClass}>{filters.map((filter) => filter.render ? <div key={filter.key}>{filter.render(config.filters[filter.key] ?? "all", (value) => list.setFilter(filter.key, value))}</div> : <label key={filter.key} className="block text-xs font-semibold text-muted-strong">{filter.label}<select value={config.filters[filter.key] ?? "all"} onChange={(event) => list.setFilter(filter.key, event.target.value)} className={cn(controlClass, "mt-1.5 w-full")}><option value="all">{t("listView.any")}</option>{filter.options.filter((option) => option.value !== "all").map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>)}</div></details> : null}
+      <div className="flex flex-wrap items-center gap-1 p-2 sm:gap-2 sm:p-3">
+        <label className="relative min-w-32 flex-1 max-sm:basis-full sm:min-w-40 sm:max-w-sm"><span className="sr-only">{t("listView.search")}</span><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" /><input type="search" maxLength={500} value={config.query} onChange={(event) => list.patch({ query: event.target.value })} placeholder={searchPlaceholder ?? t("listView.searchPlaceholder")} className={cn(controlClass, "w-full bg-surface-subtle pl-9 pr-8 placeholder-shown:pr-1 [&::-webkit-search-cancel-button]:appearance-none")} />{config.query ? <button type="button" onClick={() => list.patch({ query: "" })} aria-label={t("listView.clearSearch")} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted"><X size={13} /></button> : null}</label>
+        {filters.length ? <details className="static sm:relative"><summary className={summaryClass}><Filter size={14} /><span className="max-sm:sr-only">{t("listView.filter")}</span>{activeFilters.length ? <span className="rounded bg-brand-soft px-1.5 text-brand">{activeFilters.length}</span> : null}<ChevronDown size={12} /></summary><div className={panelClass}>{filters.map((filter) => filter.render ? <div key={filter.key}>{filter.render(config.filters[filter.key] ?? "all", (value) => list.setFilter(filter.key, value))}</div> : <label key={filter.key} className="block text-xs font-semibold text-muted-strong">{filter.label}<select value={config.filters[filter.key] ?? "all"} onChange={(event) => list.setFilter(filter.key, event.target.value)} className={cn(controlClass, "mt-1.5 w-full")}><option value="all">{t("listView.any")}</option>{filter.options.filter((option) => option.value !== "all").map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>)}</div></details> : null}
+        <button type="button" className={cn(summaryClass, "sm:hidden")} aria-label={t("listView.displayTools")} aria-expanded={mobileTools} onClick={() => setMobileTools(!mobileTools)}><Settings2 size={16} /></button>
+        <div className={cn("items-center flex-wrap gap-1 sm:contents", mobileTools ? "flex max-sm:order-last max-sm:w-full" : "hidden")}>
         <details className="static sm:relative"><summary className={summaryClass}>{config.direction === "asc" ? <ArrowUp size={14} /> : <ArrowDown size={14} />}{t("listView.sort")}<ChevronDown size={12} /></summary><div className={panelClass}><label className="block text-xs font-semibold text-muted-strong">{t("listView.sortBy")}<select value={config.sort} onChange={(event) => list.patch({ sort: event.target.value })} className={cn(controlClass, "mt-1.5 w-full")}>{sorts.map((sort) => <option key={sort.value} value={sort.value}>{sort.label}</option>)}</select></label><label className="block text-xs font-semibold text-muted-strong">{t("listView.direction")}<select value={config.direction} onChange={(event) => list.patch({ direction: event.target.value as "asc" | "desc" })} className={cn(controlClass, "mt-1.5 w-full")}><option value="asc">{t("listView.ascending")}</option><option value="desc">{t("listView.descending")}</option></select></label></div></details>
         <details className="static sm:relative"><summary className={summaryClass}><Settings2 size={14} />{t("listView.arrange")}<ChevronDown size={12} /></summary><div className={panelClass}>
           {layouts ? <div className="flex gap-2">{(["table", "grid"] as const).map((layout) => <button key={layout} type="button" aria-pressed={config.layout === layout} className={cn(summaryClass, config.layout === layout && "border-brand text-brand")} onClick={() => list.patch({ layout })}>{layout === "grid" ? <Grid2X2 size={14} /> : <List size={14} />}{t("listView." + layout)}</button>)}</div> : null}
@@ -279,16 +293,17 @@ export function ListViewToolbar({ list, filters = [], sorts, searchPlaceholder, 
           {columns ? <div><p className="mb-2 text-xs font-semibold text-muted-strong">{t("listView.columns")}</p>{[...orderedColumns, ...columns.filter((column) => !orderedColumns.includes(column))].map((column) => <div key={column.value} className="flex items-center gap-2 py-1"><label className="flex flex-1 items-center gap-2 text-xs"><input type="checkbox" checked={orderedColumns.includes(column)} disabled={column === columns[0]} onChange={(event) => list.patch({ columns: event.target.checked ? [...orderedColumns.map((entry) => entry.value), column.value] : orderedColumns.filter((entry) => entry !== column).map((entry) => entry.value) })} />{column.label}</label>{orderedColumns.includes(column) ? <><button type="button" disabled={orderedColumns.indexOf(column) <= 1} aria-label={t("listView.moveLeft", { name: column.label })} className="p-1 disabled:opacity-25" onClick={() => { const next = orderedColumns.map((entry) => entry.value); const index = next.indexOf(column.value); [next[index - 1], next[index]] = [next[index], next[index - 1]]; list.patch({ columns: next }); }}><ArrowUp size={13} /></button><button type="button" disabled={column === columns[0] || orderedColumns.indexOf(column) === orderedColumns.length - 1} aria-label={t("listView.moveRight", { name: column.label })} className="p-1 disabled:opacity-25" onClick={() => { const next = orderedColumns.map((entry) => entry.value); const index = next.indexOf(column.value); [next[index + 1], next[index]] = [next[index], next[index + 1]]; list.patch({ columns: next }); }}><ArrowDown size={13} /></button></> : null}</div>)}</div> : null}
         </div></details>
         {actions}
+        </div>
         {total !== undefined ? <span aria-live="polite" className="ml-auto text-xs text-muted">{t(loadedOnly ? "listView.loadedResults" : "listView.results", { count: total })}</span> : null}
       </div>
-      {activeFilters.length || config.query || list.dirty ? <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2">
+      {activeFilters.length || list.viewChanged ? <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2">
         {activeFilters.map((filter) => <button type="button" key={filter.key} onClick={() => list.setFilter(filter.key, "all")} aria-label={t("listView.removeFilter", { name: filter.label })} className="inline-flex items-center gap-2 rounded-md bg-brand-soft px-2 py-1 text-xs text-brand">{filter.label}: {filter.formatValue?.(config.filters[filter.key]) ?? filter.options.find((option) => option.value === config.filters[filter.key])?.label ?? config.filters[filter.key]}<X size={12} /></button>)}
-        {activeFilters.length || config.query ? <button type="button" onClick={list.resetFilters} className="text-xs text-muted hover:text-foreground">{t("listView.clearFilters")}</button> : null}
-        {list.dirty ? <button type="button" className="ml-auto inline-flex items-center gap-1 text-xs text-muted" onClick={() => list.select(list.active?.key ?? null)}><RotateCcw size={12} />{t("listView.reset")}</button> : null}
+        {activeFilters.length ? <button type="button" onClick={() => list.patch({filters: Object.fromEntries(Object.keys(config.filters).map((key) => [key, "all"]))})} className="text-xs text-muted hover:text-foreground">{t("listView.clearFilters")}</button> : null}
+        {list.viewChanged ? <button type="button" className="ml-auto inline-flex items-center gap-1 text-xs text-muted" onClick={() => list.select(list.active?.key ?? null)}><RotateCcw size={12} />{t("listView.reset")}</button> : null}
       </div> : null}
       {list.error ? <div className="px-3 pb-3"><Alert tone="danger">{list.error}<button type="button" onClick={list.refresh} className="ml-2 underline">{t("listView.reload")}</button></Alert></div> : null}
       {list.notice ? <p role="status" className="flex items-center gap-1.5 px-3 pb-3 text-xs text-success"><Check size={13} />{list.notice}</p> : null}
-      {!list.loading && !list.canSave && !list.error ? <p className="px-3 pb-3 text-xs text-muted">{t("listView.readOnly")}</p> : null}
+      {!list.loading && !list.canSave && !list.error ? <p className={cn("px-3 pb-3 text-xs text-muted", !mobileTools && "max-sm:hidden")}>{t("listView.readOnly")}</p> : null}
     </section>
   );
 }

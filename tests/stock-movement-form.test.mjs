@@ -62,7 +62,7 @@ test("new bookings preserve the payload shape, contact, date and optional fields
     contactId: "contact-id", totalPrice: "12,34",
   }), options());
   assert.deepEqual(payload, {
-    delta: 3, type: "receipt", reason: "Delivery", note: undefined,
+    delta: 3, expectedQuantity: 10, type: "receipt", reason: "Delivery", note: undefined,
     location: "Shelf A", occurredAt: "2026-09-05T10:30:00.000Z",
     contactId: "contact-id", totalPriceCents: 1234, priceCurrency: "EUR",
   });
@@ -76,6 +76,7 @@ test("new bookings preserve the payload shape, contact, date and optional fields
 test("purchase packs convert only on receipts; corrections use base quantities", () => {
   const purchase = form({ quantityUnit: "purchase" });
   assert.equal(buildStockMovementPayload(purchase, options()).delta, 36);
+  assert.equal(buildStockMovementPayload(purchase, options({ direction: "out" })).expectedQuantity, 10);
   const outgoing = buildStockMovementPayload(purchase, options({ direction: "out" }));
   assert.equal(outgoing.delta, -3);
   const corrected = buildStockMovementPayload(purchase, options({ mode: "edit", previousDelta: 1 }));

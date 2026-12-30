@@ -305,7 +305,7 @@ async function loadOrderLines(
       purchaseUnitFactor: purchaseOrderLines.purchaseUnitFactor,
       unitPriceCents: purchaseOrderLines.unitPriceCents,
       priceCurrency: purchaseOrderLines.priceCurrency,
-      expectedAt: sql<Date | null>`coalesce(${purchaseOrderLines.expectedAt}, ${purchaseOrders.expectedAt})`,
+      expectedAt: sql`coalesce(${purchaseOrderLines.expectedAt}, ${purchaseOrders.expectedAt})`.mapWith(purchaseOrderLines.expectedAt),
       note: purchaseOrderLines.note,
       trackingMode: stockSettings.trackingMode,
       createdAt: purchaseOrderLines.createdAt,
@@ -343,36 +343,52 @@ async function loadOrderLines(
     .orderBy(asc(purchaseOrderLines.createdAt), asc(purchaseOrderLines.id));
 }
 
+const outstandingLine = sql`${purchaseOrderLines.orderedQuantity} > ${purchaseOrderLines.fulfilledQuantity}`;
+const overdueLine = sql`coalesce(${purchaseOrderLines.expectedAt}, ${purchaseOrders.expectedAt}) < now()`;
+const pendingStatus = inArray(purchaseOrders.status, ["ordered", "partially-received"]);
+
+export async function getPendingDeliveries(organizationId: string) {
+  const [summary] = await db.select({
+    open: sql<number>`count(distinct ${purchaseOrders.id})`.mapWith(Number),
+    outstanding: sql<number>`coalesce(sum(${purchaseOrderLines.orderedQuantity} - ${purchaseOrderLines.fulfilledQuantity}), 0)`.mapWith(Number),
+    overdue: sql<number>`count(distinct ${purchaseOrders.id}) filter (where ${overdueLine})`.mapWith(Number),
+  }).from(purchaseOrders).innerJoin(purchaseOrderLines, and(
+    eq(purchaseOrderLines.orderId, purchaseOrders.id),
+    eq(purchaseOrderLines.organizationId, organizationId),
+  )).where(and(
+    eq(purchaseOrders.organizationId, organizationId),
+    eq(purchaseOrders.type, "purchase"),
+    pendingStatus,
+    outstandingLine,
+  ));
+  return summary;
+}
+
 export async function listPurchaseOrders(
   organizationId: string,
-  options: { status?: PurchaseOrderStatus; limit?: number } = {},
+  options: { status?: PurchaseOrderStatus; limit?: number; deliveries?: "incoming" | "late" } = {},
 ) {
   return db.transaction(async (transaction) => {
     const limit = Math.min(100, Math.max(1, options.limit ?? 100));
-    const orders = options.status
-      ? await transaction
-          .select()
-          .from(purchaseOrders)
-          .where(
-            and(
-              eq(purchaseOrders.organizationId, organizationId),
-              eq(purchaseOrders.type, "purchase"),
-              eq(purchaseOrders.status, options.status),
-            ),
-          )
-          .orderBy(desc(purchaseOrders.orderedAt), desc(purchaseOrders.createdAt))
-          .limit(limit)
-      : await transaction
-          .select()
-          .from(purchaseOrders)
-          .where(
-            and(
-              eq(purchaseOrders.organizationId, organizationId),
-              eq(purchaseOrders.type, "purchase"),
-            ),
-          )
-          .orderBy(desc(purchaseOrders.orderedAt), desc(purchaseOrders.createdAt))
-          .limit(limit);
+    const orders = await transaction
+      .select()
+      .from(purchaseOrders)
+      .where(and(
+        eq(purchaseOrders.organizationId, organizationId),
+        eq(purchaseOrders.type, "purchase"),
+        options.status ? eq(purchaseOrders.status, options.status) : undefined,
+        options.deliveries ? pendingStatus : undefined,
+        options.deliveries ? inArray(purchaseOrders.id, transaction
+          .select({ id: purchaseOrderLines.orderId })
+          .from(purchaseOrderLines)
+          .where(and(
+            eq(purchaseOrderLines.organizationId, organizationId),
+            outstandingLine,
+            options.deliveries === "late" ? overdueLine : undefined,
+          ))) : undefined,
+      ))
+      .orderBy(desc(purchaseOrders.orderedAt), desc(purchaseOrders.createdAt))
+      .limit(limit);
     const lineRows = await loadOrderLines(
       organizationId,
       orders.map((order) => order.id),

@@ -507,14 +507,14 @@
     "error": "Could not update label: {{detail}}"
   },
   "shared": {
-    "destination": "Printer via computer (office / Mac)",
+    "destination": "Shared printer",
     "printer": "Print destination",
     "loading": "Loading printers…",
     "empty": "No shared printer configured yet",
     "choose": "Select a shared printer.",
     "online": "Computer connected",
     "offline": "Computer offline",
-    "help": "Print Agent on the printer computer handles output. This device needs no printer driver.",
+    "help": "Choose an OpenGate or a computer running Print Agent. Jobs go directly to the selected printer.",
     "offlineHelp": "The computer is unreachable. Check that it is awake and the print agent is running. Printing never switches to another destination automatically.",
     "sent": "Submitted to the shared print queue. Track progress below.",
     "jobs": "Your recent print jobs",
@@ -522,11 +522,11 @@
     "job_other": "{{count}} labels",
     "cancel": "Cancel",
     "loadError": "Unable to load the shared print queue.",
-    "receiptHelp": "“Submitted to printer” confirms handoff to the local print system. Check physical output. Uncertain jobs are never automatically reprinted.",
+    "receiptHelp": "Submission confirms USB transfer or spooler acceptance. If the result is uncertain, check the label before printing again.",
     "status": {
-      "queued": "Waiting for Print Agent",
+      "queued": "Queued",
       "claimed": "Sending to printer",
-      "submitted": "Sent to system queue",
+      "submitted": "Sent to printer",
       "failed": "Failed",
       "uncertain": "Output uncertain – check printer",
       "cancelled": "Cancelled",
@@ -577,7 +577,8 @@
     },
     "transport": {
       "bluetooth": "Bluetooth at this computer",
-      "system": "System print queue"
+      "system": "System print queue",
+      "opengate": "USB"
     },
     "cancelResult": {
       "cancelled": "Cancelled before transfer.",
@@ -588,7 +589,7 @@
     },
     "downloadAgent": "Download print agent for Mac / Windows",
     "installHelp": "Extract the archive and put config.json beside the files. On Mac, run in that folder: python3 install_macos.py --config config.json --name paperlesspaper. On Windows, follow the included guide. Register each computer separately. Install updates after running jobs finish.",
-    "checkRequested": "Check requested. The result will appear when the computer responds.",
+    "checkRequested": "Checking device status.",
     "lastSeen": "Computer last seen: {{time}}",
     "localDeviceName": "Local device name"
   },
@@ -703,12 +704,31 @@
     "ptouch": {
       "title": "Local P-touch",
       "subtitle": "On this computer · QZ Tray",
-      "help": "Prints directly to a PT-P710BT configured as a system printer on this computer. QZ Tray must be running here. For native Bluetooth on a Mac, choose “Via computer” and your Mac agent."
+      "help": "Prints directly to a PT-P710BT configured as a system printer on this computer. QZ Tray must be running here. For native Bluetooth on a Mac, choose “Shared printer” and your Mac agent."
     },
     "shared": {
-      "title": "Via computer",
-      "subtitle": "Office PC or Mac · Print Agent",
-      "help": "Sends the job to the selected computer, which must be running the Print Agent. Select the office PC at work or your Mac agent on the go, including for native Bluetooth."
+      "title": "Shared printer",
+      "subtitle": "OpenGate · Print Agent",
+      "help": "Choose an OpenGate or a computer running Print Agent. Jobs go directly to the selected printer."
     }
+  },
+  "gate": {
+    "setup": "Pair OpenGate",
+    "help": "For the Brother PT-P710BT with OpenGate 0.5.0 or later. Every member of this organization with label access can then print without a print dialog. Pairing turns off local RAW and HTTP printing on the Gate.",
+    "generate": "Create pairing code",
+    "code": "One-time code valid until {{time}}",
+    "instructions": "Join the OpenGate-CUBE Wi-Fi network using the password “opengate-local”. Open the setup page, enter the code for {{host}} and press BOOT on the Gate within 60 seconds. Then return to your usual network.",
+    "open": "Open Gate setup",
+    "cancel": "Revoke code",
+    "paired": "{{name}} is paired.",
+    "expired": "Code expired. Create a new code if needed.",
+    "error": "Could not update pairing. Check your connection.",
+    "online": "OpenGate online",
+    "offline": "OpenGate offline",
+    "offlineHelp": "Check the Gate’s power, Wi-Fi and pairing.",
+    "usb": "Turn on the PT-P710BT and connect it to the Gate’s USB host port with a data cable.",
+    "copy": "Copy code",
+    "copied": "Code copied.",
+    "manual": "Please select and copy the code manually."
   }
 }

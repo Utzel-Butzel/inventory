@@ -3,11 +3,17 @@ package de.internetderdinge.inventory.ui
 import de.internetderdinge.inventory.L10n
 import de.internetderdinge.inventory.R
 
+import android.Manifest
 import android.content.Intent
-import android.net.Uri
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.AccountCircle
@@ -16,36 +22,52 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import de.internetderdinge.inventory.AppModel
 import de.internetderdinge.inventory.data.*
 import kotlinx.coroutines.delay
 import org.json.JSONObject
 
+// A private server may have an ordinary DNS name. Let the user opt in only
+// after a connection failure, never on launch or while typing an address.
+@Composable internal fun LocalNetworkAccessButton(onGranted: () -> Unit) {
+    if (Build.VERSION.SDK_INT < 37) return
+    val permission = Manifest.permission.ACCESS_LOCAL_NETWORK
+    if (LocalContext.current.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) onGranted()
+    }
+    TextButton(onClick = { request.launch(permission) }) {
+        Text(L10n.text(R.string.ui_allow_local_network))
+    }
+}
+
 @Composable fun LoginScreen(model: AppModel) {
     val context = LocalContext.current
     var server by rememberSaveable { mutableStateOf(model.preferences.getString("server", "") ?: "") }
-    var email by rememberSaveable { mutableStateOf("") }; var password by remember { mutableStateOf("") }; var token by remember { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    val password = remember { TextFieldState() }
+    val token = remember { TextFieldState() }
     var expert by rememberSaveable { mutableStateOf(false) }
     var options by remember { mutableStateOf<AuthOptions?>(null) }
     var optionsServer by remember { mutableStateOf("") }
     var checkingOptions by remember { mutableStateOf(false) }
-    var optionsFailed by remember { mutableStateOf(false) }
+    var optionsFailure by remember { mutableStateOf<Exception?>(null) }
     var optionsRetry by remember { mutableIntStateOf(0) }
     var privateSession by rememberSaveable { mutableStateOf(false) }
     val currentOptions = options.takeIf { optionsServer == server }
     LaunchedEffect(server, optionsRetry) {
-        options = null; optionsServer = server; checkingOptions = false; optionsFailed = false
+        options = null; optionsServer = server; checkingOptions = false; optionsFailure = null
         val root = runCatching { Api.normalizeServer(server) }.getOrNull() ?: return@LaunchedEffect
         checkingOptions = true
         try {
             delay(400)
             val result = kotlinx.coroutines.withTimeout(15_000) { AuthOptions.from(Api(Session(root, "", "", "", obj())).call("auth/options")) }
             if (optionsServer == server) options = result
-        } catch (e: kotlinx.coroutines.TimeoutCancellationException) { optionsFailed = true }
+        } catch (e: kotlinx.coroutines.TimeoutCancellationException) { optionsFailure = e }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (e: Exception) { optionsFailed = true }
+        catch (e: Exception) { optionsFailure = e }
         finally { checkingOptions = false }
     }
     Page {
@@ -54,9 +76,10 @@ import org.json.JSONObject
         TextInput(L10n.text(R.string.ui_server_address_b155d50f), server, { server = it })
         if (model.session == null && model.savedAccounts.isNotEmpty()) AccountSwitcher(model) { }
         if (checkingOptions) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (optionsFailed) {
+        if (optionsFailure != null) {
             Text(L10n.text(R.string.ui_sign_in_options_unavailable), style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = { optionsRetry++ }) { Text(L10n.text(R.string.ui_retry_session)) }
+            if (isConnectionFailure(optionsFailure)) LocalNetworkAccessButton { optionsRetry++ }
         }
         if (currentOptions?.browserSignIn == true && currentOptions.providers.isNotEmpty()) {
             OutlinedButton(onClick = {
@@ -67,7 +90,7 @@ import org.json.JSONObject
                         L10n.text(R.string.ui_private_browser_unavailable)
                     }
                     CustomTabsIntent.Builder().setShowTitle(true).setEphemeralBrowsingEnabled(privateSession).build()
-                        .apply { intent.setPackage(browserPackage) }.launchUrl(context, Uri.parse(url))
+                        .apply { intent.setPackage(browserPackage) }.launchUrl(context, url.toUri())
                 }
             }, enabled = !model.busy && !model.credentialLoadFailed, modifier = Modifier.fillMaxWidth()) {
                 Text(if (currentOptions.providers.size == 1) L10n.text(R.string.ui_sign_in_with_provider, currentOptions.providers.single().second) else L10n.text(R.string.ui_browser_sign_in))
@@ -79,13 +102,27 @@ import org.json.JSONObject
         }
         if (!expert && currentOptions?.passwordEnabled != false) {
             TextInput(L10n.text(R.string.ui_email_2fae6fb3), email, { email = it })
-            OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text(L10n.text(R.string.ui_password_a36c1015)) }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-        } else if (expert) OutlinedTextField(token, { token = it }, Modifier.fillMaxWidth(), label = { Text(L10n.text(R.string.ui_api_token_5efaaeee)) }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-        Button(onClick = { model.login(server, email, password, if (expert) token else "") }, enabled = !model.busy && server.isNotBlank() && (if (expert) token.isNotBlank() else currentOptions?.passwordEnabled != false && email.isNotBlank() && password.isNotBlank()), modifier = Modifier.fillMaxWidth()) { Text(if (model.busy) L10n.text(R.string.ui_connecting_d763d79a) else L10n.text(R.string.ui_sign_in_a329a322)) }
+            OutlinedSecureTextField(
+                password, Modifier.fillMaxWidth(), label = { Text(L10n.text(R.string.ui_password_a36c1015)) },
+                textObfuscationMode = TextObfuscationMode.Hidden,
+            )
+        } else if (expert) {
+            OutlinedSecureTextField(
+                token, Modifier.fillMaxWidth(), label = { Text(L10n.text(R.string.ui_api_token_5efaaeee)) },
+                textObfuscationMode = TextObfuscationMode.Hidden,
+            )
+        }
+        val credentialsReady = if (expert) token.text.isNotBlank()
+            else currentOptions?.passwordEnabled != false && email.isNotBlank() && password.text.isNotBlank()
+        Button(
+            onClick = { model.login(server, email, password.text.toString(), if (expert) token.text.toString() else "") },
+            enabled = !model.busy && server.isNotBlank() && credentialsReady,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(if (model.busy) L10n.text(R.string.ui_connecting_d763d79a) else L10n.text(R.string.ui_sign_in_a329a322)) }
         TextButton(onClick = { expert = !expert }) { Text(if (expert) L10n.text(R.string.ui_sign_in_with_email_83457197) else L10n.text(R.string.ui_expert_option_api_token_0eb53cb4)) }
         OutlinedButton(onClick = { model.login("https://demo.openinventory.polyxo.de", "", "", "inv_demo_public_openinventory") }, enabled = !model.busy, modifier = Modifier.fillMaxWidth()) { Text(L10n.text(R.string.ui_try_the_demo_b632930d)) }
         Text(L10n.text(R.string.ui_view_public_sample_data_changes_and_uploads_bc2650dd), style = MaterialTheme.typography.bodySmall)
-        TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://openinventory.polyxo.de/${if (L10n.language == "de") "de/" else ""}app/privacy"))) }) { Text(L10n.text(R.string.ui_privacy_f624fcf0)) }
+        TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, "https://openinventory.polyxo.de/${if (L10n.language == "de") "de/" else ""}app/privacy".toUri())) }) { Text(L10n.text(R.string.ui_privacy_f624fcf0)) }
         Text(L10n.text(R.string.ui_your_credentials_are_stored_encrypted_using_the_c3fb972f), style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -125,7 +162,7 @@ import org.json.JSONObject
         try { organizations = api.call("organizations").a("organizations").objects(); if (api.session.allows("ai.images", "ai")) models = api.call("ai/image-models").a("models").objects() }
         catch (e: Exception) { model.message = e.message }
     }
-    fun web(path: String) { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(api.session.server + path))) }
+    fun web(path: String) { context.startActivity(Intent(Intent.ACTION_VIEW, (api.session.server + path).toUri())) }
     Page {
         Heading(L10n.text(R.string.ui_your_workspace_602e2f2e), api.session.capabilities.o("organization").s("name"))
         Section(L10n.text(R.string.ui_account_df852501)) {
@@ -163,8 +200,8 @@ import org.json.JSONObject
             LinkRow(L10n.text(R.string.ui_server_settings_c9877bd0)) { web("settings") }; LinkRow(L10n.text(R.string.ui_api_documentation_7b2502db)) { web("api-docs") }
         }
         Section(L10n.text(R.string.ui_open_inventory_166dbd73)) {
-            LinkRow(L10n.text(R.string.ui_privacy_f624fcf0)) { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://openinventory.polyxo.de/${if (L10n.language == "de") "de/" else ""}app/privacy"))) }
-            LinkRow(L10n.text(R.string.ui_help_contact_5109b38a)) { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://openinventory.polyxo.de/${if (L10n.language == "de") "de/" else ""}app/support"))) }
+            LinkRow(L10n.text(R.string.ui_privacy_f624fcf0)) { context.startActivity(Intent(Intent.ACTION_VIEW, "https://openinventory.polyxo.de/${if (L10n.language == "de") "de/" else ""}app/privacy".toUri())) }
+            LinkRow(L10n.text(R.string.ui_help_contact_5109b38a)) { context.startActivity(Intent(Intent.ACTION_VIEW, "https://openinventory.polyxo.de/${if (L10n.language == "de") "de/" else ""}app/support".toUri())) }
         }
         Section("Android") { Text(L10n.text(R.string.ui_native_interface_with_material_3_existing_room_b68f1962)) }
         TextButton(onClick = { logout = true }) { Text(L10n.text(R.string.ui_sign_out_545f8be3)) }
@@ -225,6 +262,6 @@ fun operationName(path: String) = when { path.contains("action-chains") -> L10n.
     } else Remote(model, api, kind) { data -> Page {
         Heading(when (kind) { "inventory-types" -> L10n.text(R.string.ui_inventory_types_d81903f7); "custom-fields" -> L10n.text(R.string.ui_custom_fields_30214611); else -> L10n.text(R.string.ui_relationship_types_dbff9fd8) })
         val key = when (kind) { "inventory-types" -> "types"; "custom-fields" -> "definitions"; else -> "relationTypes" }
-        data.a(key).objects().forEach { item -> ListItem(headlineContent = { Text(item.s("label")) }, supportingContent = { Text(item.s("description").ifEmpty { label(item.s("fieldType")) }) }) }
+        data.a(key).objects().forEach { item -> ListItem(content = { Text(item.s("label")) }, supportingContent = { Text(item.s("description").ifEmpty { label(item.s("fieldType")) }) }) }
     } }
 }

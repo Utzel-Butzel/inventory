@@ -386,7 +386,7 @@ function CreateMenu({
                 {t("actions.operationsGroup")}
               </p>
               <Link
-                href="/requests"
+                href="/requests?new=1"
                 onClick={closeMenu}
                 className="flex items-start gap-3 rounded-lg px-3 py-2.5 text-foreground transition hover:bg-surface-muted"
               >
@@ -855,7 +855,22 @@ export function AppShell({
     const focusFrame = window.requestAnimationFrame(() =>
       mobileCloseButtonRef.current?.focus(),
     );
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    const onResize = () => { if (desktop.matches) setMobileOpen(false); };
+    desktop.addEventListener("change", onResize);
     const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Tab" && !event.defaultPrevented) {
+        const drawer = document.getElementById("mobile-navigation-drawer");
+        const stops = Array.from(drawer?.querySelectorAll<HTMLElement>(
+          'a[href],button,input,select,textarea,summary,[tabindex]',
+        ) ?? []).filter((el) => el.tabIndex >= 0 && !el.matches(":disabled") && el.getClientRects().length);
+        const first = stops[0], last = stops.at(-1);
+        if (!drawer?.contains(document.activeElement) ||
+            document.activeElement === (event.shiftKey ? first : last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }
+      }
       if (event.key === "Escape" && !event.defaultPrevented) {
         setMobileOpen(false);
         window.requestAnimationFrame(() =>
@@ -866,6 +881,7 @@ export function AppShell({
 
     window.addEventListener("keydown", closeOnEscape);
     return () => {
+      desktop.removeEventListener("change", onResize);
       window.cancelAnimationFrame(focusFrame);
       window.removeEventListener("keydown", closeOnEscape);
     };
@@ -896,6 +912,8 @@ export function AppShell({
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
+            tabIndex={-1}
+            aria-hidden="true"
             className="absolute inset-0 bg-overlay backdrop-blur-[2px]"
             aria-label={t("actions.closeNavigation")}
             onClick={closeMobileNavigation}
@@ -929,7 +947,7 @@ export function AppShell({
         </div>
       ) : null}
 
-      <div className="lg:pl-[244px]">
+      <div inert={mobileOpen} className="lg:pl-[244px]">
         {organization.isReadOnly ? (
           <div className="sticky top-0 z-30 flex min-h-11 items-center justify-between gap-4 border-b border-brand-border bg-brand-soft px-4 py-2 text-brand sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2.5">

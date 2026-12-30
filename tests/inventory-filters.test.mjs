@@ -45,7 +45,9 @@ test("filter choices cover the organization independently of list pagination", a
 test("both layouts show tags and filter changes reset pagination", async () => {
   const client = await read("../components/inventory-client.tsx");
   assert.equal((client.match(/<ResourceTags tags=\{resource.tags\} \/>/g) ?? []).length, 2);
-  assert.match(client, /setPage\(1\); \}, \[type, status, priority, tag, category, excludeCategory,/);
+  assert.match(client, /filterKey = JSON.stringify\(\[type, status, priority, tag, category, excludeCategory,/);
+  assert.match(client, /lastFilterKey.current !== filterKey && !returnTarget.current\) setPage\(1\)/);
+  assert.ok(client.includes("setPage(saved.page)"));
   assert.ok(client.includes('search.set("tagFilter", JSON.stringify(tagFilter))'));
   for (const key of ["category", "excludeCategory"]) {
     assert.ok(client.includes(`search.set("${key}", ${key}.slice(1))`));

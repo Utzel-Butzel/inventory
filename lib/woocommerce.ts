@@ -9,6 +9,7 @@ import { and, eq } from "drizzle-orm";
 import {
   wooCommerceConnections,
   wooCommerceOrderSyncs,
+  wooCommercePreviewDrafts,
   wooCommerceWebhookDeliveries,
   type WooCommerceConnectionRecord,
 } from "@/db/schema";
@@ -66,6 +67,11 @@ export function isWooCommerceEncryptionConfigured() {
   }
 }
 
+// Existing live integrations keep running. New and inactive stores start in preview.
+export function legacyWooCommerceSyncAvailable(connection: { syncEnabled: boolean }) {
+  return connection.syncEnabled || process.env.WOOCOMMERCE_ALLOW_LEGACY_SYNC === "true";
+}
+
 function connectionDto(connection: WooCommerceConnectionRecord) {
   return {
     id: connection.id,
@@ -73,6 +79,7 @@ function connectionDto(connection: WooCommerceConnectionRecord) {
     consumerKeyHint: connection.consumerKeyHint,
     status: connection.status,
     syncEnabled: connection.syncEnabled,
+    legacySyncAvailable: legacyWooCommerceSyncAvailable(connection),
     lastCheckedAt: connection.lastCheckedAt?.toISOString() ?? null,
     lastSuccessAt: connection.lastSuccessAt?.toISOString() ?? null,
     lastError: connection.lastError,
@@ -394,12 +401,18 @@ export async function connectWooCommerce(
   );
   const saved = await db.transaction(async (transaction) => {
     const [existing] = await transaction
-      .select({ id: wooCommerceConnections.id })
+      .select({ id: wooCommerceConnections.id, storeUrl: wooCommerceConnections.storeUrl })
       .from(wooCommerceConnections)
       .where(eq(wooCommerceConnections.organizationId, organizationId))
       .limit(1)
       .for("update");
     if (existing) {
+      if (existing.storeUrl !== test.storeUrl) {
+        await transaction.delete(wooCommercePreviewDrafts).where(and(
+          eq(wooCommercePreviewDrafts.organizationId, organizationId),
+          eq(wooCommercePreviewDrafts.connectionId, existing.id),
+        ));
+      }
       await transaction
         .delete(wooCommerceWebhookDeliveries)
         .where(

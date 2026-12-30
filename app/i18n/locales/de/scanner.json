@@ -246,10 +246,10 @@
     "setup": {
       "errorTitle": "Scanner-Einrichtung konnte nicht geladen werden",
       "retry": "Erneut versuchen",
-      "emptyTitle": "Kein aktivierter Scan-Workflow",
-      "emptyDescription": "Erstelle und aktiviere unter Einstellungen → Automatisierungen zuerst einen Action Flow. Er legt fest, wie Code-Inhalte einer EPD-Nummer, einem Bestandsstatus und bearbeitbaren Eigenschaften zugeordnet werden.",
+      "emptyTitle": "Optionale Abläufe",
+      "emptyDescription": "Für wiederkehrende Aufgaben kannst du einen Ablauf einrichten.",
       "configureWorkflows": "Action Flows konfigurieren",
-      "workflowLabel": "Scan-Workflow"
+      "workflowLabel": "Artikel suchen oder Ablauf wählen"
     },
     "success": {
       "eyebrow": "Bestand aktualisiert",
@@ -720,5 +720,13 @@
       "findExisting": "Nur vorhandene suchen",
       "notSelected": "Nicht ausgewählt"
     }
+  },
+  "lookup": {
+    "title": "Artikel suchen",
+    "stock": "Bestand {{count}}",
+    "missing": "Kein Artikel zu diesem Code gefunden.",
+    "ambiguous": "Mehrere Treffer. Gib die eindeutige Kennung ein.",
+    "error": "Suche fehlgeschlagen. Bitte erneut versuchen.",
+    "help": "Suche einen Artikel per Code, Kamera oder Foto. Für eine Buchung wähle einen Ablauf."
   }
 }

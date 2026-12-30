@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   const auth = await requireSessionPermission(request, "labels.read");
   if (auth.response) return auth.response;
   const rows = await db.execute(
-    sql`SELECT id,name,kind,location,max_width_mm,max_height_mm,tape_width,enabled,agent_version,agent_status,status_checked_at,last_seen_at,last_seen_at>now()-interval '45 seconds' AS online FROM label_printers WHERE organization_id=${auth.identity.organizationId} AND enabled=true ORDER BY name`,
+    sql`SELECT id,name,kind,location,max_width_mm,max_height_mm,tape_width,enabled,opengate,agent_version,agent_status,status_checked_at,last_seen_at,last_seen_at>now()-interval '45 seconds' AS online FROM label_printers WHERE organization_id=${auth.identity.organizationId} AND enabled=true AND pairing_expires_at IS NULL ORDER BY name`,
   );
   return Response.json(
     {
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
         name: p.name, kind: p.kind, location: p.location,
         maxWidthMm: Number(p.max_width_mm), maxHeightMm: Number(p.max_height_mm),
         tape: Number(p.tape_width),
-        enabled: p.enabled,
+        enabled: p.enabled, opengate: p.opengate,
         online: !!p.online,
         telemetry: p.agent_status ?? null, checkedAt: p.status_checked_at ?? null,
         lastSeenAt: p.last_seen_at ?? null, agentVersion: Number(p.agent_version),

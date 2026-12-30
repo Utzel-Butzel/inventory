@@ -10,9 +10,8 @@ import android.content.Intent
 import android.provider.MediaStore
 import android.content.pm.PackageManager
 import android.location.Location
-import android.location.LocationListener
+import androidx.core.location.LocationListenerCompat
 import android.location.LocationManager
-import android.os.Bundle
 import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -98,7 +97,11 @@ import kotlin.coroutines.resumeWithException
     var book by remember { mutableIntStateOf(0) }; var countResource by remember { mutableStateOf<JSONObject?>(null) }; var picker by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { if ((context as? android.app.Activity)?.isChangingConfigurations != true) currentPhotos.forEach { it.file.delete() }; currentTransient?.file?.delete() } }
     LaunchedEffect(Unit) {
-        if (!permission) permissionLauncher.launch(Manifest.permission.CAMERA)
+        // Returning from manual creation should respect the earlier camera choice.
+        if (!permission && !model.cameraPermissionRequested) {
+            model.cameraPermissionRequested = true
+            permissionLauncher.launch(Manifest.permission.CAMERA)
+        }
         try {
             if (api.session.allows("workflows.read")) workflows = api.call("stock/scan-workflows").a("workflows").objects().filter { it.optBoolean("enabled") }
             if (api.session.allows("ai.use", "ai")) countModels = api.call("ai/count-models").a("models").objects()
@@ -116,14 +119,31 @@ import kotlin.coroutines.resumeWithException
         working = true; error = null
         job = scope.launch { try { block() } catch (e: CancellationException) { throw e } catch (e: Exception) { error = e.message } finally { working = false } }
     }
+    var scanVersion by remember { mutableIntStateOf(0) }
+    fun clearMatch() {
+        scanVersion++
+        resource = null
+        unknown = false
+        error = null
+        scanPaused = false
+    }
     fun scan(raw: String, format: String? = null) {
         if (scanPaused || working || raw.isBlank()) return
-        scanPaused = true; code = raw.trim()
+        clearMatch()
+        val version = scanVersion
+        val input = raw.trim()
+        scanPaused = true; code = input
         if (workflow.isNotBlank()) { model.flowCode = code; model.flowCodeType = format; model.flowReview = de.internetderdinge.inventory.FlowReviewState(); navigate("flow/$workflow"); return }
         run {
             require(code.length <= 2048) { L10n.text(R.string.ui_the_code_is_too_long_09ffe78e) }
-            try { resource = api.call("resources/lookup", query = mapOf("code" to code)).o("resource") }
-            catch (e: ApiError) { if (e.status == 404) unknown = true else throw e }
+            try {
+                val match = api.call("resources/lookup", query = mapOf("code" to input)).o("resource")
+                if (version == scanVersion) resource = match
+            } catch (e: ApiError) {
+                if (version == scanVersion) {
+                    if (e.status == 404) unknown = true else throw e
+                }
+            }
         }
     }
     LaunchedEffect(model.pendingCode) { model.pendingCode?.let { model.pendingCode = null; scan(it) } }
@@ -159,8 +179,8 @@ import kotlin.coroutines.resumeWithException
         if (response.resultCode == Activity.RESULT_OK) GmsDocumentScanningResult.fromActivityResultIntent(response.data)?.pages?.map { it.imageUri }?.let { pages -> run { photos = photos + DocumentPDF.create(context, pages) } }
     }
     Page {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { modes.forEach { (key, title) -> FilterChip(mode == key, onClick = { if (!working) { mode = key; result = null; transient?.file?.delete(); transient = null; resource = null; scanPaused = false; unknown = false } }, label = { Text(title) }) } }
-        if (mode == "scan" && workflows.isNotEmpty()) Choice(L10n.text(R.string.ui_workflow_0560f3a1), workflow, listOf("" to L10n.text(R.string.ui_find_item_1e9789c3)) + workflows.map { it.s("id") to it.s("name") }) { if (!working) { workflow = it; model.selectedWorkflow = it; scanPaused = false; resource = null } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { modes.forEach { (key, title) -> FilterChip(mode == key, onClick = { if (!working) { mode = key; result = null; transient?.file?.delete(); transient = null; clearMatch() } }, label = { Text(title) }) } }
+        if (mode == "scan" && workflows.isNotEmpty()) Choice(L10n.text(R.string.ui_workflow_0560f3a1), workflow, listOf("" to L10n.text(R.string.ui_find_item_1e9789c3)) + workflows.map { it.s("id") to it.s("name") }) { if (!working) { workflow = it; model.selectedWorkflow = it; clearMatch() } }
         val image = transient
         if (image != null && mode in listOf("count", "recognize")) {
             val bitmap = remember(image.file.path) { android.graphics.BitmapFactory.decodeFile(image.file.path) }
@@ -182,13 +202,15 @@ import kotlin.coroutines.resumeWithException
         }
         error?.let { Notice(it, true) }
         if (mode == "scan") {
-            TextInput(L10n.text(R.string.ui_enter_code_manually_0162322b), code, { code = it; scanPaused = false })
+            TextInput(L10n.text(R.string.ui_enter_code_manually_0162322b), code, { code = it; clearMatch() })
             Button(enabled = !working && code.isNotBlank(), onClick = { scanPaused = false; scan(code) }) { Text(L10n.text(R.string.ui_check_code_96b96ac4)) }
-            resource?.let { r -> ResourceRow(api, r) { navigate("resource/${r.s("id")}") }
-                if (api.session.allows("stock.manage", "write")) { OutlinedButton(enabled = !model.busy, onClick = { model.run { model.mutate(api, "resources/${r.s("id")}/stock/movements", "POST", obj("delta" to 1, "type" to "receipt"), true); resource = api.call("resources/${r.s("id")}").o("resource") } }) { Text(L10n.text(R.string.ui_1_goods_receipt_1201a43e)) }; TextButton(onClick = { countResource = r; count = "1"; book = -1 }) { Text(L10n.text(R.string.ui_1_goods_issue_190d6da1)) } }
+            resource?.let { r ->
+                val matchedVersion = scanVersion
+                ResourceRow(api, r) { navigate("resource/${r.s("id")}") }
+                if (api.session.allows("stock.manage", "write")) { OutlinedButton(enabled = !model.busy, onClick = { model.run { model.mutate(api, "resources/${r.s("id")}/stock/movements", "POST", obj("delta" to 1, "type" to "receipt"), true); val updated = api.call("resources/${r.s("id")}").o("resource"); if (matchedVersion == scanVersion) resource = updated } }) { Text(L10n.text(R.string.ui_1_goods_receipt_1201a43e)) }; TextButton(onClick = { countResource = r; count = "1"; book = -1 }) { Text(L10n.text(R.string.ui_1_goods_issue_190d6da1)) } }
             }
-            if (unknown) { Notice(L10n.text(R.string.ui_this_code_is_not_assigned_to_an_a19888c1)); if (api.session.allows("inventory.create", "write")) Button(onClick = { mode = "capture"; unknown = false; name = L10n.text(R.string.ui_new_item_c325efcf); if (code.length <= 80) sku = code; if (code.length <= 180) serial = code }) { Text(L10n.text(R.string.ui_create_with_this_code_cfa0de14)) } }
-            if (scanPaused) TextButton(onClick = { scanPaused = false; resource = null; unknown = false; code = "" }) { Text(L10n.text(R.string.ui_scan_another_code_583eca16)) }
+            if (unknown) { Notice(L10n.text(R.string.ui_this_code_is_not_assigned_to_an_a19888c1)); if (api.session.allows("inventory.create", "write")) Button(onClick = { navigate("new/" + android.net.Uri.encode(code.trim())) }) { Text(L10n.text(R.string.ui_create_with_this_code_cfa0de14)) } }
+            if (scanPaused) TextButton(onClick = { clearMatch(); code = "" }) { Text(L10n.text(R.string.ui_scan_another_code_583eca16)) }
         } else {
             if (mode == "video") Button(enabled = !working && photos.size < 12, onClick = {
                 val directory = File(context.cacheDir, "captures").apply { mkdirs() }; val file = File(directory, "video-${uuid()}.mp4"); videoPath = file.path
@@ -294,18 +316,47 @@ import kotlin.coroutines.resumeWithException
         }
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({ if (!disposed) try {
-            provider = future.get(); val selector = if (front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
-            require(provider!!.hasCamera(selector)) { L10n.text(R.string.ui_this_camera_is_unavailable_e801b9dd) }
-            camera = provider!!.bindToLifecycle(owner, selector, live, capture, analysis); onCapture(capture)
+            val cameraProvider = future.get()
+            provider = cameraProvider
+            val selector = if (front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+            require(cameraProvider.hasCamera(selector)) { L10n.text(R.string.ui_this_camera_is_unavailable_e801b9dd) }
+            camera = cameraProvider.bindToLifecycle(owner, selector, live, capture, analysis)
+            onCapture(capture)
             val pinch = android.view.ScaleGestureDetector(context, object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 override fun onScale(detector: android.view.ScaleGestureDetector): Boolean { camera?.cameraInfo?.zoomState?.value?.let { zoom -> camera?.cameraControl?.setZoomRatio((zoom.zoomRatio * detector.scaleFactor).coerceIn(zoom.minZoomRatio, zoom.maxZoomRatio)) }; return true }
             })
+            var tapPoint: MeteringPoint? = null
+            preview.contentDescription = L10n.text(R.string.ui_camera_focus)
+            preview.setOnClickListener {
+                // Keyboard and accessibility clicks focus in the center.
+                val point = tapPoint ?: preview.meteringPointFactory.createPoint(preview.width / 2f, preview.height / 2f)
+                camera?.cameraControl?.startFocusAndMetering(FocusMeteringAction.Builder(point).build())
+            }
             val tap = android.view.GestureDetector(context, object : android.view.GestureDetector.SimpleOnGestureListener() {
-                override fun onSingleTapUp(e: android.view.MotionEvent): Boolean { preview.performClick(); camera?.cameraControl?.startFocusAndMetering(FocusMeteringAction.Builder(preview.meteringPointFactory.createPoint(e.x, e.y)).build()); return true }
+                override fun onSingleTapUp(e: android.view.MotionEvent): Boolean {
+                    tapPoint = preview.meteringPointFactory.createPoint(e.x, e.y)
+                    return true
+                }
             })
-            preview.setOnTouchListener { _, e -> pinch.onTouchEvent(e); tap.onTouchEvent(e); true }
+            preview.setOnTouchListener { view, event ->
+                pinch.onTouchEvent(event)
+                tap.onTouchEvent(event)
+                if (tapPoint != null) {
+                    view.performClick()
+                    tapPoint = null
+                }
+                true
+            }
         } catch (e: Exception) { onError(e.message ?: L10n.text(R.string.ui_could_not_start_camera_09b65c3f)) } }, ContextCompat.getMainExecutor(context))
-        onDispose { disposed = true; analysis.clearAnalyzer(); provider?.unbind(live, capture, analysis); scanner.close(); executor.shutdown() }
+        onDispose {
+            disposed = true
+            preview.setOnTouchListener(null)
+            preview.setOnClickListener(null)
+            analysis.clearAnalyzer()
+            provider?.unbind(live, capture, analysis)
+            scanner.close()
+            executor.shutdown()
+        }
     }
 }
 private fun barcodeFormat(format: Int): String? = mapOf(Barcode.FORMAT_QR_CODE to "qr_code", Barcode.FORMAT_EAN_13 to "ean_13", Barcode.FORMAT_EAN_8 to "ean_8", Barcode.FORMAT_UPC_A to "upc_a", Barcode.FORMAT_UPC_E to "upc_e", Barcode.FORMAT_CODE_128 to "code_128", Barcode.FORMAT_DATA_MATRIX to "data_matrix", Barcode.FORMAT_PDF417 to "pdf417", Barcode.FORMAT_AZTEC to "aztec", Barcode.FORMAT_CODE_39 to "code_39", Barcode.FORMAT_CODE_93 to "code_93", Barcode.FORMAT_CODABAR to "codabar", Barcode.FORMAT_ITF to "itf")[format]
@@ -319,11 +370,8 @@ private suspend fun ImageCapture.takePhoto(context: android.content.Context, fil
 private suspend fun currentLocation(context: android.content.Context): Location = withTimeout(15_000) {
     suspendCancellableCoroutine { c ->
         val manager = context.getSystemService(LocationManager::class.java)
-        val listener = object : LocationListener {
+        val listener = object : LocationListenerCompat {
             override fun onLocationChanged(location: Location) { manager.removeUpdates(this); if (c.isActive) c.resume(location) }
-            override fun onProviderEnabled(provider: String) = Unit
-            override fun onProviderDisabled(provider: String) = Unit
-            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
         }
         c.invokeOnCancellation { manager.removeUpdates(listener) }
         val provider = if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER

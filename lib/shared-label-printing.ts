@@ -100,7 +100,7 @@ export async function enqueueSharedPrint(
   return db.transaction(async (tx) => {
     // The printer row serializes enqueue limits and dispatch for this device.
     const [printer] = await tx.execute(
-      sql`SELECT * FROM label_printers WHERE id=${input.printerId} AND organization_id=${identity.organizationId} AND enabled=true FOR UPDATE`,
+      sql`SELECT * FROM label_printers WHERE id=${input.printerId} AND organization_id=${identity.organizationId} AND enabled=true AND pairing_expires_at IS NULL FOR UPDATE`,
     );
     if (!printer) throw new PrintFailure("Printer not found.", 404);
     if ((printer.kind ?? "ptouch") !== (isPdf ? "system" : "ptouch"))
@@ -127,7 +127,7 @@ export async function enqueueSharedPrint(
     }
     const observation = printerTelemetrySchema.safeParse(printer.agent_status);
     const deviceState = effectivePrinterState(!!printer.last_seen_at && Date.now() - new Date(String(printer.last_seen_at)).getTime() < 45_000, observation.success ? observation.data : null, printer.status_checked_at ? String(printer.status_checked_at) : null);
-    if (["offline", "unreachable", "error"].includes(deviceState))
+    if (["offline", "unreachable", "error"].includes(deviceState) || (printer.opengate && deviceState === "unknown"))
       throw new PrintFailure("Printer is not reachable. Check the selected computer and printer before submitting.", 409);
     if (observation.success && observation.data.tape != null && ["ready", "busy"].includes(deviceState) && "tape" in input && input.tape !== observation.data.tape)
       throw new PrintFailure("The tape reported by the printer does not match the label.", 409);
@@ -154,7 +154,7 @@ export async function agentPrinter(request: Request) {
     ?.match(/^Bearer (iprt_[A-Za-z0-9_-]{43})$/)?.[1];
   if (!token) throw new PrintFailure("Unauthorized", 401);
   const [printer] = await db.execute(
-    sql`SELECT p.* FROM label_printers p JOIN organizations o ON o.id=p.organization_id WHERE p.token_hash=${printHash(token)} AND p.enabled=true AND o.is_read_only=false`,
+    sql`SELECT p.* FROM label_printers p JOIN organizations o ON o.id=p.organization_id WHERE p.token_hash=${printHash(token)} AND p.enabled=true AND p.pairing_expires_at IS NULL AND o.is_read_only=false`,
   );
   if (!printer) throw new PrintFailure("Unauthorized", 401);
   return printer;

@@ -88,5 +88,9 @@
     "furniture": "Möbel",
     "object": "Objekte",
     "other": "Sonstiges"
-  }
+  },
+  "incoming": "Offene Lieferungen",
+  "overdue": "Überfällige Lieferungen",
+  "outstanding_one": "{{value}} Einheit ausstehend",
+  "outstanding_other": "{{value}} Einheiten ausstehend"
 }

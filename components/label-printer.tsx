@@ -141,7 +141,7 @@ export function LabelPrinter({ canWrite = false, canManagePrinters = false, canD
   const selectedPrinter = printTarget === "shared" ? sharedPrinter : printer;
   const [sharedProfile, setSharedProfile] = useState<SharedPrinter | null>(null);
   const sharedState = sharedProfile ? effectivePrinterState(sharedProfile.online, sharedProfile.telemetry, sharedProfile.checkedAt) : "offline";
-  const sharedUnavailable = printTarget === "shared" && (!sharedProfile || ["offline", "unreachable", "error"].includes(sharedState));
+  const sharedUnavailable = printTarget === "shared" && (!sharedProfile || (sharedProfile.opengate && sharedState === "unknown") || ["offline", "unreachable", "error"].includes(sharedState));
   const outputName = printTarget === "shared" ? sharedProfile?.name : printTarget === "ptouch" ? printer : null;
   const isRasterPrint = printTarget === "ptouch" || (printTarget === "shared" && sharedProfile?.kind === "ptouch");
   const [media, setMedia] = useState<PrintMedia>(DEFAULT_PRINT_MEDIA);
@@ -332,11 +332,16 @@ export function LabelPrinter({ canWrite = false, canManagePrinters = false, canD
   }, [initialResourceId, initialUnitId, t]);
 
   const selectedIds = useMemo(() => new Set(selected.keys()), [selected]);
+  // The built-in 24 mm photo template cannot print items without a cover.
+  // Choose the compact QR layout for the whole series if one photo is missing.
+  const gateSelected = printTarget === "shared" && sharedProfile?.opengate;
+  const withPhoto = tape === 24 && (!gateSelected || (selected.size > 0 &&
+    Array.from(selected.values()).every(resource => !!resource.cover?.url)));
   const ptouchSetup = useMemo<LabelSetupDto>(() => ({
-    id: "ptouch-preset", name: t(tape === 24 ? "direct.photoPreset" : "direct.preset", { tape }), widthMm: tape === 24 ? 80 : 56,
-    heightMm: tape === 24 ? 18 : Math.floor(ptouchPrintableDots(tape) / PTOUCH_PIXELS_PER_MM * 10) / 10,
+    id: "ptouch-preset", name: t(withPhoto ? "direct.photoPreset" : "direct.preset", { tape }), widthMm: withPhoto ? 80 : 56,
+    heightMm: withPhoto ? 18 : Math.floor(ptouchPrintableDots(tape) / PTOUCH_PIXELS_PER_MM * 10) / 10,
     revision: 1, createdAt: "", updatedAt: "",
-    elements: tape === 24 ? [
+    elements: withPhoto ? [
       { type: "qr", x: 3.125, y: 0, width: 22.5, height: 100, visible: true, quietZoneModules: 0 },
       { type: "name", x: 30, y: 100 / 90, width: 46.25, height: 530 / 9, visible: true, fontSizeMm: 5.6, minFontSizeMm: 3.5, fontFamily: "barlow-semi-condensed", lineHeight: 0.92, textOverflow: "shrink" },
       { type: "subtitle", x: 30, y: 60, width: 46.25, height: 220 / 9, visible: true, fontSizeMm: 3.3, minFontSizeMm: 1.5, fontFamily: "barlow-semi-condensed", lineHeight: 1, textOverflow: "shrink" },
@@ -347,7 +352,7 @@ export function LabelPrinter({ canWrite = false, canManagePrinters = false, canD
       { type: "subtitle", x: 32, y: 52, width: 66, height: 22, visible: true, fontSizeMm: 2.2, minFontSizeMm: 1.5, fontFamily: "sans", textOverflow: "shrink" },
       { type: "identifier", x: 32, y: 78, width: 66, height: 20, visible: true, fontSizeMm: 2.2, minFontSizeMm: 1.4, textOverflow: "shrink" },
     ],
-  }), [t, tape]);
+  }), [t, tape, withPhoto]);
   const availableSetups = useMemo(() => isRasterPrint ? [ptouchSetup, ...setups] : setups, [isRasterPrint, ptouchSetup, setups]);
   const activeSetup = useMemo(
     () => {
@@ -877,14 +882,24 @@ export function LabelPrinter({ canWrite = false, canManagePrinters = false, canD
           <LabelHelp>{t("shared.localCancelHelp")}</LabelHelp>
         </div> : null}
         {printTarget === "ptouch" ? <details className="mt-3 text-xs leading-5 text-muted"><summary className="cursor-pointer">{t("printer.title")}</summary><p>{t("direct.help", { height: (ptouchPrintableDots(tape) / PTOUCH_PIXELS_PER_MM).toFixed(1) })} <a href="https://qz.io/download/" target="_blank" rel="noreferrer" className="underline">{t("direct.download")}</a></p></details> : null}
-        {printTarget === "shared" && workspaceReady ? <SharedLabelPrinter canManage={canManagePrinters} printerId={sharedPrinter} disabled={preparingPrint} onSelect={p=>{setSharedProfile(p); if (p) { setSharedPrinter(p.id); if (p.kind === "ptouch") setTape(p.tape); } else setSharedPrinter("");}} /> : null}
+        {printTarget === "shared" && workspaceReady ? (
+          <SharedLabelPrinter canManage={canManagePrinters} printerId={sharedPrinter} disabled={preparingPrint}
+            onSelect={p => {
+              if (p?.opengate && p.id !== sharedProfile?.id && (!activeSetup ||
+                Math.round(activeSetup.heightMm * PTOUCH_PIXELS_PER_MM) > ptouchPrintableDots(p.tape)))
+                setSetupId("ptouch-preset");
+              setSharedProfile(p);
+              setSharedPrinter(p?.id ?? "");
+              if (p?.kind === "ptouch") setTape(p.tape);
+            }} />
+        ) : null}
 
 
         {!isRasterPrint ? <LabelPrintMedia value={media} onChange={setMedia} disabled={preparingPrint} onTest={calibrationPage} /> : null}
         {printSuccess ? <p role="status" className="mt-3 text-sm text-brand">{t(printTarget === "shared" ? "shared.sent" : "direct.sent")}</p> : null}
       </Card>
       {workspaceReady ? <SharedPrintJobs /> : null}
-      {workspaceReady && canManagePrinters && printTarget !== "browser" && selectedPrinter ? <PrinterSpoolQueue key={`${printTarget}:${selectedPrinter}`} remoteId={printTarget === "shared" ? sharedPrinter : undefined} name={printTarget === "shared" ? sharedProfile?.name ?? sharedPrinter : printer} /> : null}
+      {workspaceReady && canManagePrinters && printTarget !== "browser" && (printTarget !== "shared" || (sharedProfile && !sharedProfile.opengate)) && selectedPrinter ? <PrinterSpoolQueue key={`${printTarget}:${selectedPrinter}`} remoteId={printTarget === "shared" ? sharedPrinter : undefined} name={printTarget === "shared" ? sharedProfile?.name ?? sharedPrinter : printer} /> : null}
 
       {setupHasQrImageOverlap || selectionError || printError ? (
         <p

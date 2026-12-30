@@ -103,7 +103,8 @@
       "technicalDetails": "Technische Details"
     },
     "subtitle": "Subtitle",
-    "subtitlePlaceholder": "Optional, z. B. 18 V · inkl. Akku und Ladegerät"
+    "subtitlePlaceholder": "Optional, z. B. 18 V · inkl. Akku und Ladegerät",
+    "more": "Untertitel und Links"
   },
   "customFields": {
     "title": "Benutzerdefinierte Felder",
@@ -831,5 +832,17 @@
     "delete": "Eintrag konnte nicht gelöscht werden.",
     "automaticAi": "Der Eintrag wurde gespeichert, aber ein automatischer KI-Schritt ist fehlgeschlagen. Du kannst ihn hier erneut starten.",
     "aiSettings": "Die KI-Vorgaben müssen vor dem Speichern geladen werden."
+  },
+  "retry": {
+    "leave": "Der Eintrag ist gespeichert. Hochladen der ausstehenden Dateien abbrechen?",
+    "discard": "Ungespeicherte Eingaben verwerfen? Mit „Abbrechen“ weiter bearbeiten.",
+    "media": "Eintrag gespeichert. Die Dateien konnten nicht bestätigt werden. Du kannst den Upload hier wiederholen.",
+    "unknown": "Keine Bestätigung vom Server. Prüfe den Speicherstand mit derselben Anfrage.",
+    "files": "Dateien erneut hochladen",
+    "open": "Zum Eintrag",
+    "check": "Speichern erneut prüfen",
+    "continue": "Weiter bearbeiten",
+    "drop": "Verwerfen",
+    "discardTitle": "Ungespeicherte Eingaben verwerfen?"
   }
 }

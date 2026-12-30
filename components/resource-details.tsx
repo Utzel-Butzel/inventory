@@ -588,6 +588,20 @@ export function ResourceDetails({
     }
   }, [resourceId, selectedLanguage, t]);
 
+  const lastOpened = useRef<string | null>(null);
+  useEffect(() => {
+    if (!resource || loading || lastOpened.current === resource.id) return;
+    const frame = requestAnimationFrame(() => {
+      lastOpened.current = resource.id;
+      if (location.hash) {
+        document.getElementById(location.hash.slice(1))?.scrollIntoView();
+      } else {
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loading, resource]);
+
   useEffect(() => {
     void loadResource();
   }, [loadResource]);
@@ -744,7 +758,7 @@ export function ResourceDetails({
       <header className="mb-6 flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-semibold text-foreground sm:text-4xl">
+            <h1 className="min-w-0 break-words text-3xl font-semibold text-foreground sm:text-4xl">
               <ResourceTitle resource={resource} />
             </h1>
             <span
@@ -753,6 +767,11 @@ export function ResourceDetails({
               {statusLabel(resource.status)}
             </span>
           </div>
+          <p className="mt-2 break-words text-sm font-medium text-muted-strong">
+            {[resource.sku || resource.barcode || resource.serialNumber, !isRoom && t("item.units", {
+              count: resource.quantity, value: integer.format(resource.quantity),
+            }), resource.location].filter(Boolean).join(" · ")}
+          </p>
           {resource.slugs.length ? (
             <div className="mt-2 flex flex-wrap gap-1.5" aria-label={resourceT("details.slugs")}>
               {resource.slugs.map((slug, index) => (
@@ -969,15 +988,10 @@ export function ResourceDetails({
               </div>
             ) : (
               <div
-                className={`grid place-items-center bg-gradient-to-br from-success-soft to-surface-muted text-muted ${
-                  isRoom ? "aspect-[3/2]" : "aspect-square"
-                }`}
-              >
-                {isRoom ? (
-                  <Rotate3d className="size-14" strokeWidth={1.25} />
-                ) : (
-                  <Box className="size-14" strokeWidth={1.25} />
-                )}
+                className="flex items-center gap-3 bg-surface-muted p-4 text-sm text-muted">
+                {isRoom ? <Rotate3d className="size-6" /> : <Box className="size-6" />}
+                {t("details.noArticleImage")}
+                {canEdit && <Link className="ml-auto text-brand underline" href={`/inventory/${primaryReference}/edit`}>{t("details.addArticleImage")}</Link>}
               </div>
             )}
           </section>

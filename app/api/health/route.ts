@@ -3,6 +3,7 @@ import path from "node:path";
 import { sql } from "drizzle-orm";
 
 import { db } from "@/lib/db";
+import { localStorageRoot } from "@/lib/local-storage-path";
 import { getStorageProvider } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -26,10 +27,7 @@ export async function GET() {
     }
 
     if (getStorageProvider() === "local") {
-      const uploadDirectory = path.resolve(
-        process.env.STORAGE_LOCAL_PATH ?? path.join(process.cwd(), "data/uploads"),
-      );
-      await access(uploadDirectory, constants.R_OK | constants.W_OK);
+      await access(localStorageRoot(), constants.R_OK | constants.W_OK);
     } else if (!process.env.OPENINARY_BASE_URL || !process.env.OPENINARY_API_KEY) {
       throw new Error("Openinary storage is not configured.");
     }

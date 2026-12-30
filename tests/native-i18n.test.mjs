@@ -18,6 +18,7 @@ test("native language resources are complete and generated from the shared catal
 });
 
 test("every native translation reference exists in both languages", async () => {
+  const androidKeys = new Set();
   for (const [directory, extension] of [
     ["ios/Inventory/Inventory/", ".swift"],
     ["android/app/src/main/java/", ".kt"],
@@ -30,6 +31,7 @@ test("every native translation reference exists in both languages", async () => 
       for (const match of references) {
         const key = match[1] ?? match[2];
         assert.ok(catalog[key], `${file}: unknown translation ${key}`);
+        if (extension === ".kt") androidKeys.add(key);
       }
       const neutral = new Set(["OK", "SKU", "GPS", "Inventory", "Android", "English", "Deutsch", "Apple Object Capture"]);
       const labels = source.matchAll(/(?:Text|Button|Label|Section|TextField|Heading|TextInput|LinkRow|Notice|Empty|Confirm|FormDialog|Choice|navigationTitle|accessibilityLabel)\("((?:\\.|[^"\\])*)"/g);
@@ -39,6 +41,12 @@ test("every native translation reference exists in both languages", async () => 
         assert.ok(neutral.has(value), `${file}: untranslated native interface text: ${value}`);
       }
     }
+  }
+  for (const qualifier of ["values", "values-en", "values-de"]) {
+    const xml = await readFile(new URL(`android/app/src/main/res/${qualifier}/strings.xml`, root), "utf8");
+    const generated = new Set([...xml.matchAll(/<string name="(\w+)"/g)].map((match) => match[1]));
+    for (const key of androidKeys) assert.ok(generated.has(key), `${qualifier}: missing ${key}`);
+    assert.ok(generated.size < Object.keys(catalog).length, "Android should exclude iOS-only strings");
   }
 });
 
@@ -54,9 +62,11 @@ test("native system permission dialogs and app language declarations cover DE an
       assert.ok(strings.includes(`"${key}" = "`), `${language}: ${key}`);
     }
   }
-  const locales = await readFile(new URL("android/app/src/main/res/xml/locales_config.xml", root), "utf8");
-  assert.match(locales, /android:name="en"/);
-  assert.match(locales, /android:name="de"/);
+  const resources = await readFile(new URL("android/app/src/main/res/resources.properties", root), "utf8");
+  assert.match(resources, /^unqualifiedResLocale=en$/m);
+  const gradle = await readFile(new URL("android/app/build.gradle.kts", root), "utf8");
+  assert.match(gradle, /generateLocaleConfig\s*=\s*true/);
+  assert.match(gradle, /localeFilters\s*\+=\s*listOf\("en", "de"\)/);
   const project = await readFile(new URL("ios/Inventory/Inventory.xcodeproj/project.pbxproj", root), "utf8");
   assert.match(project, /developmentRegion = en;/);
 });

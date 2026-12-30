@@ -87,7 +87,9 @@ function tradeOrderDefaults(contactId = ""): TradeOrderForm {
   };
 }
 
-export function OrdersManager({ type = "purchase", purchaseResourceId }: { type?: OrderType; purchaseResourceId?: string }) {
+type OrderAccess = { canManage: boolean; canReadContacts: boolean };
+
+export function OrdersManager({ type = "purchase", purchaseResourceId, deliveries, ...access }: OrderAccess & { type?: OrderType; purchaseResourceId?: string; deliveries?: "incoming" | "late" }) {
   const { t } = useT("orders");
   const tabs: Array<{
     type: OrderType;
@@ -123,15 +125,17 @@ export function OrdersManager({ type = "purchase", purchaseResourceId }: { type?
         })}
       </Card>
       {type === "purchase" ? (
-        <PurchaseOrdersManager key={purchaseResourceId ?? "all"} resourceId={purchaseResourceId} />
+        <PurchaseOrdersManager {...access} key={purchaseResourceId ?? deliveries ?? "all"} deliveries={deliveries} resourceId={purchaseResourceId} />
       ) : (
-        <TradeOrdersManager key={type} type={type} />
+        <TradeOrdersManager {...access} key={type} type={type} />
       )}
     </div>
   );
 }
 
-function TradeOrdersManager({ type }: { type: TradeOrderType }) {
+function TradeOrdersManager({ type, canManage, canReadContacts }: OrderAccess & { type: TradeOrderType }) {
+  const canCreate = canManage && canReadContacts;
+  const [contactsFailed, setContactsFailed] = useState(false);
   const { t, i18n } = useT("orders");
   const locale = i18n.resolvedLanguage ?? i18n.language ?? "de";
   const list = useListView("orders." + type, { sort: "orderedAt", direction: "desc", filters: { status: "all" } });
@@ -185,26 +189,31 @@ function TradeOrdersManager({ type }: { type: TradeOrderType }) {
     else setLoading(true);
     setError(null);
     try {
-      const [orderPayload, contactPayload] = await Promise.all([
-        fetchJson<{ orders: Order[] }>(`/api/v1/orders?type=${type}&limit=100`, {
-          cache: "no-store",
-        }),
-        fetchJson<{ contacts: Contact[] }>("/api/v1/contacts?role=customer", {
-          cache: "no-store",
-        }),
-      ]);
+      const orderPayload = await fetchJson<{ orders: Order[] }>(`/api/v1/orders?type=${type}&limit=100`, { cache: "no-store" });
       setOrders(orderPayload.orders ?? []);
-      setContacts(contactPayload.contacts ?? []);
-      if (!getValues("contactId")) {
-        setValue("contactId", contactPayload.contacts?.[0]?.id ?? "");
-      }
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : t("errors.load"));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [getValues, setValue, t, type]);
+  }, [t, type]);
+
+  useEffect(() => {
+    if (!formOpen || !canCreate) return;
+    const controller = new AbortController();
+    setContactsFailed(false);
+    void fetchJson<{ contacts: Contact[] }>("/api/v1/contacts?role=customer", {
+      cache: "no-store", signal: controller.signal,
+    }).then(({ contacts }) => {
+      if (controller.signal.aborted) return;
+      setContacts(contacts);
+      if (!getValues("contactId")) setValue("contactId", contacts[0]?.id ?? "");
+    }).catch(() => {
+      if (!controller.signal.aborted) { setContacts([]); setContactsFailed(true); }
+    });
+    return () => controller.abort();
+  }, [canCreate, formOpen, getValues, setValue]);
 
   useEffect(() => {
     void load();
@@ -519,10 +528,10 @@ function TradeOrdersManager({ type }: { type: TradeOrderType }) {
             <RefreshCw className={cn("size-4", refreshing && "animate-spin")} />
             {t("actions.refresh")}
           </Button>
-          <Button onClick={() => setFormOpen((current) => !current)}>
+          {canCreate && <Button onClick={() => setFormOpen((current) => !current)}>
             {formOpen ? <X className="size-4" /> : <Plus className="size-4" />}
             {formOpen ? t("actions.close") : t("actions.new")}
-          </Button>
+          </Button>}
         </div>
       </header>
 
@@ -542,7 +551,8 @@ function TradeOrdersManager({ type }: { type: TradeOrderType }) {
         ) : null}
       </div>
 
-      {formOpen ? (
+      {canCreate && formOpen && contactsFailed && <Alert tone="danger">{t("errors.contactsUnavailable")}</Alert>}
+      {canCreate && formOpen ? (
         <Card className="overflow-visible p-0">
           <form onSubmit={(event) => void handleSubmit(create)(event)} noValidate>
             <div className="grid gap-4 border-b border-border p-4 sm:grid-cols-2 lg:grid-cols-4 lg:p-5">
@@ -628,17 +638,17 @@ function TradeOrdersManager({ type }: { type: TradeOrderType }) {
                       {order.note ? <p className="border-b border-border px-5 py-3 text-xs text-muted">{order.note}</p> : null}
                       <div className="divide-y divide-border">
                         {order.lines.map((line) => {
-                          const canIssue =
+                          const canIssue = canManage &&
                             line.openQuantity > 0 &&
                             (type === "sale"
                               ? ["confirmed", "partially-fulfilled"].includes(order.status)
                               : ["reserved", "partially-issued"].includes(order.status));
-                          const canReturn =
+                          const canReturn = canManage &&
                             line.openReturnQuantity > 0 &&
                             (type === "sale"
                               ? ["partially-fulfilled", "fulfilled", "partially-returned"].includes(order.status)
                               : ["partially-issued", "issued", "partially-returned", "overdue"].includes(order.status));
-                          const canReserve =
+                          const canReserve = canManage &&
                             line.openReservationQuantity > 0 &&
                             (type === "sale"
                               ? ["confirmed", "partially-fulfilled"].includes(order.status)
@@ -684,7 +694,7 @@ function TradeOrdersManager({ type }: { type: TradeOrderType }) {
                                   </p>
                                 ) : <span />}
                                 <div className="flex flex-wrap justify-end gap-2">
-                                  {line.trackingMode === "serialized" ? (
+                                  {canManage && line.trackingMode === "serialized" ? (
                                     <Button
                                       size="sm"
                                       variant="secondary"
@@ -702,7 +712,7 @@ function TradeOrdersManager({ type }: { type: TradeOrderType }) {
                                 </div>
                               </div>
 
-                              {unitPanelOpen ? (
+                              {canManage && unitPanelOpen ? (
                                 <div className="border-t border-border bg-surface-subtle px-4 py-4 sm:px-5">
                                   {unitPanelLoading ? (
                                     <div className="grid gap-3 sm:grid-cols-2">
@@ -802,7 +812,7 @@ function TradeOrdersManager({ type }: { type: TradeOrderType }) {
                           );
                         })}
                       </div>
-                      {type === "sale" ? (
+                      {canManage && type === "sale" ? (
                         <SalesShipments
                           order={order}
                           locale={locale}
@@ -811,7 +821,7 @@ function TradeOrdersManager({ type }: { type: TradeOrderType }) {
                           reportNotice={setNotice}
                         />
                       ) : null}
-                      {!order.lines.some((line) => line.fulfilledQuantity > 0) && order.status !== "cancelled" ? <div className="flex justify-end border-t border-border px-5 py-3"><Button size="sm" variant="ghost" onClick={() => void cancel(order)}><X className="size-3.5" />{t("actions.cancelOrder")}</Button></div> : null}
+                      {canManage && !order.lines.some((line) => line.fulfilledQuantity > 0) && order.status !== "cancelled" ? <div className="flex justify-end border-t border-border px-5 py-3"><Button size="sm" variant="ghost" onClick={() => void cancel(order)}><X className="size-3.5" />{t("actions.cancelOrder")}</Button></div> : null}
                     </div>
                   ) : null}
                 </article>
@@ -819,7 +829,7 @@ function TradeOrdersManager({ type }: { type: TradeOrderType }) {
             })}
           </div>
         ) : (
-          <EmptyState className="min-h-72" icon={<ArrowDownToLine className="size-5" />} title={t(`empty.${type}Title`)} description={t(`empty.${type}Description`)} action={<Button variant="secondary" onClick={() => setFormOpen(true)}><Plus className="size-4" />{t("actions.new")}</Button>} />
+          <EmptyState className="min-h-72" icon={<ArrowDownToLine className="size-5" />} title={t(`empty.${type}Title`)} description={canCreate ? t(`empty.${type}Description`) : t("empty.viewOnly")} action={canCreate && <Button variant="secondary" onClick={() => setFormOpen(true)}><Plus className="size-4" />{t("actions.new")}</Button>} />
         )}
       </Card>
       </ListViewResults>

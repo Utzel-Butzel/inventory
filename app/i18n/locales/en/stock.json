@@ -206,12 +206,15 @@
       "validAcquisitionDate": "Choose a valid acquisition date and time.",
       "metadataObject": "Advanced metadata must be a JSON object.",
       "createUnits": "Unable to register the units.",
-      "onlyAvailable": "Only available units can be moved into another status.",
+      "onlyAvailable": "At most {{quantity}} available",
       "validBookingDate": "Choose a valid effective date and time.",
       "updateUnit": "Unable to update the unit.",
       "updateMovement": "Unable to update the stock movement.",
       "deleteMovement": "Unable to delete the stock movement.",
       "validCount": "Enter a whole counted quantity between 0 and 2,000,000,000.",
+      "balanceChanged": "The balance has changed. Check the updated quantity and confirm again.",
+      "uncertain": "Confirmation was interrupted. Check the same booking again. It will only be applied once.",
+      "verifyBooking": "Check booking",
       "countChanged": "Stock changed during the count. The current balance has been refreshed. Review the difference and confirm the count again.",
       "deleteUnit": "Unable to delete the unit.",
       "deleteUnitLinked": "This unit is linked to an order, loan, reservation, or assembly. It cannot be deleted because the associated history must be retained."
@@ -226,7 +229,9 @@
       "movementUpdated": "Stock movement updated.",
       "movementDeleted": "Stock movement deleted.",
       "counted": "Count recorded. New balance: {{quantity}}.",
-      "unitDeleted": "Unit {{code}} deleted."
+      "unitDeleted": "Unit {{code}} deleted.",
+      "removed": "Removed {{quantity}} · Stock {{balance}}",
+      "added": "Added {{quantity}} · Stock {{balance}}"
     },
     "confirm": {
       "switchSerialized": "Switching to serialized tracking requires registering individual unit IDs. Continue?",
@@ -341,6 +346,8 @@
       "change": "Change",
       "balance": "Balance",
       "photoAssisted": "Photo-assisted count",
+      "postedAt": "Posted at",
+      "eventDate": "Event date",
       "stockUpdate": "Stock update",
       "locationUnit": "Location / unit",
       "contact": "Contact",
@@ -354,7 +361,9 @@
       "emptyTitle": "No movements yet",
       "noMovements": "Book the first stock movement to start the audit trail.",
       "noMatches": "No movements match this filter.",
-      "bulkEstimateNote": "Uncalibrated visual quantity estimate: {{count}} pieces; plausible range {{lower}}–{{upper}}. Model: {{model}}. Accuracy not validated."
+      "bulkEstimateNote": "Uncalibrated visual quantity estimate: {{count}} pieces; plausible range {{lower}}–{{upper}}. Model: {{model}}. Accuracy not validated.",
+      "opening": "Opening balance",
+      "delivery": "Purchase order received"
     },
     "settings": {
       "title": "Stock settings",
@@ -637,6 +646,7 @@
       "createOrder": "Create order",
       "creating": "Creating…",
       "receive": "Receive",
+      "writeDenied": "You do not have permission to receive this delivery.",
       "receiveIntoStock": "Receive into stock",
       "receiving": "Receiving…",
       "close": "Close",
@@ -715,7 +725,9 @@
       "open": "Open",
       "all": "All",
       "received": "Received",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "incoming": "Pending deliveries",
+      "late": "Overdue deliveries"
     },
     "status": {
       "draft": "Draft",
@@ -765,6 +777,7 @@
     },
     "empty": {
       "noOrdersTitle": "No purchase orders yet",
+      "noOrdersReadOnly": "Your organization’s purchase orders will appear here. You have read-only access.",
       "noOrdersDescription": "Create the first purchase order to start tracking incoming stock.",
       "noItemOrdersTitle": "No purchase orders for this item",
       "noMatchesTitle": "No matching purchase orders",

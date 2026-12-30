@@ -316,6 +316,12 @@ struct InternalRequestsView: View {
 private struct InternalRequestCreateView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var state: AppState
+    @State private var initialStart: Date
+    @State private var confirmDiscard = false
+    private var hasChanges: Bool {
+        startsAt != initialStart || dueAt != initialStart.addingTimeInterval(8 * 60 * 60)
+            || !note.isEmpty || delivery != nil || !lines.isEmpty
+    }
     @State private var startsAt: Date
     @State private var dueAt: Date
     @State private var note = ""
@@ -336,6 +342,7 @@ private struct InternalRequestCreateView: View {
             second: 0,
             of: tomorrow
         ) ?? tomorrow
+        _initialStart = State(initialValue: start)
         _startsAt = State(initialValue: start)
         _dueAt = State(initialValue: start.addingTimeInterval(8 * 60 * 60))
         self.onCreated = onCreated
@@ -445,7 +452,7 @@ private struct InternalRequestCreateView: View {
                     }
             }
 
-            if let validationMessage {
+            if !lines.isEmpty, let validationMessage {
                 Section {
                     Label(validationMessage, systemImage: "exclamationmark.triangle")
                         .font(.caption)
@@ -456,9 +463,16 @@ private struct InternalRequestCreateView: View {
         .navigationTitle(L10n.text("ui_new_request_d6b3176f"))
         .navigationBarTitleDisplayMode(.inline)
         .disabled(creating)
+        .interactiveDismissDisabled(creating || hasChanges)
+        .alert(L10n.text("ux_discard_question"), isPresented: $confirmDiscard) {
+            Button(L10n.text("ux_discard"), role: .destructive) { dismiss() }
+            Button(L10n.text("ui_continue_editing_4ec78c78"), role: .cancel) {}
+        }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button(L10n.text("ui_cancel_f7ff1178")) { dismiss() }
+                Button(L10n.text("ui_cancel_f7ff1178")) {
+                    if hasChanges { confirmDiscard = true } else { dismiss() }
+                }
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button(L10n.text("ui_send_079bef4e")) { Task { await submit() } }

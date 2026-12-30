@@ -1,11 +1,12 @@
 "use client";
 
+import { newOperationKey } from "@/lib/client-operation-key";
 import { localDateTime } from "@/lib/client-formatters";
 
-import { useEffect, useMemo, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 
 import { type QuantityCountResult } from "@/components/photo-count-capture";
-import { fetchJson } from "@/lib/client-types";
+import { ApiRequestError, fetchJson } from "@/lib/client-types";
 import { hasPurchaseUnit } from "@/lib/stock-quantity-units";
 
 import {
@@ -24,8 +25,11 @@ import type {
 
 import { buildStockCountPayload, buildStockMovementPayload, type StockBookingTask } from "./movement-form";
 
+type Attempt = { key: string; payload: MovementPayload; endpoint: string };
+
 type StockMovementsOptions = StockMutationContext & {
   allowNegativeStock: boolean;
+  onBooked: () => void;
   initialTask?: StockBookingTask;
   movementForm: MovementForm;
   setMovementForm: Dispatch<SetStateAction<MovementForm>>;
@@ -41,6 +45,7 @@ export function useStockMovements({
   numberFormat,
   t,
   allowNegativeStock,
+  onBooked,
   initialTask = "receipt",
   movementForm,
   setMovementForm,
@@ -48,6 +53,9 @@ export function useStockMovements({
   const [task, setTask] = useState<StockBookingTask>(initialTask);
   const [direction, setDirection] = useState<"in" | "out">(initialTask === "issue" ? "out" : "in");
   const [pendingMovement, setPendingMovement] = useState<MovementPayload | null>(null);
+  const sending = useRef(false);
+  const [unconfirmed, setUnconfirmed] = useState<Attempt | null>(null);
+  const retry = unconfirmed?.endpoint === endpoint ? unconfirmed : null;
   const [postingMovement, setPostingMovement] = useState(false);
   const [editingMovementId, setEditingMovementId] = useState<string | null>(
     null,
@@ -156,41 +164,43 @@ export function useStockMovements({
   }
 
   async function postMovement(payload: MovementPayload) {
+    if (sending.current) return;
+    // Keep both the request body and key stable until the outcome is known.
+    const attempt = retry ?? { key: newOperationKey(), payload, endpoint };
+    sending.current = true;
     setPostingMovement(true);
     setError(null);
     setNotice(null);
     try {
-      await fetchJson(`${endpoint}/movements`, {
+      const booked = await fetchJson<{ resource: { quantity: number } }>(`${endpoint}/movements`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        headers: { "Content-Type": "application/json", "Idempotency-Key": attempt.key },
+        body: JSON.stringify(attempt.payload),
       });
+      if (!booked?.resource) throw new Error("Missing booking response");
+      setUnconfirmed(null);
       setPendingMovement(null);
       setMovementForm({ ...defaultMovementForm(direction),
         ...(task === "count" ? { quantity: "", type: "adjustment", reason: t("resource.booking.tasks.count") } : {}),
       });
       await loadStock(true);
-      setNotice(
-        payload.expectedQuantity !== undefined
-          ? t("resource.notices.counted", { quantity: numberFormat.format(payload.expectedQuantity + payload.delta) })
-          : payload.delta > 0
-          ? t("resource.notices.bookedIn", {
-            quantity: quantityLabel(payload.delta, unitName, numberFormat, t),
-          })
-          : t("resource.notices.bookedOut", {
-            quantity: quantityLabel(
-              Math.abs(payload.delta),
-              unitName,
-              numberFormat,
-              t,
-            ),
-          }),
-      );
+      onBooked();
+      setNotice(t(task === "count" ? "resource.notices.counted" :
+        payload.delta > 0 ? "resource.notices.added" : "resource.notices.removed", {
+          quantity: task === "count" ? numberFormat.format(booked.resource.quantity) :
+            quantityLabel(Math.abs(payload.delta), unitName, numberFormat, t),
+          balance: quantityLabel(booked.resource.quantity, unitName, numberFormat, t),
+        }));
     } catch (movementError) {
-      if (movementError instanceof Error && movementError.message.includes("STOCK_COUNT_CONFLICT")) {
+      setPendingMovement(null);
+      if (!(movementError instanceof ApiRequestError) || movementError.status >= 500 || movementError.status === 408) {
+        setUnconfirmed(attempt);
+        return;
+      }
+      setUnconfirmed(null);
+      if (movementError.message.includes("STOCK_COUNT_CONFLICT")) {
         await loadStock(true);
-        setError(t("resource.errors.countChanged"));
-        setPendingMovement(null);
+        setError(t(task === "count" ? "resource.errors.countChanged" : "resource.errors.balanceChanged"));
         return;
       }
       setError(
@@ -199,6 +209,7 @@ export function useStockMovements({
           : t("resource.errors.bookMovement"),
       );
     } finally {
+      sending.current = false;
       setPostingMovement(false);
     }
   }
@@ -345,6 +356,7 @@ export function useStockMovements({
   }
 
   return {
+    allowNegativeStock,
     task,
     selectTask,
     direction,
@@ -352,6 +364,7 @@ export function useStockMovements({
     pendingMovement,
     setPendingMovement,
     postingMovement,
+    retry,
     editingMovementId,
     movementEditDirection,
     movementEditForm,

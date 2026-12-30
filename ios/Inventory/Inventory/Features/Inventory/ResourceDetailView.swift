@@ -11,6 +11,7 @@ private struct PendingStockAction: Sendable {
 }
 
 struct ResourceDetailView: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var state: AppState
     @State private var current: InventoryResource
@@ -20,6 +21,8 @@ struct ResourceDetailView: View {
     @State private var booking = false
     @State private var updatingFavorite = false
     @State private var confirmIssue = false
+    @State private var lastStockDelta: Int?
+    @State private var confirmCorrection = false
     @State private var pendingStockAction: PendingStockAction?
     @State private var errorMessage: String?
     @State private var modelDownloadID: UUID?
@@ -41,9 +44,9 @@ struct ResourceDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                hero
                 identityCard
                 stockCard
+                if current.cover != nil { hero }
                 if canReadCurrentAssignments { assignmentsCard }
                 if !current.description.isEmpty { descriptionCard }
                 if hasAdditionalDetails { additionalDetailsCard }
@@ -56,7 +59,7 @@ struct ResourceDetailView: View {
             .padding(.bottom, 24)
         }
         .background(InventoryTheme.canvas)
-        .navigationTitle(current.name)
+        .navigationTitle(L10n.text("ui_details_45989de4"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -160,30 +163,20 @@ struct ResourceDetailView: View {
         }
     }
 
-    private var hero: some View {
-        Group {
-            if let cover = current.cover, let client = state.client {
-                AuthenticatedInventoryImage(media: cover, client: client)
-            } else {
-                ZStack {
-                    LinearGradient(
-                        colors: [InventoryTheme.accent.opacity(0.25), InventoryTheme.canvas],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                    Image(systemName: current.type.symbolName)
-                        .font(.system(size: 58, weight: .light))
-                        .foregroundStyle(InventoryTheme.ink.opacity(0.45))
-                }
-            }
+    @ViewBuilder private var hero: some View {
+        if let cover = current.cover, let client = state.client {
+            AuthenticatedInventoryImage(media: cover, client: client)
+                .frame(maxWidth: .infinity)
+                .aspectRatio(1.4, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         }
-        .frame(maxWidth: .infinity)
-        .aspectRatio(1.4, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 
     private var identityCard: some View {
         VStack(alignment: .leading, spacing: 12) {
+            Text(current.name)
+                .font(.title2.bold())
+                .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Label(typeLabel, systemImage: current.type.symbolName)
                 Spacer()
@@ -221,7 +214,10 @@ struct ResourceDetailView: View {
                     .font(.title2.monospacedDigit().bold())
             }
             if canManageCurrentStock {
-                HStack(spacing: 12) {
+                let actions = textSize >= .xxLarge
+                    ? AnyLayout(VStackLayout(spacing: 12))
+                    : AnyLayout(HStackLayout(spacing: 12))
+                actions {
                     Button {
                         confirmIssue = true
                     } label: {
@@ -234,7 +230,7 @@ struct ResourceDetailView: View {
                     Button {
                         book(delta: 1, type: "receipt", reason: L10n.text("ui_receipt_via_ios_app_bca45b94"))
                     } label: {
-                        Label(L10n.text("ui_stock_in_5184cdf3"), systemImage: "plus.circle.fill")
+                        Label(L10n.text("ux_add_one"), systemImage: "plus.circle.fill")
                             .frame(maxWidth: .infinity, minHeight: 42)
                     }
                     .buttonStyle(.borderedProminent)
@@ -242,10 +238,27 @@ struct ResourceDetailView: View {
                     .disabled(booking)
                 }
 
+                if let delta = lastStockDelta {
+                    VStack(alignment: .leading) {
+                        Label(L10n.text("ux_booked", delta > 0 ? "+1" : "−1", current.quantity), systemImage: "checkmark.circle.fill")
+                        if delta > 0 {
+                            Button(L10n.text("ux_reverse")) { confirmCorrection = true }
+                                .disabled(booking)
+                                .confirmationDialog(L10n.text("ux_reverse_question", current.quantity, current.quantity - 1),
+                                                    isPresented: $confirmCorrection, titleVisibility: .visible) {
+                                    Button(L10n.text("ux_reverse"), role: .destructive) {
+                                        book(delta: -1, type: "issue", reason: L10n.text("ux_reverse_reason"))
+                                    }
+                                    Button(L10n.text("ui_cancel_f7ff1178"), role: .cancel) {}
+                                }
+                        }
+                    }.font(.subheadline)
+                }
                 Button {
+                    lastStockDelta = nil
                     showStockManagement = true
                 } label: {
-                    Label(L10n.text("ui_manage_stock_0826c917"), systemImage: "slider.horizontal.3")
+                    Label(L10n.text("ux_manage_amount"), systemImage: "slider.horizontal.3")
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
@@ -433,8 +446,9 @@ struct ResourceDetailView: View {
     }
 
     private var typeLabel: String {
-        inventoryTypes.first(where: { $0.key == current.type.rawValue })?.label
-            ?? current.type.localizedName
+        let label = inventoryTypes.first(where: { $0.key == current.type.rawValue })?.label
+        if current.type.isBuiltIn, label?.lowercased() == current.type.rawValue { return current.type.localizedName }
+        return label ?? current.type.localizedName
     }
 
     private var hasAdditionalDetails: Bool {
@@ -666,6 +680,7 @@ struct ResourceDetailView: View {
                     idempotencyKey: action.id
                 )
                 current = try await client.getResource(id: current.id)
+                lastStockDelta = action.delta
                 pendingStockAction = nil
             } catch {
                 errorMessage = error.localizedDescription

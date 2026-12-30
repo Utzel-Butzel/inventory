@@ -10,11 +10,11 @@ On first visit, the web app chooses the highest-priority supported language from
 
 ## Native apps
 
-`localization/native.json` is the shared source for native interface strings. Each entry contains `de` and `en` text. Run `npm run i18n:sync-native` after editing it, and commit the generated iOS `Localizable.strings` and Android `strings.xml` files together with the catalog.
+`localization/native.json` is the shared source for native interface strings. Each entry contains `de` and `en` text. The Android generator includes only keys referenced by `R.string` or `@string/` in the app's source. Run `npm run i18n:sync-native` after editing the catalog or adding or removing Android string references. Commit the generated iOS `Localizable.strings` and Android `strings.xml` files together with the catalog.
 
 Call `L10n.text` with the resource key and positional arguments. `{0}`, `{1}`, etc. are interpolated in one pass; values containing placeholders are preserved literally. Never localize API keys, identifiers, paths, stored status codes or user-entered text.
 
-The native apps follow the device/app language. English is the fallback for unsupported languages. iOS exposes German and English through its localized bundles; Android declares both in `locales_config.xml` for the system's app-language settings (Android 13+). Permission descriptions on iOS are maintained in each language's `InfoPlist.strings`.
+The native apps follow the device/app language. English is the fallback for unsupported languages. iOS exposes German and English through its localized bundles. The Android Gradle plugin generates the language list for Android 13+ from the app resources, limited to English and German by `localeFilters`. Permission descriptions on iOS are maintained in each language's `InfoPlist.strings`.
 
 Android includes both explicit `values-en` resources for ordered language preferences and identical English default resources in `values` for fallback. App-authored links use the same first supported language from the device's preferences. iOS declares English as its development language, which supplies its default language.
 

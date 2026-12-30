@@ -49,7 +49,7 @@
     "test:demo-read-only": "node --experimental-strip-types --experimental-loader ./tests/support/typescript-paths-loader.mjs --test tests/organization-read-only.test.mjs",
     "test:route-motion": "node --test tests/route-motion.test.mjs",
     "test:webhooks": "node --experimental-strip-types --test tests/webhook-contract.test.mjs",
-    "test:woocommerce": "node --experimental-strip-types --experimental-loader ./tests/support/typescript-paths-loader.mjs --test tests/woocommerce-connection-contract.test.mjs tests/woocommerce-stock-sync-contract.test.mjs",
+    "test:woocommerce": "node --experimental-strip-types --experimental-loader ./tests/support/typescript-paths-loader.mjs --test tests/woocommerce-connection-contract.test.mjs tests/woocommerce-stock-sync-contract.test.mjs tests/woocommerce-preview.test.mjs",
     "build:paperlesspaper": "node --experimental-strip-types scripts/build-paperlesspaper-artwork.mjs",
     "test:paperlesspaper": "node --test tests/paperlesspaper-integration.test.mjs",
     "qa:paperlesspaper": "node scripts/check-paperlesspaper-integration.mjs",

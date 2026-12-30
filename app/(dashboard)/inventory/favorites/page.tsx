@@ -24,6 +24,7 @@ export default async function FavoritesPage({
       initialQuery={initialQuery ?? ""}
       initialPageSize={identity?.inventoryPageSize}
       developerMode={identity?.developerMode ?? false}
+      canEdit={!!identity?.permissions.includes("inventory.update") && !identity.organization.isReadOnly}
       canViewStock={identity?.permissions.includes("stock.read") ?? false}
       canManageStock={identity?.permissions.includes("stock.manage") ?? false}
     />

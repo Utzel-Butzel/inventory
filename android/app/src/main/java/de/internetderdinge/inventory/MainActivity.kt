@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
                 Text(L10n.text(R.string.ui_connection_unavailable), style = MaterialTheme.typography.headlineSmall)
                 Text(model.recoveryError.orEmpty())
                 Button(onClick = { model.restoreSession() }, enabled = !model.busy) { Text(L10n.text(R.string.ui_retry_session)) }
+                if (model.recoveryConnectionFailed) LocalNetworkAccessButton { model.restoreSession() }
                 if (!model.credentialLoadFailed) AccountSwitcher(model) { model.showLoginAfterRecovery() }
             }
         }
@@ -92,11 +93,23 @@ class MainActivity : ComponentActivity() {
         val imageLoader = remember { coil.ImageLoader.Builder(imageContext).okHttpClient(Api.client).diskCache(null).build() }
         DisposableEffect(imageLoader) { onDispose { imageLoader.shutdown() } }
         CompositionLocalProvider(LocalInventoryImageLoader provides imageLoader) {
+        val inventoryState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
         var route by rememberSaveable { mutableStateOf("inventory") }
         var history by rememberSaveable { mutableStateOf(listOf<String>()) }
         fun navigate(next: String) { history = history + route; route = next }
         fun back() { route = history.lastOrNull() ?: "inventory"; history = history.dropLast(1) }
-        BackHandler(history.isNotEmpty()) { back() }
+        var editorDirty by remember(route) { mutableStateOf(false) }
+        var discardAction by remember(route) { mutableStateOf<(() -> Unit)?>(null) }
+        fun leaveEditor(action: () -> Unit) {
+            if (editorDirty) discardAction = action else action()
+        }
+        BackHandler(history.isNotEmpty()) { leaveEditor(::back) }
+        discardAction?.let { action ->
+            AlertDialog(onDismissRequest = { discardAction = null },
+                title = { Text(L10n.text(R.string.ux_discard_question)) },
+                confirmButton = { TextButton(onClick = { discardAction = null; action() }) { Text(L10n.text(R.string.ux_discard)) } },
+                dismissButton = { TextButton(onClick = { discardAction = null }) { Text(L10n.text(R.string.ui_continue_editing_4ec78c78)) } })
+        }
         LaunchedEffect(model.pendingCode) { if (model.pendingCode != null && route != "camera/scan") navigate("camera/scan") }
         LaunchedEffect(model.pendingLink) { model.pendingLink?.let { link ->
             model.pendingLink = null
@@ -110,7 +123,7 @@ class MainActivity : ComponentActivity() {
             val rail = maxWidth >= 840.dp
             Scaffold(snackbarHost = { SnackbarHost(snackbar) }, topBar = {
                 TopAppBar(title = { Text(if (history.isEmpty()) "Inventory" else screenTitle(route)) }, navigationIcon = {
-                    if (history.isNotEmpty()) IconButton(onClick = { back() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, L10n.text(R.string.ui_previous_548611ce)) }
+                    if (history.isNotEmpty()) IconButton(onClick = { leaveEditor(::back) }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, L10n.text(R.string.ui_previous_548611ce)) }
                 }, actions = {
                     if (route == "inventory") AccountSwitcher(model) { navigate("login") }
                     if (route == "inventory") IconButton(onClick = { navigate("notifications") }) { Icon(Icons.Outlined.Notifications, L10n.text(R.string.ui_notifications_f7205df4)) }
@@ -121,15 +134,15 @@ class MainActivity : ComponentActivity() {
                     NavigationBarItem(selected = route == id, onClick = { route = id }, icon = { Icon(icon, title) }, label = { Text(title) })
                 } }
             }) { padding -> Row(Modifier.padding(padding).fillMaxSize()) {
-                if (rail) NavigationRail { destinations.forEach { (id, title, icon) -> NavigationRailItem(selected = route == id, onClick = { history = emptyList(); route = id }, icon = { Icon(icon, title) }, label = { Text(title) }) } }
+                if (rail) NavigationRail { destinations.forEach { (id, title, icon) -> NavigationRailItem(selected = route == id, onClick = { leaveEditor { history = emptyList(); route = id } }, icon = { Icon(icon, title) }, label = { Text(title) }) } }
                 Box(Modifier.weight(1f)) {
                     val id = route.substringAfter('/', "")
                     when (route.substringBefore('/')) {
                         "login" -> LoginScreen(model)
-                        "inventory" -> InventoryScreen(model, api, ::navigate)
+                        "inventory" -> inventoryState.SaveableStateProvider("inventory") { InventoryScreen(model, api, ::navigate) }
                         "resource" -> ResourceScreen(model, api, id, ::navigate, ::back)
-                        "edit" -> ResourceEditor(model, api, id.ifEmpty { null }, ::back)
-                        "new" -> ResourceEditor(model, api, null, ::back)
+                        "edit" -> ResourceEditor(model, api, id.ifEmpty { null }, ::back) { editorDirty = it }
+                        "new" -> ResourceEditor(model, api, null, ::back, android.net.Uri.decode(id)) { editorDirty = it }
                         "stock" -> StockScreen(model, api, id.substringBefore('?'), ::navigate, id.substringAfter("?unit=", "").ifBlank { null })
                         "assignments" -> AssignmentsScreen(model, api, id)
                         "family" -> FamilyScreen(model, api, id, ::navigate)

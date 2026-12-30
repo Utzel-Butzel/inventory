@@ -21,6 +21,7 @@ import { useT } from "next-i18next/client";
 
 import { WooCommerceStockExport } from "@/components/woocommerce-stock-export";
 import { Badge, Button, Card, Skeleton } from "@/components/ui";
+import { WooCommercePreview } from "@/components/woocommerce-preview";
 
 type WooCommerceConnection = {
   id: string;
@@ -28,6 +29,7 @@ type WooCommerceConnection = {
   consumerKeyHint: string;
   status: "connected" | "error";
   syncEnabled: boolean;
+  legacySyncAvailable: boolean;
   lastCheckedAt: string | null;
   lastSuccessAt: string | null;
   lastError: string | null;
@@ -429,6 +431,14 @@ export function WooCommerceConnectionManager({ canExportStock }: { canExportStoc
         </Card>
       ) : null}
 
+      {connection && !connection.syncEnabled && !editing ? (
+        <WooCommercePreview
+          key={connection.id + connection.storeUrl}
+          connectionId={connection.id}
+          storeUrl={connection.storeUrl}
+        />
+      ) : null}
+
       {connection ? (
         <Card className="overflow-hidden">
           <div className="flex flex-col gap-4 border-b border-border px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
@@ -597,7 +607,7 @@ export function WooCommerceConnectionManager({ canExportStock }: { canExportStoc
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="font-semibold text-foreground">
-                    {t("woocommerce.stockSync.title")}
+                    {t("woocommerce.preview.legacy")}
                   </h2>
                   <Badge tone={connection.syncEnabled ? "success" : "neutral"}>
                     {connection.syncEnabled
@@ -610,7 +620,7 @@ export function WooCommerceConnectionManager({ canExportStock }: { canExportStoc
                 </p>
               </div>
             </div>
-            <Button
+            {connection.legacySyncAvailable ? <Button
               variant={connection.syncEnabled ? "secondary" : "primary"}
               size="sm"
               onClick={() =>
@@ -628,7 +638,7 @@ export function WooCommerceConnectionManager({ canExportStock }: { canExportStoc
               {connection.syncEnabled
                 ? t("woocommerce.stockSync.disable")
                 : t("woocommerce.stockSync.enable")}
-            </Button>
+            </Button> : null}
           </div>
 
           <div className="grid gap-4 px-5 py-5 sm:grid-cols-4">
@@ -685,7 +695,7 @@ export function WooCommerceConnectionManager({ canExportStock }: { canExportStoc
             <p>{t("woocommerce.stockSync.statusRule")}</p>
           </div>
 
-          <div className="border-t border-border px-5 py-5">
+          {connection.syncEnabled ? <div className="border-t border-border px-5 py-5">
             <h3 className="text-sm font-semibold text-foreground">
               {t("woocommerce.stockSync.recentImportTitle")}
             </h3>
@@ -707,7 +717,7 @@ export function WooCommerceConnectionManager({ canExportStock }: { canExportStoc
               )}
               {t("woocommerce.stockSync.importRecent")}
             </Button>
-          </div>
+          </div> : null}
 
           {connection.syncEnabled ? (
             <div className="border-t border-border px-5 py-5">

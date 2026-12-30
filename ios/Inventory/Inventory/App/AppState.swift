@@ -3,6 +3,7 @@ import Foundation
 
 @MainActor
 final class AppState: ObservableObject {
+    @Published var latestCreatedResource: InventoryResource?
     @Published private(set) var isRestoringSession = true
     @Published private(set) var isChangingConnection = false
     @Published private(set) var savedAccounts: [SavedAccount] = []

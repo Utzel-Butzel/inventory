@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 private enum IntakeQueuePersistenceError: Error, LocalizedError {
@@ -67,6 +68,7 @@ struct IntakeJob: Identifiable, Codable, Equatable, Sendable {
 
 @MainActor
 final class IntakeQueue: ObservableObject {
+    let createdItems = PassthroughSubject<InventoryResource, Never>()
     @Published private(set) var jobs: [IntakeJob] = []
     @Published private(set) var storageError: String?
     @Published private(set) var activeContextIdentifier: String?
@@ -389,6 +391,7 @@ final class IntakeQueue: ObservableObject {
                 guard replace(job) else { throw IntakeQueuePersistenceError.unableToPersist }
                 guard configurationID == generation else { throw CancellationError() }
                 try Task.checkCancellation()
+                createdItems.send(resource)
             }
 
             guard let resourceID = job.resourceID else {

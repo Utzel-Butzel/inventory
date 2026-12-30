@@ -18,6 +18,7 @@ import { ResponsiveMediaImage } from "@/components/responsive-media-image";
 import { Badge, Button, Card, EmptyState, Skeleton } from "@/components/ui";
 
 type DashboardStats = {
+  deliveries?: { open: number; overdue: number; outstanding: number };
   resources: number;
   units: number;
   valueCents: number | null;
@@ -293,7 +294,23 @@ export function DashboardClient() {
               )}
             </Card>
 
-            <div>
+            <div className="space-y-4">
+              {stats.deliveries && stats.deliveries.open > 0 && (
+                <Card className="divide-y divide-border">
+                  <Link href="/operations/purchases?deliveries=incoming" className="flex items-center justify-between p-5 text-sm font-semibold hover:bg-surface-muted">
+                    <span>
+                      {t("incoming")}
+                      <span className="mt-1 block text-xs font-normal text-muted">{t("outstanding", { count: stats.deliveries.outstanding, value: integer.format(stats.deliveries.outstanding) })}</span>
+                    </span>
+                    <span className="text-xl tabular-nums">{integer.format(stats.deliveries.open)} →</span>
+                  </Link>
+                  {stats.deliveries.overdue > 0 && (
+                    <Link href="/operations/purchases?deliveries=late" className="flex items-center justify-between p-5 text-sm font-semibold text-danger hover:bg-surface-muted">
+                      {t("overdue")} <span className="tabular-nums">{stats.deliveries.overdue} →</span>
+                    </Link>
+                  )}
+                </Card>
+              )}
               <Card className="p-5 sm:p-6">
                 <div className="flex items-center justify-between">
                   <div>

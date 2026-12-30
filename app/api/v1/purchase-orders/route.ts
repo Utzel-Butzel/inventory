@@ -61,6 +61,10 @@ export async function GET(request: Request) {
   if (authorization.response) return authorization.response;
   const url = new URL(request.url);
   const rawStatus = url.searchParams.get("status");
+  const deliveries = url.searchParams.get("deliveries");
+  if (deliveries !== null && deliveries !== "incoming" && deliveries !== "late") {
+    return Response.json({ error: "Invalid delivery filter." }, { status: 422 });
+  }
   const status = rawStatus
     ? z.enum(purchaseOrderStatuses).safeParse(rawStatus)
     : null;
@@ -76,6 +80,7 @@ export async function GET(request: Request) {
     return inventoryJson(authorization.identity,
       await listPurchaseOrders(authorization.identity.organizationId, {
         status: status?.success ? status.data : undefined,
+        deliveries: deliveries ?? undefined,
         limit,
       }),
     );

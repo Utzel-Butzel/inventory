@@ -13,11 +13,16 @@ import de.internetderdinge.inventory.data.*
 import org.json.JSONArray
 import org.json.JSONObject
 
-@Composable fun ResourceEditor(model: AppModel, api: Api, id: String?, back: () -> Unit) {
-    if (id == null) EditResource(model, api, null, obj("name" to "", "type" to "object", "status" to "available", "quantity" to 1, "currency" to "EUR", "priority" to 3), back)
-    else Remote(model, api, "resources/$id") { EditResource(model, api, id, it.o("resource"), back) }
+@Composable fun ResourceEditor(model: AppModel, api: Api, id: String?, back: () -> Unit, code: String = "", onDirty: (Boolean) -> Unit) {
+    if (id == null) EditResource(model, api, null, obj("name" to "", "type" to "object", "status" to "available", "quantity" to 1, "currency" to "EUR", "priority" to 3).apply {
+        if (code.isNotBlank()) {
+            if (code.length <= 180) put("barcode", code)
+            else put("notes", L10n.text(R.string.ui_scanned_code_0_684fe566, code))
+        }
+    }, back, onDirty)
+    else Remote(model, api, "resources/$id") { EditResource(model, api, id, it.o("resource"), back, onDirty) }
 }
-@Composable private fun EditResource(model: AppModel, api: Api, id: String?, original: JSONObject, back: () -> Unit) {
+@Composable private fun EditResource(model: AppModel, api: Api, id: String?, original: JSONObject, back: () -> Unit, onDirty: (Boolean) -> Unit) {
     val canReadPrice = api.session.allows("inventory.price.read")
     val canReadLocation = api.session.allows("inventory.location.read")
     var draft by rememberJson(id) { original.copy() }
@@ -26,6 +31,8 @@ import org.json.JSONObject
     var error by remember { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
     var related by remember { mutableStateOf(original.a("relatedResourceIds").strings()) }
+    val dirty = canonical(original) != canonical(draft) || related != original.a("relatedResourceIds").strings()
+    SideEffect { onDirty(dirty) }
     LaunchedEffect(api.session.context) {
         try {
             typeOptions = api.call("inventory-types").a("types").objects().filter { it.isNull("archivedAt") || it.s("key") == original.s("type") }.map { it.s("key") to it.s("label") }

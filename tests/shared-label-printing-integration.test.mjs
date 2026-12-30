@@ -34,6 +34,7 @@ test(
       await connection.unsafe(await readFile(new URL("../db/migrations/0081_printer_status_and_cancellation.sql", import.meta.url), "utf8"));
       await connection.unsafe(await readFile(new URL("../db/migrations/0082_spool_queue.sql", import.meta.url), "utf8"));
       await connection.unsafe(await readFile(new URL("../db/migrations/0083_spool_recovery.sql", import.meta.url), "utf8"));
+      await connection.unsafe(await readFile(new URL("../db/migrations/0091_opengate_printers.sql", import.meta.url), "utf8"));
       const {
         cancelSharedPrint, controlSharedPrint,
         enqueueSharedPrint,

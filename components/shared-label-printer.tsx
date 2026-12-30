@@ -1,4 +1,5 @@
 "use client";
+import { OpenGatePairing } from "@/components/opengate-pairing";
 import { LabelHelp } from "@/components/label-help";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "next-i18next/client";
@@ -148,8 +149,8 @@ export function SharedLabelPrinter({
           <option value="">{t(!loaded ? "shared.loading" : printers.length ? "shared.choose" : "shared.empty")}</option>
           {printers.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.name}{p.location ? ` · ${p.location}` : ""} · {p.kind === "ptouch" ? `${p.tape} mm` : t("shared.system")} ·{" "}
-              {t(`shared.deviceState.${effectivePrinterState(p.online, p.telemetry, p.checkedAt)}`)}
+              {p.name}{p.opengate ? " · OpenGate" : ""}{p.location ? ` · ${p.location}` : ""} · {p.kind === "ptouch" ? `${p.tape} mm` : t("shared.system")} ·{" "}
+              {p.opengate && !p.online ? t("gate.offline") : t(`shared.deviceState.${effectivePrinterState(p.online, p.telemetry, p.checkedAt)}`)}
             </option>
           ))}
         </select>
@@ -159,20 +160,21 @@ export function SharedLabelPrinter({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="font-semibold">{selected.name}{selected.location ? ` · ${selected.location}` : ""}</p>
-            <p className="mt-1 text-sm" role="status">{t("shared.device")}: <strong className={deviceState === "ready" ? "text-emerald-700 dark:text-emerald-400" : ["offline", "error", "unreachable"].includes(deviceState) ? "text-warning" : "text-muted"}>{t(`shared.deviceState.${deviceState}`)}</strong></p>
+            <p className="mt-1 text-sm" role="status">{t("shared.device")}: <strong className={deviceState === "ready" ? "text-emerald-700 dark:text-emerald-400" : ["offline", "error", "unreachable"].includes(deviceState) ? "text-warning" : "text-muted"}>{selected.opengate && !selected.online ? t("gate.offline") : t(`shared.deviceState.${deviceState}`)}</strong></p>
           </div>
           <Button size="sm" variant="secondary" onClick={() => void requestStatus()} disabled={checking || !selected.online || (selected.agentVersion ?? 1) < 2}>{t(checking ? "shared.checking" : "shared.check")}</Button>
         </div>
         {requestedCheck?.id === selected.id && requestedCheck.previous === (selected.checkedAt ?? null) && selected.online ? <p role="status" className="mt-2 text-xs text-muted">{t("shared.checkRequested")}</p> : null}
+        {selected.opengate && deviceState === "unreachable" ? <p className="mt-2 text-sm text-warning">{t("gate.usb")}</p> : null}
         <p className="mt-2 text-sm">{selected.telemetry?.device ?? t("shared.deviceUnknown")}</p>
-        <p className="mt-1 text-xs text-muted">{t(selected.online ? "shared.online" : "shared.offline")}{selected.telemetry?.host ? ` · ${selected.telemetry.host}` : ""}{selected.telemetry ? ` · ${t(`shared.transport.${selected.telemetry.transport}`)}` : ""}</p>
+        <p className="mt-1 text-xs text-muted">{t(selected.opengate ? selected.online ? "gate.online" : "gate.offline" : selected.online ? "shared.online" : "shared.offline")}{!selected.opengate && selected.telemetry?.host ? ` · ${selected.telemetry.host}` : ""}{selected.telemetry ? ` · ${t(`shared.transport.${selected.telemetry.transport}`)}` : ""}</p>
         <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted">
           <span>{selected.kind === "ptouch" ? selected.telemetry?.tape != null && deviceState !== "unknown" && deviceState !== "offline" ? t("shared.detectedTape", { tape: selected.telemetry.tape }) : t("shared.configuredTape", { tape: selected.tape }) : null}</span>
           <LabelHelp>
         {selected.lastSeenAt ? <p className="mt-1 text-xs text-muted">{t("shared.lastSeen", { time: new Date(selected.lastSeenAt).toLocaleString() })}</p> : null}
         <p className="mt-1 text-xs text-muted">{selected.checkedAt ? t("shared.checkedAt", { time: new Date(selected.checkedAt).toLocaleString() }) : t("shared.neverChecked")}</p>
 
-        {!selected.online ? <p className="mt-2">{t("shared.offlineHelp")}</p> : null}
+        {!selected.online ? <p className="mt-2">{t(selected.opengate ? "gate.offlineHelp" : "shared.offlineHelp")}</p> : null}
         {(selected.agentVersion ?? 1) < 2 ? <p className="mt-2">{t("shared.upgradeHelp")}</p> : null}
         {deviceState === "unknown" ? <p className="mt-2 text-xs text-muted">{t("shared.unknownHelp")}</p> : null}
           </LabelHelp>
@@ -183,6 +185,7 @@ export function SharedLabelPrinter({
           {error}
         </p>
       ) : null}
+      {canManage ? <OpenGatePairing printers={printers} disabled={disabled} onSelect={onSelect} /> : null}
       {canManage ? (
         <details className="rounded-xl border border-border p-3">
           <summary className="cursor-pointer text-sm font-medium">

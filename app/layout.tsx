@@ -68,7 +68,7 @@ export default async function RootLayout({
     : undefined;
 
   return (
-    <html lang={language} data-theme={theme} suppressHydrationWarning>
+    <html data-scroll-behavior="smooth" lang={language} data-theme={theme} suppressHydrationWarning>
       <body className="min-h-dvh antialiased">
         <Suspense fallback={null}>
           <NativeAppBanner language={language as "de" | "en"} />

@@ -142,7 +142,7 @@
     "title": "Bestand",
     "description": "Buche Bewegungen, konfiguriere Bestellregeln und verwalte einzelne Einheiten.",
     "system": "System",
-    "unit": "Einheit",
+    "unit": "Stück",
     "optional": "optional",
     "configuration": {
       "title": "Bestandskonfiguration",
@@ -206,12 +206,15 @@
       "validAcquisitionDate": "Wähle ein gültiges Anschaffungsdatum mit Uhrzeit.",
       "metadataObject": "Erweiterte Metadaten müssen ein JSON-Objekt sein.",
       "createUnits": "Die Einheiten konnten nicht registriert werden.",
-      "onlyAvailable": "Nur verfügbare Einheiten können in einen anderen Status verschoben werden.",
+      "onlyAvailable": "Maximal {{quantity}} verfügbar",
       "validBookingDate": "Wähle ein gültiges Wirksamkeitsdatum mit Uhrzeit.",
       "updateUnit": "Die Einheit konnte nicht aktualisiert werden.",
       "updateMovement": "Die Bestandsbewegung konnte nicht aktualisiert werden.",
       "deleteMovement": "Die Bestandsbewegung konnte nicht gelöscht werden.",
       "validCount": "Gib eine ganze gezählte Menge zwischen 0 und 2.000.000.000 ein.",
+      "balanceChanged": "Der Bestand hat sich geändert. Prüfe die neue Menge und bestätige erneut.",
+      "uncertain": "Die Bestätigung ist ausgeblieben. Prüfe dieselbe Buchung erneut. Sie wird höchstens einmal ausgeführt.",
+      "verifyBooking": "Buchung prüfen",
       "countChanged": "Der Bestand hat sich während der Zählung geändert. Die aktuelle Menge wurde geladen. Prüfe die Differenz und bestätige die Zählung erneut.",
       "deleteUnit": "Die Einheit konnte nicht gelöscht werden.",
       "deleteUnitLinked": "Diese Einheit ist mit einem Auftrag, einer Ausleihe, Reservierung oder Baugruppe verknüpft. Sie kann nicht gelöscht werden, damit die zugehörige Historie erhalten bleibt."
@@ -226,7 +229,9 @@
       "movementUpdated": "Bestandsbewegung aktualisiert.",
       "movementDeleted": "Bestandsbewegung gelöscht.",
       "counted": "Zählung protokolliert. Neuer Bestand: {{quantity}}.",
-      "unitDeleted": "Einheit {{code}} wurde gelöscht."
+      "unitDeleted": "Einheit {{code}} wurde gelöscht.",
+      "removed": "{{quantity}} entnommen · Bestand {{balance}}",
+      "added": "{{quantity}} eingebucht · Bestand {{balance}}"
     },
     "confirm": {
       "switchSerialized": "Beim Wechsel zur serialisierten Erfassung müssen einzelne Einheiten-IDs registriert werden. Fortfahren?",
@@ -341,6 +346,8 @@
       "change": "Änderung",
       "balance": "Bestand",
       "photoAssisted": "Fotogestützte Zählung",
+      "postedAt": "Gebucht am",
+      "eventDate": "Vorgangsdatum",
       "stockUpdate": "Bestandsaktualisierung",
       "locationUnit": "Standort / Einheit",
       "contact": "Kontakt",
@@ -354,7 +361,9 @@
       "emptyTitle": "Noch keine Bewegungen",
       "noMovements": "Buche die erste Bestandsbewegung, um den Prüfpfad zu beginnen.",
       "noMatches": "Keine Bewegungen entsprechen diesem Filter.",
-      "bulkEstimateNote": "Unkalibrierte visuelle Mengenschätzung: {{count}} Stück; plausibler Bereich {{lower}}–{{upper}}. Modell: {{model}}. Genauigkeit nicht validiert."
+      "bulkEstimateNote": "Unkalibrierte visuelle Mengenschätzung: {{count}} Stück; plausibler Bereich {{lower}}–{{upper}}. Modell: {{model}}. Genauigkeit nicht validiert.",
+      "opening": "Anfangsbestand",
+      "delivery": "Lieferung erhalten"
     },
     "settings": {
       "title": "Bestandseinstellungen",
@@ -387,8 +396,8 @@
       "belowThreshold": "Der Bestand liegt am oder unter dem festgelegten Minimum."
     },
     "quantity": {
-      "units_one": "{{value}} Einheit",
-      "units_other": "{{value}} Einheiten"
+      "units_one": "{{value}} Stück",
+      "units_other": "{{value}} Stück"
     },
     "units": {
       "title": "Serialisierte Einheiten",
@@ -637,6 +646,7 @@
       "createOrder": "Bestellung erstellen",
       "creating": "Wird erstellt…",
       "receive": "Annehmen",
+      "writeDenied": "Du hast keine Berechtigung, diese Lieferung einzubuchen.",
       "receiveIntoStock": "In Bestand einbuchen",
       "receiving": "Wird eingebucht…",
       "close": "Schließen",
@@ -715,7 +725,9 @@
       "open": "Offen",
       "all": "Alle",
       "received": "Erhalten",
-      "cancelled": "Storniert"
+      "cancelled": "Storniert",
+      "incoming": "Ausstehende Lieferungen",
+      "late": "Überfällige Lieferungen"
     },
     "status": {
       "draft": "Entwurf",
@@ -765,6 +777,7 @@
     },
     "empty": {
       "noOrdersTitle": "Noch keine Bestellungen",
+      "noOrdersReadOnly": "Hier erscheinen die Bestellungen deiner Organisation. Du hast Lesezugriff.",
       "noOrdersDescription": "Erstelle die erste Bestellung, um erwartete Bestände zu verfolgen.",
       "noItemOrdersTitle": "Keine Bestellungen für diesen Eintrag",
       "noMatchesTitle": "Keine passenden Bestellungen",

@@ -132,7 +132,7 @@ private final class StockManagementViewModel: ObservableObject {
         }
 
         let delta = direction == .incoming ? movementQuantity : -movementQuantity
-        let bookedQuantity = movementQuantity
+        let bookedQuantity = stockAmount(movementQuantity, unit: detail.config.unitName)
         await perform(using: client) {
             _ = try await client.bookStockMovement(
                 resourceID: resourceID,
@@ -150,8 +150,8 @@ private final class StockManagementViewModel: ObservableObject {
             movementNote = ""
             movementDate = Date()
             notice = delta > 0
-                ? L10n.text("ui_0_units_were_added_to_stock_441f3d67", bookedQuantity)
-                : L10n.text("ui_0_units_were_removed_from_stock_81cc89c3", bookedQuantity)
+                ? L10n.text("ux_receipt_notice", bookedQuantity)
+                : L10n.text("ux_issue_notice", bookedQuantity)
         }
     }
 
@@ -286,6 +286,14 @@ private final class StockManagementViewModel: ObservableObject {
     }
 }
 
+private func stockUnitLabel(_ unit: String, count: Int) -> String {
+    unit == "unit" || unit.isEmpty ? L10n.text(count == 1 ? "ux_unit" : "ux_pieces") : unit
+}
+
+private func stockAmount(_ count: Int, unit: String) -> String {
+    "\(count) \(stockUnitLabel(unit, count: count))"
+}
+
 struct StockManagementView: View {
     @EnvironmentObject private var state: AppState
     @Environment(\.dismiss) private var dismiss
@@ -335,7 +343,7 @@ struct StockManagementView: View {
             isPresented: $confirmOutgoing,
             titleVisibility: .visible
         ) {
-            Button(L10n.text("ui_remove_0_units_from_stock_f45b5849", model.movementQuantity), role: .destructive) {
+            Button(L10n.text("ux_confirm_issue", stockAmount(model.movementQuantity, unit: model.unitName)), role: .destructive) {
                 submitMovement()
             }
             Button(L10n.text("ui_cancel_f7ff1178"), role: .cancel) { }
@@ -424,7 +432,7 @@ struct StockManagementView: View {
                 Text("\(detail.resource.quantity)")
                     .font(.system(size: 38, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                Text(detail.config.unitName)
+                Text(stockUnitLabel(detail.config.unitName, count: detail.resource.quantity))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -445,6 +453,10 @@ struct StockManagementView: View {
         }
     }
 
+    private func unitLabel(_ value: String) -> String {
+        value == "unit" ? L10n.text("ux_pieces") : value
+    }
+
     private func bookingSection(_ detail: StockDetailResponse) -> some View {
         Section(L10n.text("ui_book_stock_e4df72bd")) {
             Picker(L10n.text("ui_direction_73ea47c9"), selection: $model.direction) {
@@ -454,8 +466,16 @@ struct StockManagementView: View {
             }
             .pickerStyle(.segmented)
 
-            TextField(L10n.text("ui_quantity_1bece813"), value: $model.movementQuantity, format: .number)
-                .keyboardType(.numberPad)
+            LabeledContent(L10n.text("ui_quantity_1bece813")) {
+                HStack(spacing: 6) {
+                    TextField(L10n.text("ui_quantity_1bece813"), value: $model.movementQuantity, format: .number)
+                        .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                    Text(stockUnitLabel(model.unitName, count: model.movementQuantity)).foregroundStyle(.secondary)
+                }
+            }
+            if model.direction == .outgoing && !state.allowsNegativeStock && model.movementQuantity > detail.resource.quantity {
+                Text(L10n.text("ux_available", max(0, detail.resource.quantity))).foregroundStyle(.red)
+            }
 
             Picker(L10n.text("ui_transaction_type_27dd1187"), selection: $model.movementType) {
                 ForEach(model.availableMovementTypes, id: \.self) { type in
@@ -486,7 +506,7 @@ struct StockManagementView: View {
             .disabled(
                 model.movementQuantity < 1 ||
                     (model.direction == .outgoing &&
-                        detail.resource.quantity <= 0 &&
+                        model.movementQuantity > detail.resource.quantity &&
                         !state.allowsNegativeStock)
             )
         }
@@ -511,13 +531,29 @@ struct StockManagementView: View {
                 }
             }
 
-            TextField(L10n.text("ui_unit_name_f38f75ae"), text: $model.unitName)
-            TextField(L10n.text("ui_minimum_stock_0c96df5c"), value: $model.minimumStock, format: .number)
-                .keyboardType(.numberPad)
-            TextField(L10n.text("ui_reorder_quantity_aff18853"), value: $model.reorderQuantity, format: .number)
-                .keyboardType(.numberPad)
-            TextField(L10n.text("ui_lead_time_in_days_6a859361"), value: $model.leadTimeDays, format: .number)
-                .keyboardType(.numberPad)
+            LabeledContent(L10n.text("ui_unit_name_f38f75ae")) {
+                TextField(L10n.text("ui_unit_name_f38f75ae"), text: Binding(
+                    get: { unitLabel(model.unitName) }, set: { model.unitName = $0 }
+                )).multilineTextAlignment(.trailing)
+            }
+            LabeledContent(L10n.text("ui_minimum_stock_0c96df5c")) {
+                HStack(spacing: 6) {
+                    TextField(L10n.text("ui_minimum_stock_0c96df5c"), value: $model.minimumStock, format: .number)
+                        .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                    Text(unitLabel(model.unitName)).foregroundStyle(.secondary)
+                }
+            }
+            LabeledContent(L10n.text("ui_reorder_quantity_aff18853")) {
+                HStack(spacing: 6) {
+                    TextField(L10n.text("ui_reorder_quantity_aff18853"), value: $model.reorderQuantity, format: .number)
+                        .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                    Text(unitLabel(model.unitName)).foregroundStyle(.secondary)
+                }
+            }
+            LabeledContent(L10n.text("ui_lead_time_in_days_6a859361")) {
+                TextField(L10n.text("ui_lead_time_in_days_6a859361"), value: $model.leadTimeDays, format: .number)
+                    .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+            }
 
             if detail.forecast.averageDailyUsage > 0 {
                 LabeledContent(
@@ -647,10 +683,13 @@ struct StockManagementView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(movement.type.stockMovementLocalizedName)
                                 .font(.subheadline.weight(.semibold))
-                            if let reason = movement.reason.nilIfBlank {
-                                Text(reason).font(.caption).foregroundStyle(.secondary)
+                            if let reason = movement.reason.nilIfBlank, reason != "Opening balance" {
+                                let note = movement.type == "purchase-receipt"
+                                    ? reason.replacingOccurrences(of: "Received purchase order", with: "").trimmingCharacters(in: .whitespaces)
+                                    : reason
+                                if !note.isEmpty { Text(note).font(.caption).foregroundStyle(.secondary) }
                             }
-                            Text(movement.occurredAt.formatted(date: .abbreviated, time: .shortened))
+                            Text(movement.createdAt.formatted(date: .abbreviated, time: .shortened))
                                 .font(.caption2)
                                 .foregroundStyle(.tertiary)
                         }
@@ -800,6 +839,8 @@ private extension StockUnitStatus {
 private extension String {
     var stockMovementLocalizedName: String {
         switch self {
+        case "purchase-receipt": L10n.text("ux_received")
+        case "opening_balance", "opening-balance": L10n.text("ux_opening")
         case "receipt": L10n.text("ui_goods_receipt_d84ec7ae")
         case "issue": L10n.text("ui_removal_95114093")
         case "adjustment": L10n.text("ui_adjustment_62bc7c7f")

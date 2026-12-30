@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject private var state: AppState
+    @State private var inventoryType: InventoryResourceType?
     @State private var searchQuery = ""
     @State private var presentedInventoryLink: InventoryLink?
 
@@ -28,8 +29,11 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.22), value: state.isConfigured)
         .onChange(of: state.organizationContextIdentifier) { _, _ in
             searchQuery = ""
+            inventoryType = nil
+            state.latestCreatedResource = nil
         }
         .background(KeyboardDismissalView())
+        .onReceive(state.intakeQueue.createdItems) { item in state.latestCreatedResource = item }
         .onChange(of: state.pendingInventoryLink?.id, initial: true) { _, _ in
             if state.presentedTool != nil {
                 // Wait for an active camera presentation to finish dismissing.
@@ -156,7 +160,7 @@ struct RootView: View {
                 }
                 .tag(RootTab.settings)
 
-            inventoryList(query: $searchQuery)
+            inventoryList(query: $searchQuery, searching: true)
                 .searchable(text: $searchQuery, prompt: L10n.text("ui_name_sku_tag_or_location_a7c32941"))
                 .tabItem {
                     Label(L10n.text("ui_search_dd097e77"), systemImage: "magnifyingglass")
@@ -183,16 +187,18 @@ struct RootView: View {
     @ViewBuilder
     private var searchInventoryList: some View {
         if #available(iOS 26.0, *) {
-            inventoryList(query: $searchQuery)
+            inventoryList(query: $searchQuery, searching: true)
                 .toolbar(removing: .search)
         } else {
-            inventoryList(query: $searchQuery)
+            inventoryList(query: $searchQuery, searching: true)
         }
     }
 
-    private func inventoryList(query: Binding<String>) -> some View {
+    private func inventoryList(query: Binding<String>, searching: Bool = false) -> some View {
         InventoryListView(
             query: query,
+            inventoryType: $inventoryType,
+            searching: searching,
             onCapture: { state.presentedTool = .capture },
             onScan: { state.presentedTool = .scanner }
         )

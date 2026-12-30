@@ -84,6 +84,8 @@ struct UnifiedCameraView: View {
     @State private var isPinchingZoom = false
 
     @State private var pickerItems: [PhotosPickerItem] = []
+    @State private var createAfterDetails = false
+    @State private var presentedManualFallback = false
     @State private var showCaptureDetails = false
     @State private var detailsDetent: PresentationDetent = .medium
     @State private var showSpatialCapture = false
@@ -235,7 +237,9 @@ struct UnifiedCameraView: View {
             }
         }
         .onDisappear(perform: tearDown)
+        .onChange(of: camera.state, initial: true) { _, _ in presentManualFallbackIfNeeded() }
         .onChange(of: mode) { oldMode, _ in
+            presentManualFallbackIfNeeded()
             if pendingPhotoRequest != nil {
                 pendingPhotoRequestInvalidated = true
             }
@@ -271,14 +275,26 @@ struct UnifiedCameraView: View {
             mode = .scan
             resolve(code, purpose: .inventoryLookup)
         }
-        .sheet(isPresented: $showCaptureDetails) {
+        .sheet(isPresented: $showCaptureDetails, onDismiss: {
+            if createAfterDetails {
+                createAfterDetails = false
+                showCreateForm = true
+            }
+        }) {
             cameraDetailsSheet
                 .presentationDetents([.medium, .large], selection: $detailsDetent)
                 .presentationDragIndicator(.visible)
                 .presentationBackground(.regularMaterial)
         }
         .sheet(item: $foundResource, onDismiss: resumeScanningIfNeeded) { resource in
-            NavigationStack { ResourceDetailView(resource: resource) }
+            NavigationStack {
+                ResourceDetailView(resource: resource)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(L10n.text("ui_close_b808f6e9")) { foundResource = nil }
+                        }
+                    }
+            }
         }
         .sheet(item: $pendingActionScan, onDismiss: resumeScanningIfNeeded) { action in
             ActionFlowRunView(
@@ -293,6 +309,7 @@ struct UnifiedCameraView: View {
                 resource: nil,
                 prefilledCode: unmatchedCode,
                 onSaved: { resource in
+                    state.latestCreatedResource = resource
                     showCreateForm = false
                     unmatchedCode = nil
                     foundResource = resource
@@ -571,7 +588,7 @@ struct UnifiedCameraView: View {
             } label: {
                 HStack(spacing: 5) {
                     Image(systemName: "chevron.up")
-                    Text(L10n.text("ui_details_45989de4"))
+                    Text(L10n.text(mode == .scan ? "ux_enter_code" : "ui_details_45989de4"))
                     if let detailsBadgeText {
                         Text(detailsBadgeText)
                             .font(.caption2.monospacedDigit().bold())
@@ -1061,7 +1078,8 @@ struct UnifiedCameraView: View {
                         Button {
                             camera.scanningEnabled = false
                             camera.stop()
-                            showCreateForm = true
+                            createAfterDetails = true
+                            showCaptureDetails = false
                         } label: {
                             Label(L10n.text("ui_create_basic_details_only_dc33a725"), systemImage: "doc.badge.plus")
                                 .frame(maxWidth: .infinity, minHeight: 42)
@@ -1088,11 +1106,9 @@ struct UnifiedCameraView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 HStack {
-                    TextField(L10n.text("ui_uuid_sku_or_serial_number_0145c2ae"), text: $manualCode)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .submitLabel(.search)
-                        .onSubmit { resolve(manualCode, purpose: .inventoryLookup) }
+                    ManualLookupField(code: $manualCode, showKeyboard: unmatchedCode == nil) {
+                        resolve(manualCode, purpose: .inventoryLookup)
+                    }
                     Button {
                         resolve(manualCode, purpose: .inventoryLookup)
                     } label: {
@@ -2241,7 +2257,7 @@ struct UnifiedCameraView: View {
                 isResolvingCode = false
                 if purpose == .inventoryLookup {
                     unmatchedCode = code
-                    detailsDetent = .medium
+                    detailsDetent = .large
                     showCaptureDetails = true
                 } else {
                     scannerErrorMessage = L10n.text("ui_no_inventory_item_was_found_for_this_b2ba39fc")
@@ -2299,9 +2315,21 @@ struct UnifiedCameraView: View {
         return scanActionWorkflows.first { $0.id == selectedScanActionWorkflowID }
     }
 
+    private func presentManualFallbackIfNeeded() {
+        guard mode == .scan, !presentedManualFallback, !showCaptureDetails,
+              !isResolvingCode, state.pendingScanCode == nil, foundResource == nil else { return }
+        switch camera.state {
+        case .unavailable, .denied:
+            presentedManualFallback = true
+            detailsDetent = .large
+            showCaptureDetails = true
+        default: break
+        }
+    }
+
     private func openCaptureDetails() {
         guard !camera.isRecordingVideo, !documentRecognitionRunning else { return }
-        detailsDetent = .medium
+        detailsDetent = mode == .scan ? .large : .medium
         showCaptureDetails = true
     }
 
@@ -2438,5 +2466,23 @@ private struct CameraModeBar: View {
                     }
                 }
         )
+    }
+}
+
+private struct ManualLookupField: View {
+    @Binding var code: String
+    let showKeyboard: Bool
+    let submit: () -> Void
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField(L10n.text("ui_uuid_sku_or_serial_number_0145c2ae"), text: $code)
+            .focused($focused)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .submitLabel(.search)
+            .onSubmit(submit)
+            .onAppear { focused = showKeyboard }
+            .onChange(of: showKeyboard) { _, value in focused = value }
     }
 }

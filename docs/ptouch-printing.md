@@ -1,5 +1,7 @@
 # Brother PT-P710BT with QZ Tray
 
+For a shared Wi-Fi printer with no desktop software, see [OpenGate setup](opengate-printing.md).
+
 Inventory can print labels directly from the desktop browser through QZ Tray
 and a local USB print queue. The printer does not need P-touch Editor for this
 workflow. The web server can run remotely; QZ Tray and the printer must be on

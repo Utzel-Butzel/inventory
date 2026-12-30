@@ -60,6 +60,7 @@
   },
   "listView": {
     "toolbar": "List view",
+    "displayTools": "Views, sorting and tools",
     "views": "Saved views",
     "all": "Default",
     "manage": "Manage",

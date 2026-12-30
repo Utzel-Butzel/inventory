@@ -54,6 +54,7 @@ export type SharedPrinter = {
   checkedAt?: string | null;
   lastSeenAt?: string | null;
   agentVersion?: number;
+  opengate?: boolean;
 };
 export type SharedPrintJob = {
   id: string;

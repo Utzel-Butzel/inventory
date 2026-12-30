@@ -63,7 +63,7 @@ import {
   Skeleton,
   cn,
 } from "@/components/ui";
-import { fetchJson, type ClientResource } from "@/lib/client-types";
+import { ApiRequestError, fetchJson, type ClientResource } from "@/lib/client-types";
 
 type PurchaseOrderStatus =
   | "draft"
@@ -72,7 +72,7 @@ type PurchaseOrderStatus =
   | "received"
   | "cancelled";
 type TrackingMode = "bulk" | "serialized";
-type OrderFilter = "active" | "all" | "received" | "cancelled";
+type OrderFilter = "incoming" | "late" | "active" | "all" | "received" | "cancelled";
 
 type PurchaseOrderLine = {
   id: string;
@@ -189,6 +189,8 @@ const statusLabelKeys: Record<PurchaseOrderStatus, string> = {
 };
 
 const filterLabelKeys: Record<OrderFilter, string> = {
+  incoming: "orders.filters.incoming",
+  late: "orders.filters.late",
   active: "orders.filters.open",
   all: "orders.filters.all",
   received: "orders.filters.received",
@@ -263,11 +265,16 @@ function effectiveLineOpen(line: PurchaseOrderLine) {
 }
 
 export function PurchaseOrdersManager({
+  canManage, canReadContacts,
   resourceId,
+  deliveries,
   compact = false,
   onStockChanged,
 }: {
+  canManage: boolean;
+  canReadContacts: boolean;
   resourceId?: string;
+  deliveries?: "incoming" | "late";
   compact?: boolean;
   onStockChanged?: () => void;
 }) {
@@ -283,7 +290,12 @@ export function PurchaseOrdersManager({
   const [notice, setNotice] = useState<string | null>(null);
 
   const list = useListView(resourceId ? "purchases.resource" : "purchases", { sort: "orderedAt", direction: "desc", filters: { status: "active" } });
+  const { patch } = list;
+  useEffect(() => {
+    if (deliveries) patch({ query: "", filters: {status: deliveries} });
+  }, [deliveries, patch]);
   const filter = list.config.filters.status ?? "all";
+  const unitLabel = (name: string) => name === "unit" ? t("resource.unit") : name;
   const query = list.config.query;
   const [createOpen, setCreateOpen] = useState(false);
   const [expandedOrders, setExpandedOrders] = useState<Set<string>>(new Set());
@@ -320,26 +332,33 @@ export function PurchaseOrdersManager({
   const createRequestRef = useRef<{ key: string; fingerprint: string } | null>(null);
   const receiptRequestRef = useRef<{ key: string; fingerprint: string } | null>(null);
 
+  const deliveryFilter = filter === "incoming" || filter === "late" ? filter : null;
+  const orderRequest = useRef(0);
   const loadOrders = useCallback(async (quiet = false) => {
+    const request = ++orderRequest.current;
+    setError(null);
     if (quiet) setRefreshing(true);
     else setLoading(true);
     try {
       const payload = await fetchJson<OrdersEnvelope | PurchaseOrder[]>(
-        "/api/v1/purchase-orders?limit=100",
+        "/api/v1/purchase-orders?limit=100" + (deliveryFilter ? `&deliveries=${deliveryFilter}` : ""),
         { cache: "no-store" },
       );
-      setOrders(normalizeOrders(payload));
+      if (request === orderRequest.current) setOrders(normalizeOrders(payload));
     } catch (loadError) {
+      if (request !== orderRequest.current) return;
       setError(
         loadError instanceof Error
           ? loadError.message
           : t("orders.errors.loadOrders"),
       );
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (request === orderRequest.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
-  }, [t]);
+  }, [deliveryFilter, t]);
 
   useEffect(() => {
     void loadOrders();
@@ -369,6 +388,7 @@ export function PurchaseOrdersManager({
 
   useEffect(() => {
     const controller = new AbortController();
+    if (!canManage || !canReadContacts || !createOpen) return;
     void fetchJson<{ contacts: SupplierContact[] }>(
       "/api/v1/contacts?role=supplier",
       { cache: "no-store", signal: controller.signal },
@@ -380,7 +400,7 @@ export function PurchaseOrdersManager({
         }
       });
     return () => controller.abort();
-  }, []);
+  }, [canManage, canReadContacts, createOpen]);
 
   useEffect(() => {
     if (!resourceId) {
@@ -460,7 +480,12 @@ export function PurchaseOrdersManager({
           ? true
           : filter === "active"
             ? isActive(order.status)
-            : order.status === filter;
+            : filter === "incoming" || filter === "late"
+              ? (order.status === "ordered" || order.status === "partially-received") && order.lines.some((line) => {
+                  const due = line.expectedAt ?? order.expectedAt;
+                  return effectiveLineOpen(line) > 0 && (filter === "incoming" || Boolean(due && Date.parse(due) < Date.now()));
+                })
+              : order.status === filter;
       if (!matchesFilter) return false;
       if (!normalizedQuery) return true;
       return [
@@ -475,6 +500,7 @@ export function PurchaseOrdersManager({
     }), list.config, { reference: (order) => order.reference, contactName: (order) => order.supplier, orderedAt: (order) => order.orderedAt, expectedAt: (order) => order.expectedAt, status: (order) => order.status }, locale);
   }, [filter, locale, query, scopedOrders, list.config]);
 
+  const showFilterReset = Boolean(deliveryFilter || scopedOrders.length);
   const metrics = useMemo(() => {
     const activeOrders = scopedOrders.filter((order) => isActive(order.status));
     const openUnits = activeOrders.reduce(
@@ -486,8 +512,11 @@ export function PurchaseOrdersManager({
       0,
     );
     const overdue = activeOrders.filter((order) => {
-      if (!order.expectedAt) return false;
-      return new Date(order.expectedAt).getTime() < Date.now() && order.totalOpen > 0;
+      return order.status !== "draft" && order.lines.some((line) => {
+        const due = line.expectedAt ?? order.expectedAt;
+        return (!resourceId || line.resourceId === resourceId) && effectiveLineOpen(line) > 0 &&
+          Boolean(due && Date.parse(due) < Date.now());
+      });
     }).length;
     return { active: activeOrders.length, openUnits, overdue };
   }, [resourceId, scopedOrders]);
@@ -718,13 +747,14 @@ export function PurchaseOrdersManager({
           count: quantity,
           value: numberFormat.format(quantity),
           name: receivedName,
-          unit: receiptForm.purchaseUnitName ?? receiptForm.baseUnitName,
+          unit: receiptForm.purchaseUnitName ?? unitLabel(receiptForm.baseUnitName),
         }),
       );
     } catch (receiptError) {
       setError(
-        receiptError instanceof Error
-          ? receiptError.message
+        receiptError instanceof ApiRequestError && receiptError.status === 403
+          ? t("orders.actions.writeDenied")
+          : receiptError instanceof Error ? receiptError.message
           : t("orders.errors.receive"),
       );
     } finally {
@@ -758,10 +788,10 @@ export function PurchaseOrdersManager({
             <RefreshCw className={cn("size-4", refreshing && "animate-spin")} aria-hidden="true" />
             <span className="hidden sm:inline">{refreshing ? t("orders.actions.refreshing") : t("orders.actions.refresh")}</span>
           </Button>
-          <Button onClick={() => setCreateOpen((current) => !current)}>
+          {canManage && <Button onClick={() => setCreateOpen((current) => !current)}>
             {createOpen ? <X className="size-4" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}
             {createOpen ? t("orders.actions.closeForm") : t("orders.actions.newOrder")}
-          </Button>
+          </Button>}
         </div>
       </div>
 
@@ -802,7 +832,7 @@ export function PurchaseOrdersManager({
         </div>
       ) : null}
 
-      {createOpen ? (
+      {canManage && createOpen ? (
         <Card className="overflow-visible">
           <div className="flex items-start gap-3 border-b border-border px-4 py-4 sm:px-5">
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"><ShoppingCart className="size-4" aria-hidden="true" /></span>
@@ -836,7 +866,7 @@ export function PurchaseOrdersManager({
                 {lineFields.map((line, index) => (
                   <div key={line.id} className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(190px,1fr)_110px_140px_160px_minmax(160px,1fr)_auto] lg:items-start">
                     <div className="flex min-w-0 items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-muted text-muted"><Package className="size-[18px]" aria-hidden="true" /></span><div className="min-w-0 pt-0.5"><Link href={`/inventory/${line.resourceId}`} className="block truncate text-[14px] font-semibold text-foreground hover:text-brand"><ResourceTitle resource={{ name: line.resourceName, subtitle: line.resourceSubtitle }} /></Link><p className="mt-1 truncate text-[11px] text-muted">{line.resourceSku || t("orders.noSku")}</p></div></div>
-                    <Field label={t("orders.create.orderQuantity")} error={formErrors.lines?.[index]?.orderedQuantity?.message} required description={line.purchaseUnitName ? t("orders.create.purchaseUnitConversion", { factor: numberFormat.format(line.purchaseUnitFactor), unit: line.baseUnitName }) : undefined}><NumberInput min="1" max="2000000000" step="1" inputMode="numeric" {...register(`lines.${index}.orderedQuantity`, { required: t("orders.validation.quantityRequired"), validate: (value) => Number.isInteger(Number(value)) && Number(value) >= 1 || t("orders.validation.quantityInvalid") })} unit={line.purchaseUnitName ?? line.baseUnitName} className="pr-20 tabular-nums" /></Field>
+                    <Field label={t("orders.create.orderQuantity")} error={formErrors.lines?.[index]?.orderedQuantity?.message} required description={line.purchaseUnitName ? t("orders.create.purchaseUnitConversion", { factor: numberFormat.format(line.purchaseUnitFactor), unit: unitLabel(line.baseUnitName) }) : undefined}><NumberInput min="1" max="2000000000" step="1" inputMode="numeric" {...register(`lines.${index}.orderedQuantity`, { required: t("orders.validation.quantityRequired"), validate: (value) => Number.isInteger(Number(value)) && Number(value) >= 1 || t("orders.validation.quantityInvalid") })} unit={line.purchaseUnitName ?? unitLabel(line.baseUnitName)} className="pr-20 tabular-nums" /></Field>
                     <Field label={t("orders.create.unitPrice")} error={formErrors.lines?.[index]?.unitPrice?.message} optionalLabel={t("orders.optional")}><CurrencyInput currency={line.priceCurrency} max="20000000" {...register(`lines.${index}.unitPrice`, { validate: (value) => !Number.isNaN(moneyToCents(value)) || t("orders.validation.priceInvalid") })} placeholder="0.00" className="tabular-nums" /></Field>
                     <Field label={t("orders.create.lineEta")} error={formErrors.lines?.[index]?.expectedAt?.message} optionalLabel={t("orders.optional")}><Input type="date" {...register(`lines.${index}.expectedAt`)} /></Field>
                     <Field label={t("orders.create.lineNote")} error={formErrors.lines?.[index]?.note?.message} optionalLabel={t("orders.optional")}><Input {...register(`lines.${index}.note`, { maxLength: { value: 20_000, message: t("orders.validation.maxLength", { max: 20_000 }) } })} maxLength={20000} placeholder={t("orders.create.lineNotePlaceholder")} /></Field>
@@ -890,30 +920,31 @@ export function PurchaseOrdersManager({
                           const displayedOpenQuantity =
                             line.openPurchaseQuantity ?? openQuantity;
                           const displayedUnitName =
-                            line.purchaseUnitName ?? line.baseUnitName;
+                            line.purchaseUnitName ?? unitLabel(line.baseUnitName);
                           const lineReceiptOpen = receiptForm?.orderId === order.id && receiptForm.lineId === line.id;
                           return (
                             <div key={line.id}>
                               <div className="grid gap-4 px-4 py-4 sm:px-5 lg:grid-cols-[minmax(220px,1fr)_95px_95px_130px_140px_auto] lg:items-center">
-                                <div className="flex min-w-0 items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-muted text-muted"><Package className="size-4" aria-hidden="true" /></span><div className="min-w-0"><Link href={`/inventory/${line.resourceId}/stock`} className="block truncate text-[13px] font-semibold text-foreground hover:text-brand"><ResourceTitle resource={{ name: line.resourceName, subtitle: line.resourceSubtitle }} /></Link><p className="mt-0.5 truncate text-[10px] text-muted">{line.resourceSku || t("orders.noSku")} · {t(`orders.tracking.${line.trackingMode}`)}</p>{line.purchaseUnitName ? <p className="mt-1 text-[10px] text-muted">{t("orders.list.purchaseUnitConversion", { purchaseUnit: line.purchaseUnitName, factor: numberFormat.format(line.purchaseUnitFactor), baseUnit: line.baseUnitName })}</p> : null}{line.note ? <p className="mt-1.5 text-[11px] text-muted">{line.note}</p> : null}</div></div>
+                                <div className="flex min-w-0 items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-muted text-muted"><Package className="size-4" aria-hidden="true" /></span><div className="min-w-0"><Link href={`/inventory/${line.resourceId}/stock`} className="block truncate text-[13px] font-semibold text-foreground hover:text-brand"><ResourceTitle resource={{ name: line.resourceName, subtitle: line.resourceSubtitle }} /></Link><p className="mt-0.5 truncate text-[10px] text-muted">{line.resourceSku || t("orders.noSku")} · {t(`orders.tracking.${line.trackingMode}`)}</p>{line.purchaseUnitName ? <p className="mt-1 text-[10px] text-muted">{t("orders.list.purchaseUnitConversion", { purchaseUnit: line.purchaseUnitName, factor: numberFormat.format(line.purchaseUnitFactor), baseUnit: unitLabel(line.baseUnitName) })}</p> : null}{line.note ? <p className="mt-1.5 text-[11px] text-muted">{line.note}</p> : null}</div></div>
                                 <div className="flex items-center justify-between lg:block"><span className="text-[10px] font-semibold uppercase tracking-wide text-muted">{t("orders.list.ordered")}</span><p className="mt-0.5 text-[13px] font-semibold tabular-nums text-foreground">{numberFormat.format(displayedOrderedQuantity)} {displayedUnitName}</p></div>
                                 <div className="flex items-center justify-between lg:block"><span className="text-[10px] font-semibold uppercase tracking-wide text-muted">{t("orders.list.open")}</span><p className={cn("mt-0.5 text-[13px] font-semibold tabular-nums", openQuantity ? "text-brand" : "text-success")}>{numberFormat.format(displayedOpenQuantity)} {displayedUnitName}</p></div>
                                 <div className="flex items-center justify-between lg:block"><span className="text-[10px] font-semibold uppercase tracking-wide text-muted">{t("orders.list.eta")}</span><p className="mt-0.5 text-[12px] font-medium text-muted">{formatDate(line.expectedAt ?? order.expectedAt, locale)}</p></div>
                                 <div className="flex items-center justify-between lg:block"><span className="text-[10px] font-semibold uppercase tracking-wide text-muted">{t("orders.list.price")}</span><p className="mt-0.5 text-[12px] font-semibold tabular-nums text-foreground">{line.totalPriceCents !== null && line.priceCurrency ? formatMoney(line.totalPriceCents, line.priceCurrency, locale) : "—"}</p>{line.unitPriceCents !== null && line.priceCurrency ? <p className="mt-0.5 text-[10px] text-muted">{formatMoney(line.unitPriceCents, line.priceCurrency, locale)} / {displayedUnitName}</p> : null}</div>
-                                {openQuantity > 0 && (order.status === "ordered" || order.status === "partially-received") ? <Button size="sm" variant={lineReceiptOpen ? "ghost" : "secondary"} onClick={() => lineReceiptOpen ? setReceiptForm(null) : beginReceipt(order, line)}>{lineReceiptOpen ? <X className="size-3.5" aria-hidden="true" /> : <PackageCheck className="size-3.5" aria-hidden="true" />}{lineReceiptOpen ? t("orders.actions.close") : t("orders.actions.receive")}</Button> : <Badge tone={order.status === "cancelled" ? "danger" : openQuantity ? "neutral" : "success"}>{order.status === "cancelled" ? t("orders.status.cancelled") : openQuantity ? t("orders.status.pending") : t("orders.status.complete")}</Badge>}
+                                {canManage && openQuantity > 0 && (order.status === "ordered" || order.status === "partially-received") ? <Button size="sm" variant={lineReceiptOpen ? "ghost" : "secondary"} onClick={() => lineReceiptOpen ? setReceiptForm(null) : beginReceipt(order, line)}>{lineReceiptOpen ? <X className="size-3.5" aria-hidden="true" /> : <PackageCheck className="size-3.5" aria-hidden="true" />}{lineReceiptOpen ? t("orders.actions.close") : t("orders.actions.receive")}</Button> : <Badge tone={order.status === "cancelled" ? "danger" : openQuantity ? "neutral" : "success"}>{order.status === "cancelled" ? t("orders.status.cancelled") : openQuantity ? t("orders.status.pending") : t("orders.status.complete")}</Badge>}
                               </div>
 
-                              {lineReceiptOpen && receiptForm ? (
+                              {canManage && lineReceiptOpen && receiptForm ? (
                                 <form onSubmit={receiveLine} className="border-t border-brand-border bg-brand-soft px-4 py-4 sm:px-5">
                                   <div className="mb-4 flex items-start gap-2 rounded-lg bg-surface/80 px-3 py-2.5 text-[11px] leading-4 text-muted"><PackageCheck className="mt-0.5 size-3.5 shrink-0 text-brand" aria-hidden="true" /><span>{t("orders.receipt.description", { name: receiptForm.resourceName })}</span></div>
                                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                                    <Field label={t("orders.receipt.quantity")} required description={`${t("orders.receipt.maximum", { maximum: numberFormat.format(receiptForm.maxQuantity) })}${receiptForm.purchaseUnitName ? ` · ${t("orders.receipt.baseQuantity", { quantity: numberFormat.format(Number(receiptForm.quantity || 0) * receiptForm.purchaseUnitFactor), unit: receiptForm.baseUnitName })}` : ""}`}><NumberInput min="1" max={receiptForm.maxQuantity} step="1" inputMode="numeric" value={receiptForm.quantity} onChange={(event) => setReceiptForm((current) => current ? { ...current, quantity: event.target.value } : current)} unit={receiptForm.purchaseUnitName ?? receiptForm.baseUnitName} className="pr-20 tabular-nums" /></Field>
+                                    <Field label={t("orders.receipt.quantity")} required description={`${t("orders.receipt.maximum", { maximum: numberFormat.format(receiptForm.maxQuantity) })}${receiptForm.purchaseUnitName ? ` · ${t("orders.receipt.baseQuantity", { quantity: numberFormat.format(Number(receiptForm.quantity || 0) * receiptForm.purchaseUnitFactor), unit: unitLabel(receiptForm.baseUnitName) })}` : ""}`}><NumberInput min="1" max={receiptForm.maxQuantity} step="1" inputMode="numeric" value={receiptForm.quantity} onChange={(event) => setReceiptForm((current) => current ? { ...current, quantity: event.target.value } : current)} unit={receiptForm.purchaseUnitName ?? unitLabel(receiptForm.baseUnitName)} className="pr-20 tabular-nums" /></Field>
                                     <Field label={t("orders.receipt.receivedAt")} required><Input type="datetime-local" value={receiptForm.receivedAt} onChange={(event) => setReceiptForm((current) => current ? { ...current, receivedAt: event.target.value } : current)} /></Field>
                                     <Field label={t("orders.receipt.location")} optionalLabel={t("orders.optional")}><Input value={receiptForm.location} maxLength={240} onChange={(event) => setReceiptForm((current) => current ? { ...current, location: event.target.value } : current)} placeholder={t("orders.receipt.locationPlaceholder")} /></Field>
                                     <Field label={t("orders.receipt.note")} optionalLabel={t("orders.optional")}><Input value={receiptForm.note} maxLength={20000} onChange={(event) => setReceiptForm((current) => current ? { ...current, note: event.target.value } : current)} placeholder={t("orders.receipt.notePlaceholder")} /></Field>
                                     <Field label={t("orders.receipt.totalPrice")} optionalLabel={t("orders.optional")}><CurrencyInput currency={receiptForm.priceCurrency} max="20000000" value={receiptForm.totalPrice} onChange={(event) => setReceiptForm((current) => current ? { ...current, totalPrice: event.target.value } : current)} placeholder="0.00" className="tabular-nums" /></Field>
                                     {receiptForm.trackingMode === "serialized" ? <Field label={t("orders.receipt.unitCodes")} description={t("orders.receipt.exactCodes", { count: (Number(receiptForm.quantity) || 0) * receiptForm.purchaseUnitFactor, value: numberFormat.format((Number(receiptForm.quantity) || 0) * receiptForm.purchaseUnitFactor) })} className="sm:col-span-2 lg:col-span-4"><Textarea rows={4} value={receiptForm.unitCodes} onChange={(event) => setReceiptForm((current) => current ? { ...current, unitCodes: event.target.value } : current)} placeholder={t("orders.receipt.unitCodesPlaceholder")} className="font-mono text-xs" /></Field> : null}
                                   </div>
+                                  {error ? <p role="alert" className="mt-3 text-sm text-danger">{error}</p> : null}
                                   <div className="mt-4 flex justify-end gap-2 border-t border-brand-border pt-4"><Button type="button" variant="ghost" size="sm" onClick={() => setReceiptForm(null)}>{t("orders.actions.cancel")}</Button><Button type="submit" size="sm" disabled={receiving}>{receiving ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" /> : <PackageCheck className="size-3.5" aria-hidden="true" />}{receiving ? t("orders.actions.receiving") : t("orders.actions.receiveIntoStock")}</Button></div>
                                 </form>
                               ) : null}
@@ -930,10 +961,10 @@ export function PurchaseOrdersManager({
           </div>
         ) : (
           <EmptyState
-            icon={scopedOrders.length ? <Search className="size-5" aria-hidden="true" /> : <Truck className="size-5" aria-hidden="true" />}
-            title={scopedOrders.length ? t("orders.empty.noMatchesTitle") : resourceId ? t("orders.empty.noItemOrdersTitle") : t("orders.empty.noOrdersTitle")}
-            description={scopedOrders.length ? t("orders.empty.noMatchesDescription") : t("orders.empty.noOrdersDescription")}
-            action={!scopedOrders.length ? <Button variant="secondary" onClick={() => setCreateOpen(true)}><Plus className="size-4" aria-hidden="true" /> {t("orders.actions.createFirstOrder")}</Button> : <Button variant="secondary" onClick={() => { list.resetFilters(); }}>{t("orders.actions.clearFilters")}</Button>}
+            icon={showFilterReset ? <Search className="size-5" aria-hidden="true" /> : <Truck className="size-5" aria-hidden="true" />}
+            title={showFilterReset ? t("orders.empty.noMatchesTitle") : resourceId ? t("orders.empty.noItemOrdersTitle") : t("orders.empty.noOrdersTitle")}
+            description={showFilterReset ? t("orders.empty.noMatchesDescription") : t(canManage ? "orders.empty.noOrdersDescription" : "orders.empty.noOrdersReadOnly")}
+            action={!showFilterReset ? canManage && <Button variant="secondary" onClick={() => setCreateOpen(true)}><Plus className="size-4" aria-hidden="true" /> {t("orders.actions.createFirstOrder")}</Button> : <Button variant="secondary" onClick={() => { list.resetFilters(); }}>{t("orders.actions.clearFilters")}</Button>}
           />
         )}
       </Card>

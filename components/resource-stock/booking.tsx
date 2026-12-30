@@ -65,6 +65,7 @@ export function StockBooking({
   const validAmount = movementForm.quantity.trim() !== "" && Number.isSafeInteger(amount) && amount >= (isCount ? 0 : 1);
   const delta = isCount ? amount - currentQuantity : (direction === "in" ? 1 : -1) * amount * enteredUnitFactor;
   const projected = currentQuantity + delta;
+  const overLimit = !movements.allowNegativeStock && validAmount && !isCount && direction === "out" && projected < 0;
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-sm)]">
       {!contextual ? <SectionHeading
@@ -112,6 +113,8 @@ export function StockBooking({
                 max={isCount ? 2_000_000_000 : Math.max(1, Math.floor(2_000_000_000 / enteredUnitFactor))}
                 step="1"
                 required
+                aria-invalid={overLimit}
+                aria-describedby={overLimit ? "available-limit" : undefined}
                 value={movementForm.quantity}
                 onChange={(event) => updateMovement("quantity", event.target.value)}
                 className={`${inputClass} ${!isCount && purchaseUnitConfigured && direction === "in" ? "pr-24" : "pr-20"}`}
@@ -120,6 +123,9 @@ export function StockBooking({
                 {enteredUnitName}
               </span>
             </div>
+            {overLimit && <span id="available-limit" role="alert" className="mt-1 block text-sm text-danger">
+              {t("resource.errors.onlyAvailable", { quantity: numberFormat.format(Math.max(0, currentQuantity)) })}
+            </span>}
             {!isCount && purchaseUnitConfigured && direction === "in" ? (
               <select
                 aria-label={t("resource.booking.quantityUnit")}
@@ -308,7 +314,7 @@ export function StockBooking({
             disabled={
               postingMovement ||
               stock.config.trackingMode === "serialized" ||
-              !validAmount
+              !validAmount || overLimit
             }
             className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold text-on-strong shadow-sm transition disabled:cursor-not-allowed disabled:opacity-45 ${direction === "in"
                 ? "bg-success hover:brightness-90"

@@ -272,6 +272,7 @@ export function ResourceStockManager({
   };
   const movements = useStockMovements({
     ...mutationContext,
+    onBooked: () => { setAction(null); updateTaskUrl(null); },
     allowNegativeStock,
     initialTask,
     movementForm,
@@ -331,16 +332,26 @@ export function ResourceStockManager({
   const forecast = stock.forecast;
   const minimum = stock.config.minimumStock;
   const action = selectedAction ?? (virtual ? "build" : null);
-  const actionBusy = buildBusy || postingMovement || units.creatingUnits || units.savingUnit;
+  const submitting = buildBusy || postingMovement || units.creatingUnits || units.savingUnit;
+  const actionBusy = Boolean(movements.retry) || submitting;
   const actions: Array<StockBookingTask | "build" | "transfer"> = [
     ...((virtual?.preview ?? bom)?.components.length ? ["build" as const] : []),
     ...(!virtual ? ["issue", "receipt", "count", "transfer"] as const : []),
   ];
+  const showAction = action && actions.includes(action) && canEdit && !familyView && !switchingVariant;
+  function updateTaskUrl(next: typeof selectedAction) {
+    const url = new URL(window.location.href);
+    if (next === "issue" || next === "receipt" || next === "count") url.searchParams.set("task", next);
+    else url.searchParams.delete("task");
+    window.history.replaceState(window.history.state, "", url);
+  }
+
   function selectAction(next: (typeof actions)[number]) {
     if (actionBusy) return;
     setPendingMovement(null);
     setError(null);
     if (next !== "build" && next !== "transfer") movements.selectTask(next);
+    updateTaskUrl(next === action ? null : next);
     setAction(next === action ? null : next);
   }
 
@@ -371,7 +382,7 @@ export function ResourceStockManager({
       </header>
       <ResourceItemNavigation resourceId={resourceId} current="stock" />
 
-      {error ? (
+      {error && !showAction ? (
         <div className="mb-5 flex items-start justify-between gap-4 rounded-2xl border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger">
           <span className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -384,7 +395,13 @@ export function ResourceStockManager({
         </div>
       ) : null}
       {notice ? (
-        <div className="mb-5 flex items-start justify-between gap-4 rounded-2xl border border-success-border bg-success-soft px-4 py-3 text-sm text-success">
+        <div role="status" tabIndex={-1} ref={(node) => {
+          if (node && node.dataset.message !== notice) {
+            node.dataset.message = notice;
+            node.focus({preventScroll:true});
+            node.scrollIntoView({block:"center", behavior:"instant"});
+          }
+        }} className="mb-5 flex items-start justify-between gap-4 rounded-2xl border border-success-border bg-success-soft px-4 py-3 text-sm text-success">
           <span className="flex items-center gap-2">
             <Check className="size-4 shrink-0" aria-hidden="true" /> {notice}
           </span>
@@ -450,11 +467,17 @@ export function ResourceStockManager({
             finally { setBuildBusy(false); }
           }}>{t("workspace.customize")}</Button> : null}
         </div> : null}
-      {action && actions.includes(action) && canEdit && !familyView && !switchingVariant ? <StockActionPanel label={t(`workspace.${action}`)} busy={actionBusy}>
+      {showAction ? <StockActionPanel label={t(`workspace.${action}`)} busy={submitting}>
         {error ? <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm text-danger">{error}</p> : null}
         {action === "build" ? <AssemblyManager resourceId={virtual?.primaryId ?? resourceId} fixedOutput unassignedOutput={!virtual && Boolean(stock.family?.variants.length) && stock.family?.primary.id === resourceId} outputConfiguration={virtual?.configuration} mode="build" showHistory={false}
           onBusyChange={setBuildBusy} onBuilt={(output) => { setBuildBusy(false); setNotice(t("workspace.built", { name: output.name })); setRevision((value) => value + 1); if (output.id !== resourceId) selectVariant(output.id); else void loadStock(true); }} /> : null}
-        {!pendingMovement && !virtual && action !== "build" ? stock.config.trackingMode === "serialized" ? (action === "receipt" ? <StockUnitCreateForm stock={stock} t={t} customFieldError={customFieldError} availableLocations={availableLocations} applicableCustomFields={applicableCustomFields} units={units} /> : <>
+        {movements.retry ? <div role="alert" className="space-y-3 rounded-xl bg-surface-muted p-4">
+          <p>{t("resource.errors.uncertain")}</p>
+          <Button disabled={postingMovement} onClick={() => { if (movements.retry) void postMovement(movements.retry.payload); }}>
+            {t("resource.errors.verifyBooking")}
+          </Button>
+        </div> : null}
+        {!movements.retry && !pendingMovement && !virtual && action !== "build" ? stock.config.trackingMode === "serialized" ? (action === "receipt" ? <StockUnitCreateForm stock={stock} t={t} customFieldError={customFieldError} availableLocations={availableLocations} applicableCustomFields={applicableCustomFields} units={units} /> : <>
           <p className="text-sm text-muted">{t(`workspace.serialized.${action}`)}</p>
           {detailTab !== "units" ? <StockUnits key={resourceId} selectedUnitId={selectedUnitId} stock={stock} t={t} locale={locale} numberFormat={numberFormat} customFieldError={customFieldError} availableLocations={availableLocations} applicableCustomFields={applicableCustomFields} units={units} showCreate={false} canEdit canPrintLabels={canPrintLabels} /> : null}
         </>) : action === "transfer" ? <StockLocationsManager key={resourceId} resourceId={resourceId} canEdit unitName={unitName} onBusyChange={setBuildBusy} onStockChanged={() => { void loadStock(true); setRevision((value) => value + 1); }} /> : <StockBooking contextual stock={stock} t={t} unitName={unitName} numberFormat={numberFormat} resourceId={resourceId} availableContacts={availableContacts} movements={movements} /> : null}
@@ -471,10 +494,10 @@ export function ResourceStockManager({
               id="outgoing-confirmation-title"
               className="mt-4 text-lg font-semibold tracking-[-0.02em] text-foreground"
             >
-              {t(pendingMovement.expectedQuantity !== undefined ? "resource.confirm.countTitle" : "resource.confirm.outgoingTitle")}
+              {t(movements.task === "count" ? "resource.confirm.countTitle" : "resource.confirm.outgoingTitle")}
             </h2>
             <p className="mt-2 text-sm leading-6 text-muted">
-              {t(pendingMovement.expectedQuantity !== undefined ? "resource.confirm.countDescription" : "resource.confirm.outgoingDescription", {
+              {t(movements.task === "count" ? "resource.confirm.countDescription" : "resource.confirm.outgoingDescription", {
                 quantity: quantityLabel(
                   Math.abs(pendingMovement.delta),
                   unitName,
@@ -533,7 +556,7 @@ export function ResourceStockManager({
                 ) : (
                   <PackageMinus className="size-4" aria-hidden="true" />
                 )}
-                {t(pendingMovement.expectedQuantity !== undefined ? "resource.booking.submit.count" : "resource.actions.confirmStockOut")}
+                {t(movements.task === "count" ? "resource.booking.submit.count" : "resource.actions.confirmStockOut")}
               </button>
             </div>
           </div>

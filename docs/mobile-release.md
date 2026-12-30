@@ -74,7 +74,7 @@ lokale Upload-Warteschlangen werden nicht automatisch übernommen.
 
 ## Android: reproduzierbarer Release
 
-Java 17, Android SDK 36 und Python 3.11+ installieren. Vom Repository-Stamm:
+Java 17, Android SDK 37.1 mit Build Tools 36.0.0 und Python 3.11+ installieren. Vom Repository-Stamm:
 
 ```sh
 # Nur vor dem ALLERERSTEN Release, wenn noch kein Upload-Schlüssel existiert:

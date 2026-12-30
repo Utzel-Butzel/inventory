@@ -149,6 +149,7 @@
     "saleTitle": "No sales orders yet",
     "saleDescription": "Create the first sales order for a customer.",
     "loanTitle": "No multi-item loans yet",
+    "viewOnly": "This list shows your organization’s orders. Creating orders requires additional permissions.",
     "loanDescription": "Create a loan and add everything issued together."
   },
   "notices": {
@@ -170,6 +171,7 @@
     "movement": "The stock movement could not be recorded.",
     "unitsLoad": "The serial numbers could not be loaded.",
     "unitAction": "The serial number could not be updated.",
+    "contactsUnavailable": "Customers could not be loaded. Refresh the page and try again.",
     "missingContactOrLines": "Choose a contact and add at least one line.",
     "invalidLines": "Check line quantities and prices.",
     "invalidMovementQuantity": "Enter a whole number between 1 and {{maximum}}."

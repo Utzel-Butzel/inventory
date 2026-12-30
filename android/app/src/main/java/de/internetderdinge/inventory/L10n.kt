@@ -1,15 +1,16 @@
 package de.internetderdinge.inventory
 
 import android.content.Context
+import android.content.res.Resources
 import androidx.annotation.StringRes
 
 /** Native resources follow the system's per-app language, including in background jobs. */
 object L10n {
-    private lateinit var context: Context
-    internal var stringResource: (Int) -> String = { context.getString(it) }
+    private lateinit var resources: Resources
+    internal var stringResource: (Int) -> String = { resources.getString(it) }
 
     fun initialize(context: Context) {
-        this.context = context.applicationContext
+        resources = context.applicationContext.resources
     }
 
     fun text(@StringRes key: Int, vararg arguments: Any?): String =
@@ -24,7 +25,7 @@ object L10n {
 
     val language: String
         get() {
-            val locales = context.resources.configuration.locales
+            val locales = resources.configuration.locales
             return resolveLanguage((0 until locales.size()).map { locales[it].toLanguageTag() })
         }
 

@@ -79,6 +79,9 @@ test("app-root slugs remain unambiguous", () => {
     organizationPath(organizationSlug, "/operations/loans"),
     `/${organizationSlug}/operations/loans`,
   );
+  assert.equal(stripOrganizationPathname("/operations/loans"), "/operations/loans");
+  assert.equal(isOrganizationScopedPagePath("/operations/loans"), false);
+  assert.equal(stripOrganizationPathname("/inventory/operations/loans"), "/operations/loans");
   assert.equal(isOrganizationScopedPagePath("/inventory"), false);
   assert.equal(isOrganizationScopedPagePath("/inventory/dashboard"), true);
   assert.equal(stripOrganizationPathname("/inventory/dashboard"), "/dashboard");

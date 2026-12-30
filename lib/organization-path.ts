@@ -94,6 +94,9 @@ export function organizationIdFromPathname(pathname: string) {
  * an organization slug.
  */
 export function organizationPagePathFromPathname(pathname: string) {
+  // This internal route contains two app roots. It must survive both Link
+  // normalization and the second proxy pass after the tenant rewrite.
+  if (/^\/operations\/loans\/?$/.test(pathname)) return null;
   const organizationReference = organizationReferenceFromPathname(pathname);
   if (!organizationReference) return null;
   const stripped = pathname.slice(organizationReference.length + 1) || "/";

@@ -25,6 +25,7 @@ export function ActionChainRunner({ workflowId, publicTriggerId, canExecute = tr
   const [inputs, setInputs] = useState<ChainRunInput["inputs"]>({});
   const [files, setFiles] = useState<Record<string, File[]>>({});
   const [selected, setSelected] = useState<Record<string, string>>({});
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
   const [report, setReport] = useState<ChainRunReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmationUncertain, setConfirmationUncertain] = useState(false);
@@ -104,6 +105,11 @@ export function ActionChainRunner({ workflowId, publicTriggerId, canExecute = tr
     }
     finally { setBusy(false); onBusyChange?.(uncertain); }
   };
+  useEffect(() => {
+    if (!report || !reviewHeading.current) return;
+    reviewHeading.current.focus({preventScroll: true});
+    reviewHeading.current.scrollIntoView({block: "start", behavior: "instant"});
+  }, [report, complete]);
   return <Card className="space-y-5 p-5">
     {error ? <p role="alert" className="rounded-lg bg-danger-soft p-3 text-sm text-danger">{error}</p> : null}
     {!config && !error ? <LoaderCircle className="size-5 animate-spin" aria-label={t("chain.loading")} /> : null}
@@ -134,7 +140,7 @@ export function ActionChainRunner({ workflowId, publicTriggerId, canExecute = tr
       <Button variant="secondary" disabled={busy || !code.trim()} onClick={() => void preview()}>{busy ? <LoaderCircle className="size-4 animate-spin" /> : null}{t("chain.review")}</Button>
     </> : null}
     {report ? <section className="space-y-3" aria-label={t("chain.reviewTitle")}>
-      <h3 className="flex items-center gap-2 font-semibold">{complete ? <CheckCircle2 className="size-5 text-success" /> : null}{t(complete ? report.replayed ? "chain.alreadyCompleted" : "chain.completed" : "chain.reviewTitle")}</h3>
+      <h3 ref={reviewHeading} tabIndex={-1} className="flex scroll-mt-32 items-center gap-2 font-semibold">{complete ? <CheckCircle2 className="size-5 text-success" /> : null}{t(complete ? report.replayed ? "chain.alreadyCompleted" : "chain.completed" : "chain.reviewTitle")}</h3>
       <ol className="space-y-3">{report.steps.map((step, index) => <li key={`${step.id}-${index}`} className="rounded-lg border border-border p-3 text-sm">
         <strong>{index + 1}. {step.label}</strong><span className="ml-2 text-xs text-muted">{t(step.skipped ? "chain.skipped" : `chain.types.${step.type}`)}</span>
         {!step.skipped ? <div className="mt-2 space-y-1 text-xs text-muted-strong">
@@ -147,7 +153,15 @@ export function ActionChainRunner({ workflowId, publicTriggerId, canExecute = tr
           {step.components?.map((component, i) => <p key={i}>{t("chain.consume", { quantity: component.quantity, name: component.name })}{component.codes.length ? ` · ${component.codes.join(", ")}` : ""}</p>)}
         </div> : null}
       </li>)}</ol>
-      {!complete ? <><p className="text-xs leading-5 text-muted">{t("chain.atomicHelp")}</p><Button disabled={busy || !canExecute} onClick={() => void execute()}>{busy ? <LoaderCircle className="size-4 animate-spin" /> : null}{t(confirmationUncertain ? "chain.retryConfirmation" : "chain.confirm")}</Button><Button variant="secondary" disabled={busy || confirmationUncertain} onClick={invalidate}>{t("chain.editInputs")}</Button></> : <Button variant="secondary" onClick={() => { lastAutomaticReview.current = ""; invalidate(); setCode(config?.fixedCode ?? ""); setInputs({}); setFiles({}); uploaded.current = {}; uploadKeys.current = {}; }}>{t("chain.next")}</Button>}
+      {!complete ? <><p className="text-xs leading-5 text-muted">{t("chain.atomicHelp")}</p>
+        {report.steps.map((step, index) => {
+          if (step.skipped || step.quantityBefore === undefined || step.quantityAfter === undefined) return null;
+          const delta = step.quantityAfter - step.quantityBefore;
+          return <p key={index} className="rounded-lg bg-brand-soft p-3 text-sm font-semibold">
+            {step.target || step.label} · {delta > 0 ? "+" : ""}{delta} · {step.quantityBefore} → {step.quantityAfter}
+          </p>;
+        })}
+        <Button disabled={busy || !canExecute} onClick={() => void execute()}>{busy ? <LoaderCircle className="size-4 animate-spin" /> : null}{t(confirmationUncertain ? "chain.retryConfirmation" : "chain.confirm")}</Button><Button variant="secondary" disabled={busy || confirmationUncertain} onClick={invalidate}>{t("chain.editInputs")}</Button></> : <Button variant="secondary" onClick={() => { lastAutomaticReview.current = ""; invalidate(); setCode(config?.fixedCode ?? ""); setInputs({}); setFiles({}); uploaded.current = {}; uploadKeys.current = {}; }}>{t("chain.next")}</Button>}
     </section> : null}
   </Card>;
 }

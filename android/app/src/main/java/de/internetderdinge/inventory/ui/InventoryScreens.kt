@@ -5,7 +5,6 @@ import de.internetderdinge.inventory.L10n
 import de.internetderdinge.inventory.R
 
 import android.content.Intent
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -45,30 +44,43 @@ val LocalInventoryImageLoader = staticCompositionLocalOf<ImageLoader> { error(L1
 }
 fun cover(resource: JSONObject) = resource.o("cover").s("url").ifEmpty { resource.a("media").objects().firstOrNull { it.s("kind") == "image" }?.s("url").orEmpty() }
 @Composable fun ResourceRow(api: Api, resource: JSONObject, onClick: () -> Unit) {
-    ListItem(modifier = Modifier.clickable(onClick = onClick), headlineContent = { Text(resource.s("name"), fontWeight = FontWeight.Medium) },
+    ListItem(onClick = onClick, content = { Text(resource.s("name"), fontWeight = FontWeight.Medium) },
         supportingContent = { Text(listOf(resource.s("sku"), resource.s("location"), label(resource.s("status"))).filter { it.isNotBlank() }.joinToString(" · ")) },
         leadingContent = { ResourceImage(api, cover(resource), Modifier.size(64.dp).clip(RoundedCornerShape(14.dp))) },
         trailingContent = { Text(resource.s("quantity", ""), style = MaterialTheme.typography.titleMedium) })
 }
 @Composable fun InventoryScreen(model: AppModel, api: Api, navigate: (String) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    var debounced by remember { mutableStateOf("") }
+    var debounced by remember { mutableStateOf(query) }
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     var type by rememberSaveable { mutableStateOf("") }
     var status by rememberSaveable { mutableStateOf("") }
     var favorites by rememberSaveable { mutableStateOf(false) }
     var loanable by rememberSaveable { mutableStateOf(false) }
     var page by rememberSaveable { mutableIntStateOf(1) }
     var filters by rememberSaveable { mutableStateOf(false) }
+    val activeFilters = listOf(type.isNotBlank(), status.isNotBlank(), favorites, loanable).count { it }
     var availableTypes by remember { mutableStateOf(types) }
     LaunchedEffect(api.session.context) {
         runCatching { api.call("inventory-types") }.onSuccess { data -> availableTypes = data.a("types").objects().filter { it.isNull("archivedAt") }.map { it.s("key") to it.s("label") } }
     }
-    LaunchedEffect(query) { delay(300); debounced = query; page = 1 }
+    LaunchedEffect(query) {
+        if (debounced != query) { delay(300); debounced = query; page = 1 }
+    }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Heading(L10n.text(R.string.ui_your_inventory_ce20f971), api.session.capabilities.o("organization").s("name"))
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text(L10n.text(R.string.ui_name_sku_tag_or_location_a7c32941)) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null) }, trailingIcon = { IconButton(onClick = { filters = !filters }) { Icon(Icons.Outlined.Tune, L10n.text(R.string.ui_filter_638e249f)) } })
+            if (!filters && activeFilters > 0) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(L10n.text(R.string.ux_filtered, activeFilters), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                    TextButton(onClick = {
+                        type = ""; status = ""; favorites = false; loanable = false; page = 1
+                    }) { Text(L10n.text(R.string.ux_search_everywhere)) }
+                }
+            }
             if (filters) {
                 Choice(L10n.text(R.string.ui_type_1b024183), type, listOf("" to L10n.text(R.string.ui_all_types_83162aa9)) + availableTypes) { type = it; page = 1 }
                 Choice(L10n.text(R.string.ui_status_920e413c), status, listOf("" to L10n.text(R.string.ui_all_statuses_23ee74c4)) + statuses) { status = it; page = 1 }
@@ -86,13 +98,20 @@ fun cover(resource: JSONObject) = resource.o("cover").s("url").ifEmpty { resourc
         val params = buildMap { put("page", "$page"); put("pageSize", "24"); if (debounced.isNotBlank()) put("q", debounced); if (type.isNotBlank()) put("type", type); if (status.isNotBlank()) put("status", status); if (favorites) put("favorites", "true"); if (loanable) put("loanable", "true") }
         Box(Modifier.weight(1f)) { Remote(model, api, "resources", params) { data ->
             val resources = data.a("resources").objects()
-            LazyColumn(contentPadding = PaddingValues(vertical = 16.dp)) {
+            LaunchedEffect(resources) {
+                val index = resources.indexOfFirst { it.s("id") == selectedId }
+                if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.key == selectedId }) {
+                    listState.scrollToItem(index + 1)
+                }
+                selectedId = null
+            }
+            LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 16.dp)) {
                 item {
                     val total = data.o("pagination").optInt("total")
-                    Text("$total ${if (total == 1) "Eintrag" else "Einträge"}", Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.labelLarge)
+                    Text(if (total == 1) L10n.text(R.string.ui_1_item_20bd6c27) else L10n.text(R.string.ui_items_0_66b1c6ff, total), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.labelLarge)
                 }
-                if (resources.isEmpty()) item { Empty(L10n.text(R.string.ui_no_items_found_4f7ae92c), L10n.text(R.string.ui_adjust_the_search_or_capture_an_item_fccd3f8c)) }
-                items(resources, key = { it.getString("id") }) { resource -> ResourceRow(api, resource) { navigate("resource/${resource.getString("id")}") } }
+                if (resources.isEmpty()) item { Empty(L10n.text(R.string.ui_no_items_found_4f7ae92c), L10n.text(if (activeFilters > 0) R.string.ux_filtered_empty else R.string.ui_adjust_the_search_or_capture_an_item_fccd3f8c)) }
+                items(resources, key = { it.getString("id") }) { resource -> ResourceRow(api, resource) { selectedId = resource.getString("id"); navigate("resource/$selectedId") } }
                 item { Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = { page-- }, enabled = page > 1) { Text(L10n.text(R.string.ui_previous_548611ce)) }
                     Text("$page / ${maxOf(1, data.o("pagination").optInt("pages"))}", Modifier.padding(12.dp))
@@ -121,7 +140,7 @@ fun cover(resource: JSONObject) = resource.o("cover").s("url").ifEmpty { resourc
                 Column { Text(L10n.text(R.string.ui_location_ecf34cc8), style = MaterialTheme.typography.labelLarge); Text(r.s("location", L10n.text(R.string.ui_not_set_080f77b2))) }
             } }
             if (r.s("description").isNotBlank()) Text(r.s("description"))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { r.a("tags").strings().forEach { SuggestionChip(onClick = {}, label = { Text(it) }) } }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { r.a("tags").strings().forEach { Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surfaceVariant) { Text(it, Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) } } }
             Section(L10n.text(R.string.ui_manage_9e2096cf)) {
                 if (api.session.allows("stock.read")) LinkRow(L10n.text(R.string.ui_stock_units_a61769ad), L10n.text(R.string.ui_movements_minimum_stock_and_forecast_d328871b)) { navigate("stock/$id") }
                 if (api.session.allows("assignments.read")) LinkRow(L10n.text(R.string.ui_loans_assignments_931054aa), L10n.text(R.string.ui_issue_reserve_return_a2262ddb)) { navigate("assignments/$id") }

@@ -136,7 +136,7 @@ function requestMatchesFilter(request: InternalRequest, filter: RequestFilter) {
   return request.status === filter;
 }
 
-export function InternalRequestsClient() {
+export function InternalRequestsClient({ newRequest = false }: { newRequest?: boolean }) {
   const { t, i18n } = useT("requests");
   const locale = i18n.resolvedLanguage ?? i18n.language ?? "en";
   const number = useMemo(() => new Intl.NumberFormat(locale), [locale]);
@@ -149,7 +149,7 @@ export function InternalRequestsClient() {
   const list = useListView("requests", { sort: "createdAt", direction: "desc", filters: { status: "active" } });
   const filter = (list.config.filters.status ?? "all") as RequestFilter;
   const query = list.config.query;
-  const [createOpen, setCreateOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(newRequest);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [acting, setActing] = useState<string | null>(null);
 
@@ -419,7 +419,7 @@ export function InternalRequestsClient() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className={labelClass}>
                   {t("form.startsAt")}
-                  <input required type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} className={cn(inputClass, "mt-1.5")} disabled={creating} />
+                  <input autoFocus required type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} className={cn(inputClass, "mt-1.5")} disabled={creating} />
                 </label>
                 <label className={labelClass}>
                   {t("form.dueAt")}

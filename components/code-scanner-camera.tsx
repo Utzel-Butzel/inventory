@@ -32,6 +32,7 @@ type CameraStatus = "idle" | "requesting" | "active" | "paused" | "error";
 export type ScannerSource = "camera" | "photo" | "manual";
 
 type CodeScannerCameraProps = {
+  onReset?: () => void;
   onDetected: (
     code: string,
     source: ScannerSource,
@@ -172,6 +173,7 @@ async function decodePhoto(file: File, allowedFormats?: readonly ScanCodeType[])
 }
 
 export function CodeScannerCamera({
+  onReset,
   onDetected,
   disabled = false,
   allowedFormats,
@@ -199,6 +201,10 @@ export function CodeScannerCamera({
   const [lastDetectedCode, setLastDetectedCode] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const manualInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (cameraStatus === "error" || !navigator.mediaDevices?.getUserMedia) manualInput.current?.focus();
+  }, [cameraStatus]);
   const [manualCode, setManualCode] = useState("");
   const [manualError, setManualError] = useState<string | null>(null);
 
@@ -360,6 +366,7 @@ export function CodeScannerCamera({
         stopCamera();
         setCameraStatus("error");
         setCameraError(t(cameraErrorKey(error)));
+        manualInput.current?.focus();
       }
     },
     [allowedFormats, integer, invalidatePhoto, stopCamera, t],
@@ -381,6 +388,8 @@ export function CodeScannerCamera({
 
   const handlePhoto = async (file: File | undefined) => {
     if (!file || disabled) return;
+    onReset?.();
+    setManualCode("");
     invalidatePhoto();
     const generation = photoGenerationRef.current;
     stopCamera();
@@ -436,6 +445,58 @@ export function CodeScannerCamera({
 
   return (
     <div className="space-y-5">
+        <section className="rounded-xl border border-border bg-surface-subtle p-4">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Keyboard className="size-4 text-muted" aria-hidden="true" />
+            {t("camera.manual.title")}
+          </h3>
+          <form className="mt-3" onSubmit={submitManualCode} noValidate>
+            <label htmlFor={`${uploadInputId}-manual`} className="sr-only">
+              {t("camera.manual.label")}
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row md:flex-col lg:flex-row">
+              <input
+                ref={manualInput}
+                id={`${uploadInputId}-manual`}
+                autoFocus={autoFocusManual}
+                value={manualCode}
+                disabled={disabled || photoBusy}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={t("camera.manual.placeholder")}
+                onChange={(event) => {
+                  onReset?.();
+                  setManualCode(event.target.value);
+                  setLastDetectedCode(null);
+                  if (cameraStatus === "paused") setCameraStatus("idle");
+                  if (manualError) setManualError(null);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  submitManualCodeValue();
+                }}
+                className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 font-mono text-xs text-foreground shadow-sm placeholder:font-sans placeholder:text-muted"
+              />
+              <Button
+                type="submit"
+                variant="secondary"
+                size="sm"
+                disabled={disabled || photoBusy}
+              >
+                {t("camera.manual.use")}
+              </Button>
+            </div>
+            <p className="mt-2 text-[12px] leading-4 text-muted">
+              {t("camera.manual.help")}
+            </p>
+            {manualError ? (
+              <p role="alert" className="mt-2 text-xs text-danger">
+                {manualError}
+              </p>
+            ) : null}
+          </form>
+        </section>
       <section aria-labelledby="camera-scanner-title">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -539,7 +600,12 @@ export function CodeScannerCamera({
             <Button
               size="sm"
               disabled={disabled || isCameraBusy || photoBusy}
-              onClick={() => void startCamera(selectedDeviceId || undefined)}
+              onClick={() => {
+                onReset?.();
+                setManualCode("");
+                setManualError(null);
+                void startCamera(selectedDeviceId || undefined);
+              }}
             >
               {isCameraBusy ? (
                 <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
@@ -574,7 +640,7 @@ export function CodeScannerCamera({
         <span className="h-px flex-1 bg-border" />
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3">
         <section className="rounded-xl border border-border bg-surface-subtle p-4">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <FileImage className="size-4 text-muted" aria-hidden="true" />
@@ -619,54 +685,7 @@ export function CodeScannerCamera({
           ) : null}
         </section>
 
-        <section className="rounded-xl border border-border bg-surface-subtle p-4">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Keyboard className="size-4 text-muted" aria-hidden="true" />
-            {t("camera.manual.title")}
-          </h3>
-          <form className="mt-3" onSubmit={submitManualCode} noValidate>
-            <label htmlFor={`${uploadInputId}-manual`} className="sr-only">
-              {t("camera.manual.label")}
-            </label>
-            <div className="flex flex-col gap-2 sm:flex-row md:flex-col lg:flex-row">
-              <input
-                id={`${uploadInputId}-manual`}
-                autoFocus={autoFocusManual}
-                value={manualCode}
-                disabled={disabled || photoBusy}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder={t("camera.manual.placeholder")}
-                onChange={(event) => {
-                  setManualCode(event.target.value);
-                  if (manualError) setManualError(null);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key !== "Enter") return;
-                  event.preventDefault();
-                  submitManualCodeValue();
-                }}
-                className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 font-mono text-xs text-foreground shadow-sm placeholder:font-sans placeholder:text-muted"
-              />
-              <Button
-                type="submit"
-                variant="secondary"
-                size="sm"
-                disabled={disabled || photoBusy}
-              >
-                {t("camera.manual.use")}
-              </Button>
-            </div>
-            <p className="mt-2 text-[12px] leading-4 text-muted">
-              {t("camera.manual.help")}
-            </p>
-            {manualError ? (
-              <p role="alert" className="mt-2 text-xs text-danger">
-                {manualError}
-              </p>
-            ) : null}
-          </form>
-        </section>
+
       </div>
 
       <p className="sr-only" role="status" aria-live="polite">

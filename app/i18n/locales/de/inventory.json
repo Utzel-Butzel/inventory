@@ -188,7 +188,12 @@
       "noChanges": "Wähle mindestens eine Stapeländerung aus.",
       "limit": "Stapelaktionen unterstützen bis zu {{max}} Einträge auf einmal.",
       "update": "Die ausgewählten Einträge konnten nicht aktualisiert werden. Prüfe deine Zugriffsrechte und versuche es erneut."
-    }
+    },
+    "confirmArchive": "Diese Einträge archivieren?",
+    "confirmHidden": "Alle {{total}} Einträge ändern? Davon sind {{hidden}} ausgeblendet.",
+    "hidden": "{{hidden}} von {{total}} markierten Einträgen sind ausgeblendet",
+    "onlyVisible": "Ausgeblendete abwählen",
+    "cancel": "Abbrechen"
   },
   "list": {
     "title": "Inventar"
@@ -205,8 +210,9 @@
   },
   "search": {
     "label": "Suchen",
-    "placeholder": "Name, Slug, Beschreibung, SKU, Schlagwort oder Standort suchen…",
-    "clear": "Suche leeren"
+    "placeholder": "Name, Code oder Ort",
+    "clear": "Suche leeren",
+    "noLocation": "Name oder Code"
   },
   "filters": {
     "tagAnd": "UND",
@@ -219,9 +225,9 @@
     "tagPlaceholder": "Tags auswählen …",
     "tagNoOptions": "Keine weiteren Tags gefunden",
     "tagOperators": {
-      "is": "IS",
-      "isNot": "IS NOT",
-      "hasNot": "HAS NOT"
+      "is": "Enthält einen dieser Tags",
+      "isNot": "Enthält keinen dieser Tags",
+      "hasNot": "Ohne Tags"
     },
     "tagHints": {
       "is": "Mindestens einer der ausgewählten Tags ist vorhanden.",
@@ -239,7 +245,8 @@
     "clearActive_one": "{{value}} Filter zurücksetzen",
     "clearActive_other": "{{value}} Filter zurücksetzen",
     "records_one": "{{value}} Eintrag",
-    "records_other": "{{value}} Einträge"
+    "records_other": "{{value}} Einträge",
+    "tagAdvanced": "Erweiterte Tag-Filter"
   },
   "views": {
     "grid": "Rasteransicht",

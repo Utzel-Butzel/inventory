@@ -6,6 +6,7 @@ import de.internetderdinge.inventory.R
 import android.app.Application
 import java.time.Instant
 import androidx.compose.runtime.*
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.internetderdinge.inventory.data.*
@@ -30,10 +31,12 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     var savedAccounts by mutableStateOf<List<Session>>(emptyList()); private set
     var pendingBrowser by mutableStateOf<BrowserSignIn?>(null); private set
     var recoveryError by mutableStateOf<String?>(null); private set
+    var recoveryConnectionFailed by mutableStateOf(false); private set
     var credentialLoadFailed by mutableStateOf(false); private set
     private var queuedBrowserCallback: String? = null
     private var restoreTask: Job? = null
     var revision by mutableIntStateOf(0)
+    var cameraPermissionRequested = false
     var pendingCode by mutableStateOf<String?>(null)
     var pendingLink by mutableStateOf<InventoryLink?>(null)
     var flowCode by mutableStateOf("")
@@ -49,6 +52,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         if (busy || restoreTask?.isActive == true) return
         loading = true
         recoveryError = null
+        recoveryConnectionFailed = false
         restoreTask = viewModelScope.launch {
             try {
                 val vault = withContext(Dispatchers.IO) { app.credentials.readVault() }
@@ -70,7 +74,10 @@ class AppModel(application: Application) : AndroidViewModel(application) {
                                 message = L10n.text(R.string.ui_please_sign_in_again_9429828e)
                             } else recoveryError = e.message
                         } catch (e: CancellationException) { throw e }
-                        catch (e: Exception) { recoveryError = e.message ?: L10n.text(R.string.ui_connection_unavailable) }
+                        catch (e: Exception) {
+                            recoveryConnectionFailed = isConnectionFailure(e)
+                            recoveryError = e.message ?: L10n.text(R.string.ui_connection_unavailable)
+                        }
                     }
                 }
             } catch (e: CancellationException) { throw e }
@@ -154,7 +161,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         session = saved
         connectionRevision++
         recoveryError = null
-        preferences.edit().putString("server", saved.server).apply()
+        preferences.edit { putString("server", saved.server) }
         pendingCode = null; pendingLink = null; selectedWorkflow = ""; flowCode = ""; flowReview = FlowReviewState()
         refreshAccounts()
         app.queue.resume(saved)
@@ -235,7 +242,10 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         }
     }
     fun setting(key: String, default: String = "") = preferences.getString("${session?.context}:$key", default) ?: default
-    fun setSetting(key: String, value: String) { preferences.edit().putString("${session?.context}:$key", value).apply(); revision++ }
+    fun setSetting(key: String, value: String) {
+        preferences.edit { putString("${session?.context}:$key", value) }
+        revision++
+    }
     fun analysisBody() = obj("overwrite" to true).apply { setting("analysisPrompt").takeIf { it.isNotBlank() }?.let { put("prompt", it) } }
     fun coverBody() = obj("maximumImageSize" to (setting("coverSize", "1024").toIntOrNull() ?: 1024)).apply {
         setting("model").takeIf { it.isNotBlank() }?.let { put("modelId", it) }

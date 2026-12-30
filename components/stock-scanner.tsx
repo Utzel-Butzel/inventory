@@ -634,6 +634,38 @@ function ScannerLoading() {
   );
 }
 
+function ItemLookup() {
+  const { t } = useT("scanner");
+  const [match, setMatch] = useState<{id: string; name: string; sku?: string; quantity: number} | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const version = useRef(0);
+  const lookup = async (code: string) => {
+    const current = ++version.current;
+    setBusy(true);
+    setError("");
+    setMatch(null);
+    try {
+      const response = await fetch("/api/v1/resources/lookup?code=" + encodeURIComponent(code), { cache: "no-store" });
+      const result = await response.json();
+      if (current !== version.current) return;
+      if (response.ok && result.resource) setMatch(result.resource);
+      else setError(t(response.status === 404 ? "lookup.missing" : response.status === 409 ? "lookup.ambiguous" : "lookup.error"));
+    } catch {
+      if (current === version.current) setError(t("lookup.error"));
+    } finally { if (current === version.current) setBusy(false); }
+  };
+  return <Card className="space-y-4 p-4">
+    {match && <Link className="block rounded-xl bg-brand-soft p-4 font-medium text-brand" href={`/inventory/${match.id}`}>
+      {match.name} · {match.sku} · {t("lookup.stock", { count: match.quantity })} →
+    </Link>}
+    {error && <p role="alert" className="text-danger">{error}</p>}
+    {busy && <LoaderCircle className="animate-spin" />}
+    <CodeScannerCamera disabled={busy} onDetected={(code) => void lookup(code)}
+      onReset={() => { ++version.current; setMatch(null); setBusy(false); setError(""); }} />
+  </Card>;
+}
+
 export function StockScanner({ canExecute, initialWorkflowId = "" }: StockScannerProps) {
   const { t } = useT("scanner");
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
@@ -674,7 +706,7 @@ export function StockScanner({ canExecute, initialWorkflowId = "" }: StockScanne
       setSelectedWorkflowId((current) =>
         enabledWorkflows.some((workflow) => workflow.id === current)
           ? current
-          : (enabledWorkflows[0]?.id ?? ""),
+          : "",
       );
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
@@ -886,7 +918,7 @@ export function StockScanner({ canExecute, initialWorkflowId = "" }: StockScanne
 
   return (
     <main className="app-page mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-      <div className="mb-7">
+      <div className="mb-4">
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-brand">
           {t("scan.header.eyebrow")}
         </p>
@@ -895,8 +927,8 @@ export function StockScanner({ canExecute, initialWorkflowId = "" }: StockScanne
             <h1 className="text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-4xl">
               {t("scan.header.title")}
             </h1>
-            <p className="mt-3 text-sm leading-6 text-muted sm:text-base">
-              {t("scan.header.description")}
+            <p className="mt-3 hidden text-sm leading-6 text-muted sm:block sm:text-base">
+              {t("lookup.help")}
             </p>
           </div>
           {selectedWorkflow ? (
@@ -908,6 +940,7 @@ export function StockScanner({ canExecute, initialWorkflowId = "" }: StockScanne
       </div>
 
       <div>
+        {!workflowsLoading && !workflows.length && <div className="mb-5 max-w-2xl"><ItemLookup /></div>}
         {workflowsLoading ? (
           <ScannerLoading />
         ) : workflowsError ? (
@@ -959,6 +992,7 @@ export function StockScanner({ canExecute, initialWorkflowId = "" }: StockScanne
                   onChange={(event) => changeWorkflow(event.target.value)}
                   className="mt-2 h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-foreground shadow-sm"
                 >
+                  <option value="">{t("lookup.title")}</option>
                   {workflows.map((workflow) => (
                     <option key={workflow.id} value={workflow.id}>
                       {workflow.name || t("scan.fallbacks.untitledWorkflow")}
@@ -972,7 +1006,7 @@ export function StockScanner({ canExecute, initialWorkflowId = "" }: StockScanne
                 ) : null}
               </Card>
 
-              {selectedWorkflow?.hasActions ? <ActionChainRunner key={selectedWorkflow.id} workflowId={selectedWorkflow.id} canExecute={canExecute} onBusyChange={(busy) => setPhase(busy ? "executing" : "scan")} /> : phase === "success" && result ? (
+              {!selectedWorkflow ? <ItemLookup /> : selectedWorkflow.hasActions ? <ActionChainRunner key={selectedWorkflow.id} workflowId={selectedWorkflow.id} canExecute={canExecute} onBusyChange={(busy) => setPhase(busy ? "executing" : "scan")} /> : phase === "success" && result ? (
                 <Card className="overflow-hidden border-success-border">
                   <div className="bg-success-soft px-5 py-6 sm:px-6">
                     <div className="flex items-start gap-3">

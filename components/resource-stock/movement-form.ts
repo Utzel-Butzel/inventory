@@ -56,7 +56,7 @@ export function buildStockMovementPayload(
 
   return {
     delta,
-    ...(options.mode === "edit" ? { quantity } : {}),
+    ...(options.mode === "edit" ? { quantity } : { expectedQuantity: currentQuantity }),
     type: form.type,
     reason: form.reason.trim() || undefined,
     note: form.note.trim() || undefined,

@@ -448,7 +448,8 @@ export async function getStockDetail(
           eq(stockMovements.resourceId, resourceId),
         ),
       )
-      .orderBy(desc(stockMovements.occurredAt), desc(stockMovements.createdAt))
+      // balanceAfter follows posting order. The event date may be backdated.
+      .orderBy(desc(stockMovements.createdAt), desc(stockMovements.id))
       .limit(100),
     transaction
       .select()

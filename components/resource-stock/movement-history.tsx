@@ -83,7 +83,7 @@ export function StockMovementHistory({
       {filteredMovements.length ? (
         <div>
           <div className="hidden grid-cols-[170px_minmax(0,1fr)_100px_120px_16px] gap-4 border-b border-border bg-surface-subtle px-6 py-3 text-xs font-medium text-muted md:grid">
-            <span>{t("resource.movements.date")}</span>
+            <span>{t("resource.movements.postedAt")}</span>
             <span>{t("workspace.movementEvent")}</span>
             <span className="text-right">{t("resource.movements.change")}</span>
             <span className="text-right">{t("resource.movements.balance")}</span>
@@ -98,13 +98,21 @@ export function StockMovementHistory({
                 editable &&
                 editingMovementId === movement.id &&
                 movementEditForm;
+              const movementLabel = movement.type === "purchase-receipt"
+                ? t("resource.movements.delivery")
+                : movement.type === "opening_balance" || movement.type === "opening-balance" || movement.reason === "Opening balance"
+                  ? t("resource.movements.opening")
+                  : t(movementLabelKeys[movement.type as MovementType] ?? "resource.movements.stockUpdate");
               const eventLabel = movement.assemblyBuildId
                 ? t(movement.delta > 0 ? "workspace.assemblyCompleted" : "workspace.assemblyConsumed")
-                : movement.reason || t(movementLabelKeys[movement.type as MovementType] ?? "resource.movements.stockUpdate", { defaultValue: movement.type });
+                : movement.reason === "Opening balance" ? movementLabel
+                : movement.type === "purchase-receipt" && movement.reason?.startsWith("Received purchase order")
+                  ? movement.reason.replace(/^Received purchase order/, movementLabel)
+                  : movement.reason || movementLabel;
               return (
                 <details key={movement.id} className="group">
                   <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_auto_16px] items-center gap-x-4 gap-y-2 px-4 py-4 transition hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus md:grid-cols-[170px_minmax(0,1fr)_100px_120px_16px] md:px-6 [&::-webkit-details-marker]:hidden">
-                    <time dateTime={movement.occurredAt} className="col-span-4 text-xs text-muted md:col-span-1 md:text-sm">{formatDate(movement.occurredAt, locale, true)}</time>
+                    <time dateTime={movement.createdAt} className="col-span-4 text-xs text-muted md:col-span-1 md:text-sm">{formatDate(movement.createdAt, locale, true)}</time>
                     <span className="min-w-0 break-words text-sm font-medium text-foreground">{eventLabel}</span>
                     <span className={`text-right text-sm font-semibold tabular-nums ${audit ? "text-muted" : positive ? "text-success" : "text-foreground"}`}>
                       <span className="sr-only">{t("resource.movements.change")}: </span>{positive ? "+" : ""}{numberFormat.format(movement.delta)}
@@ -115,7 +123,8 @@ export function StockMovementHistory({
                   </summary>
                   <div className="border-t border-border bg-surface-subtle px-4 py-4 md:px-6">
                     <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                      <div><dt className="text-xs text-muted">{t("resource.booking.movementType")}</dt><dd className="mt-1">{t(movementLabelKeys[movement.type as MovementType] ?? "resource.movements.stockUpdate", { defaultValue: movement.type })}</dd></div>
+                      <div><dt className="text-xs text-muted">{t("resource.booking.movementType")}</dt><dd className="mt-1">{movementLabel}</dd></div>
+                      <div><dt className="text-xs text-muted">{t("resource.movements.eventDate")}</dt><dd className="mt-1">{formatDate(movement.occurredAt, locale, true)}</dd></div>
                       <div><dt className="text-xs text-muted">{t("workspace.recordedBy")}</dt><dd className="mt-1">{movement.createdBy || t("resource.system")}</dd></div>
                       {movement.location ? <div><dt className="text-xs text-muted">{t("resource.booking.location")}</dt><dd className="mt-1 break-words">{movement.location}</dd></div> : null}
                       {movement.unitId ? <div><dt className="text-xs text-muted">{t("resource.movements.locationUnit")}</dt><dd className="mt-1 break-all font-mono text-xs">{movement.unitId}</dd></div> : null}

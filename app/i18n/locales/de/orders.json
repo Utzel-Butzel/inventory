@@ -149,6 +149,7 @@
     "saleTitle": "Noch keine Verkaufsaufträge",
     "saleDescription": "Erstelle den ersten Verkaufsauftrag für einen Kunden.",
     "loanTitle": "Noch keine mehrteiligen Ausleihen",
+    "viewOnly": "Hier siehst du die Vorgänge deiner Organisation. Für die Neuanlage sind zusätzliche Rechte nötig.",
     "loanDescription": "Erstelle eine Ausleihe und füge alle gemeinsam ausgegebenen Dinge hinzu."
   },
   "notices": {
@@ -170,6 +171,7 @@
     "movement": "Die Bestandsbewegung konnte nicht gebucht werden.",
     "unitsLoad": "Die Seriennummern konnten nicht geladen werden.",
     "unitAction": "Die Seriennummer konnte nicht aktualisiert werden.",
+    "contactsUnavailable": "Die Kundenliste konnte nicht geladen werden. Aktualisiere die Seite und versuche es erneut.",
     "missingContactOrLines": "Wähle einen Kontakt und füge mindestens eine Position hinzu.",
     "invalidLines": "Prüfe Mengen und Preise der Positionen.",
     "invalidMovementQuantity": "Gib eine ganze Menge zwischen 1 und {{maximum}} ein."

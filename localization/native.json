@@ -987,6 +987,10 @@
     "de": "Kamerazugriff fehlt",
     "en": "Camera access missing"
   },
+  "ui_camera_focus": {
+    "de": "Kamera fokussieren",
+    "en": "Focus camera"
+  },
   "ui_camera_light_4efed323": {
     "de": "Kameralicht",
     "en": "Camera light"
@@ -7031,6 +7035,10 @@
     "en": "Connecting to your inventory…",
     "de": "Dein Inventar wird geladen…"
   },
+  "ui_allow_local_network": {
+    "en": "Local server? Allow local network access",
+    "de": "Lokaler Server? Zugriff aufs lokale Netzwerk erlauben"
+  },
   "ui_connection_unavailable": {
     "en": "Connection unavailable",
     "de": "Verbindung nicht verfügbar"
@@ -7088,7 +7096,143 @@
     "de": "Dein Browser unterstützt keine private Anmeldesitzung. Wähle einen Browser mit Unterstützung für private Custom Tabs, um ein anderes SSO-Konto zu verwenden."
   },
   "ui_browser_sign_in_pending": {
-    "en": "Complete sign-in in the browser, or cancel to keep your current account.",
+    "en": "Finish signing in through your browser, or cancel to keep your current account.",
     "de": "Schließe die Anmeldung im Browser ab oder brich ab, um dein bisheriges Konto zu behalten."
+  },
+  "ux_add_one": {
+    "en": "Add 1",
+    "de": "+1 einbuchen"
+  },
+  "ux_manage_amount": {
+    "en": "Choose quantity and manage stock",
+    "de": "Menge wählen und Bestand verwalten"
+  },
+  "ux_booked": {
+    "en": "Booked {0} · Stock {1}",
+    "de": "{0} gebucht · Bestand {1}"
+  },
+  "ux_reverse": {
+    "en": "Reverse with −1",
+    "de": "Gegenbuchung −1"
+  },
+  "ux_reverse_question": {
+    "en": "Reverse receipt? Stock {0} → {1}",
+    "de": "Zugang korrigieren? Bestand {0} → {1}"
+  },
+  "ux_reverse_reason": {
+    "en": "Reversal of last quick receipt",
+    "de": "Korrektur des letzten Schnellzugangs"
+  },
+  "ux_discard_question": {
+    "en": "Discard unsaved changes?",
+    "de": "Ungespeicherte Änderungen verwerfen?"
+  },
+  "ux_discard": {
+    "en": "Discard",
+    "de": "Verwerfen"
+  },
+  "ux_pieces": {
+    "en": "units",
+    "de": "Stück"
+  },
+  "ux_opening": {
+    "en": "Opening balance",
+    "de": "Anfangsbestand"
+  },
+  "ux_positive": {
+    "en": "Enter a positive quantity",
+    "de": "Positive Menge eingeben"
+  },
+  "ux_available": {
+    "en": "At most {0} available",
+    "de": "Maximal {0} verfügbar"
+  },
+  "ux_unassigned": {
+    "en": "Unassigned",
+    "de": "Ohne Standort"
+  },
+  "ux_transfer_requires": {
+    "en": "Transfers require bulk tracking, location access and at least one location.",
+    "de": "Umlagern erfordert Mengenverwaltung, Standortzugriff und mindestens einen angelegten Standort."
+  },
+  "ux_distinct": {
+    "en": "Choose different locations",
+    "de": "Verschiedene Standorte wählen"
+  },
+  "ux_from": {
+    "en": "From",
+    "de": "Von"
+  },
+  "ux_to": {
+    "en": "To",
+    "de": "Nach"
+  },
+  "ux_enter_code": {
+    "en": "Enter code",
+    "de": "Code eingeben"
+  },
+  "ux_scope": {
+    "en": "Search scope",
+    "de": "Suchbereich"
+  },
+  "ux_all_items": {
+    "en": "All inventory",
+    "de": "Gesamtes Inventar"
+  },
+  "ux_operations": {
+    "en": "Operations",
+    "de": "Vorgänge"
+  },
+  "ux_saved_open": {
+    "en": "Saved “{0}” · Open item",
+    "de": "„{0}“ gespeichert · Eintrag öffnen"
+  },
+  "ux_received": {
+    "en": "Purchase order received",
+    "de": "Lieferung erhalten"
+  },
+  "ux_unit": {
+    "en": "unit",
+    "de": "Stück"
+  },
+  "ux_search_everywhere": {
+    "en": "Search all items",
+    "de": "Im gesamten Inventar suchen"
+  },
+  "ux_filtered": {
+    "en": "Active filters ({0})",
+    "de": "Aktive Filter ({0})"
+  },
+  "ux_filtered_empty": {
+    "en": "Filters limit your results.",
+    "de": "Filter schränken die Treffer ein."
+  },
+  "ux_new": {
+    "en": "New",
+    "de": "Neu"
+  },
+  "ux_loanable_empty": {
+    "en": "No lendable items",
+    "de": "Keine ausleihbaren Artikel"
+  },
+  "ux_loanable_hint": {
+    "en": "Only items marked as lendable in inventory can be requested.",
+    "de": "Hier erscheinen nur Artikel, die im Inventar als ausleihbar markiert sind."
+  },
+  "ux_loanable_no_match": {
+    "en": "No lendable items matching “{0}”",
+    "de": "Keine ausleihbaren Artikel für „{0}“"
+  },
+  "ux_confirm_issue": {
+    "en": "Remove {0}",
+    "de": "{0} ausbuchen"
+  },
+  "ux_issue_notice": {
+    "en": "Removed {0}.",
+    "de": "Abgang gebucht · {0}"
+  },
+  "ux_receipt_notice": {
+    "en": "Added {0}.",
+    "de": "Zugang gebucht · {0}"
   }
 }

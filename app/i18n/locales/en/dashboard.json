@@ -88,5 +88,9 @@
     "furniture": "Furniture",
     "object": "Objects",
     "other": "Other"
-  }
+  },
+  "incoming": "Pending deliveries",
+  "overdue": "Overdue deliveries",
+  "outstanding_one": "{{value}} unit outstanding",
+  "outstanding_other": "{{value}} units outstanding"
 }

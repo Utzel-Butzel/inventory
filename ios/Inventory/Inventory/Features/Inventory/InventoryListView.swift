@@ -6,7 +6,15 @@ struct InventoryListView: View {
     private let onCapture: () -> Void
     private let onScan: () -> Void
     @State private var resources: [InventoryResource] = []
-    @State private var typeFilter: InventoryResourceType?
+    @Binding private var inventoryType: InventoryResourceType?
+    private let searching: Bool
+    @State private var searchAll = false
+    @State private var showOperations = false
+    @State private var savedItem: InventoryResource?
+    private var typeFilter: InventoryResourceType? {
+        get { searching && searchAll ? nil : inventoryType }
+        nonmutating set { inventoryType = newValue; searchAll = false }
+    }
     @State private var statusFilter: InventoryResourceStatus?
     @State private var favoritesOnly = false
     @State private var page = 1
@@ -27,10 +35,14 @@ struct InventoryListView: View {
 
     init(
         query: Binding<String>,
+        inventoryType: Binding<InventoryResourceType?> = .constant(nil),
+        searching: Bool = false,
         onCapture: @escaping () -> Void = {},
         onScan: @escaping () -> Void = {}
     ) {
         _query = query
+        _inventoryType = inventoryType
+        self.searching = searching
         self.onCapture = onCapture
         self.onScan = onScan
     }
@@ -79,6 +91,35 @@ struct InventoryListView: View {
                     .refreshable { await load(reset: true) }
                 }
             }
+            .safeAreaInset(edge: .top, spacing: 0) { inventoryContext }
+            .sheet(isPresented: $showOperations) {
+                NavigationStack {
+                    List {
+                        if state.canReadAssignments {
+                            NavigationLink(L10n.text("ui_loans_reservations_8cafe909")) { LoansOverviewView() }
+                        }
+                        if state.canReadRequests {
+                            NavigationLink(L10n.text("ui_internal_requests_32dc9d5c")) { InternalRequestsView() }
+                        }
+                    }
+                    .navigationTitle(L10n.text("ux_operations"))
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(L10n.text("ui_done_25d52d7e")) { showOperations = false }
+                        }
+                    }
+                }
+            }
+            .sheet(item: $savedItem) { item in
+                NavigationStack {
+                    ResourceDetailView(resource: item)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button(L10n.text("ui_close_b808f6e9")) { savedItem = nil }
+                            }
+                        }
+                }
+            }
             .navigationTitle(L10n.text("ui_inventory_d602900f"))
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -110,6 +151,12 @@ struct InventoryListView: View {
                         }
                         .accessibilityLabel(L10n.text("ui_new_item_c325efcf"))
                     }
+                }
+            }
+            .onChange(of: inventoryType) { _, _ in searchAll = false }
+            .onChange(of: searchKey) { previous, current in
+                if previous.createdID == current.createdID && current.createdID != nil {
+                    state.latestCreatedResource = nil
                 }
             }
             .task(id: searchKey) {
@@ -238,14 +285,43 @@ struct InventoryListView: View {
     }
 
     private func didCreate(_ resource: InventoryResource) {
-        resources.insert(resource, at: 0)
-        total += 1
+        state.latestCreatedResource = resource
         creationSheet = nil
+    }
+
+    private var inventoryContext: some View {
+        VStack(spacing: 6) {
+            HStack {
+                if searching, let inventoryType {
+                    Picker(L10n.text("ux_scope"), selection: $searchAll) {
+                        Text(inventoryType.localizedName).tag(false)
+                        Text(L10n.text("ux_all_items")).tag(true)
+                    }.pickerStyle(.segmented)
+                } else {
+                    if let typeFilter { Text(typeFilter.localizedName).font(.subheadline.bold()) }
+                    else if searching { Text(L10n.text("ux_all_items")).font(.subheadline) }
+                    Spacer()
+                    if !searching && (state.canReadAssignments || state.canReadRequests) {
+                        Button { showOperations = true } label: {
+                            Label(L10n.text("ux_operations"), systemImage: "list.clipboard")
+                        }.font(.subheadline.weight(.medium))
+                    }
+                }
+            }
+            if let item = state.latestCreatedResource, !loading, !resources.contains(where: { $0.id == item.id }) {
+                HStack {
+                    Button(L10n.text("ux_saved_open", item.name)) { savedItem = item }
+                    Spacer()
+                    Button { state.latestCreatedResource = nil } label: { Image(systemName: "xmark.circle") }
+                        .accessibilityLabel(L10n.text("ui_done_25d52d7e"))
+                }.font(.subheadline)
+            }
+        }.padding(.horizontal).padding(.vertical, 6).background(.bar)
     }
 
     private var filterMenu: some View {
         Menu {
-            Picker(L10n.text("ui_type_1b024183"), selection: $typeFilter) {
+            Picker(L10n.text("ui_type_1b024183"), selection: Binding(get: { typeFilter }, set: { typeFilter = $0 })) {
                 Text(L10n.text("ui_all_types_83162aa9")).tag(nil as InventoryResourceType?)
                 ForEach(selectableTypeFilters, id: \.self) { type in
                     Text(type.localizedName).tag(type as InventoryResourceType?)
@@ -398,6 +474,7 @@ struct InventoryListView: View {
             type: typeFilter,
             status: statusFilter,
             favoritesOnly: favoritesOnly,
+            createdID: state.latestCreatedResource?.id,
             contextIdentifier: state.client?.contextIdentifier
         )
     }
@@ -423,8 +500,13 @@ struct InventoryListView: View {
                 page: reset ? 1 : page,
                 pageSize: 40
             )
+            try Task.checkCancellation()
             if reset {
                 resources = response.resources
+                if let created = state.latestCreatedResource,
+                   resources.contains(where: { $0.id == created.id }) {
+                    state.latestCreatedResource = nil
+                }
             } else {
                 let existing = Set(resources.map(\.id))
                 resources.append(contentsOf: response.resources.filter { !existing.contains($0.id) })
@@ -525,5 +607,6 @@ private struct SearchKey: Hashable {
     let type: InventoryResourceType?
     let status: InventoryResourceStatus?
     let favoritesOnly: Bool
+    let createdID: UUID?
     let contextIdentifier: String?
 }

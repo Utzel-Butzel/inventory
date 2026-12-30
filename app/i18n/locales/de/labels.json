@@ -507,14 +507,14 @@
     "error": "Etikett konnte nicht aktualisiert werden: {{detail}}"
   },
   "shared": {
-    "destination": "Drucker über Rechner (Büro / Mac)",
+    "destination": "Gemeinsamer Drucker",
     "printer": "Druckziel",
     "loading": "Drucker werden geladen…",
     "empty": "Noch kein gemeinsamer Drucker eingerichtet",
     "choose": "Bitte einen freigegebenen Drucker auswählen.",
     "online": "Rechner verbunden",
     "offline": "Rechner offline",
-    "help": "Der Print Agent am Drucker-Rechner übernimmt die Ausgabe. Auf diesem Gerät ist kein Druckertreiber nötig.",
+    "help": "Wähle ein OpenGate oder einen Rechner mit Print Agent. Der Auftrag geht direkt an den ausgewählten Drucker.",
     "offlineHelp": "Der Rechner ist nicht erreichbar. Prüfe, ob er eingeschaltet ist und der Print Agent läuft. Es wird nicht automatisch auf einen anderen Drucker gewechselt.",
     "sent": "Auftrag an die gemeinsame Druckwarteschlange übergeben. Den Fortschritt siehst du unten.",
     "jobs": "Deine letzten Druckaufträge",
@@ -522,11 +522,11 @@
     "job_other": "{{count}} Etiketten",
     "cancel": "Abbrechen",
     "loadError": "Die gemeinsame Druckwarteschlange konnte nicht geladen werden.",
-    "receiptHelp": "„An Drucker übergeben“ bestätigt die Übergabe an das lokale Drucksystem. Prüfe die tatsächliche Ausgabe. Bei unklarem Status wird nicht automatisch erneut gedruckt.",
+    "receiptHelp": "Die Übergabe bestätigt den USB-Transfer oder die Annahme durch das Drucksystem. Prüfe das Etikett bei unklarem Status vor einem erneuten Druck.",
     "status": {
-      "queued": "Wartet auf Print Agent",
+      "queued": "In der Warteschlange",
       "claimed": "Wird an Drucker übergeben",
-      "submitted": "An System-Warteschlange übergeben",
+      "submitted": "An Drucker übergeben",
       "failed": "Fehlgeschlagen",
       "uncertain": "Ausgabe unklar – am Drucker prüfen",
       "cancelled": "Abgebrochen",
@@ -577,7 +577,8 @@
     },
     "transport": {
       "bluetooth": "Bluetooth vor Ort",
-      "system": "System-Druckwarteschlange"
+      "system": "System-Druckwarteschlange",
+      "opengate": "USB"
     },
     "cancelResult": {
       "cancelled": "Vor der Übertragung abgebrochen.",
@@ -588,7 +589,7 @@
     },
     "downloadAgent": "Print Agent für Mac / Windows herunterladen",
     "installHelp": "Archiv entpacken und config.json danebenlegen. Auf dem Mac im entpackten Ordner ausführen: python3 install_macos.py --config config.json --name paperlesspaper. Windows: Anleitung im Archiv. Jeder Rechner braucht eine eigene Registrierung. Updates erst nach Abschluss laufender Aufträge installieren.",
-    "checkRequested": "Prüfung angefordert. Das Ergebnis erscheint, sobald der Rechner antwortet.",
+    "checkRequested": "Die Statusabfrage läuft.",
     "lastSeen": "Letztes Lebenszeichen des Rechners: {{time}}",
     "localDeviceName": "Lokaler Gerätename"
   },
@@ -703,12 +704,31 @@
     "ptouch": {
       "title": "P-touch lokal",
       "subtitle": "An diesem Computer · QZ Tray",
-      "help": "Druckt direkt auf einen PT-P710BT, der an diesem Computer als Systemdrucker eingerichtet ist. QZ Tray muss hier laufen. Für natives Bluetooth auf dem Mac wähle „Über Rechner“ und deinen Mac-Agenten."
+      "help": "Druckt direkt auf einen PT-P710BT, der an diesem Computer als Systemdrucker eingerichtet ist. QZ Tray muss hier laufen. Für natives Bluetooth auf dem Mac wähle „Gemeinsamer Drucker“ und deinen Mac-Agenten."
     },
     "shared": {
-      "title": "Über Rechner",
-      "subtitle": "Büro-PC oder Mac · Print Agent",
-      "help": "Sendet den Auftrag an den ausgewählten Rechner. Dort muss der Print Agent laufen. Im Büro wählst du den Büro-PC, unterwegs den Agenten auf deinem Mac – auch für natives Bluetooth."
+      "title": "Gemeinsamer Drucker",
+      "subtitle": "OpenGate · Print Agent",
+      "help": "Wähle ein OpenGate oder einen Rechner mit Print Agent. Der Auftrag geht direkt an den ausgewählten Drucker."
     }
+  },
+  "gate": {
+    "setup": "OpenGate koppeln",
+    "help": "Für den Brother PT-P710BT mit OpenGate ab 0.5.0. Alle Mitglieder dieser Organisation mit Etikettenzugriff können anschließend ohne Druckdialog drucken. Die Kopplung deaktiviert den lokalen RAW- und HTTP-Druck am Gate.",
+    "generate": "Kopplungscode erstellen",
+    "code": "Einmalcode, gültig bis {{time}}",
+    "instructions": "Verbinde dich mit dem WLAN OpenGate-CUBE (Passwort „opengate-local“). Öffne die Einrichtung, gib den Code für {{host}} ein und bestätige am Gate innerhalb von 60 Sekunden mit BOOT. Wechsle dann zurück ins normale WLAN.",
+    "open": "OpenGate öffnen",
+    "cancel": "Code zurückziehen",
+    "paired": "{{name}} ist gekoppelt.",
+    "expired": "Der Code ist abgelaufen. Erstelle bei Bedarf einen neuen Code.",
+    "error": "Kopplung konnte nicht aktualisiert werden. Prüfe deine Verbindung.",
+    "online": "OpenGate verbunden",
+    "offline": "OpenGate offline",
+    "offlineHelp": "Prüfe Stromversorgung, WLAN und Kopplung am OpenGate.",
+    "usb": "Schalte den PT-P710BT ein und verbinde ihn per USB-Datenkabel mit dem USB-Host-Anschluss des Gates.",
+    "copy": "Code kopieren",
+    "copied": "Code kopiert.",
+    "manual": "Bitte markiere und kopiere den Code manuell."
   }
 }

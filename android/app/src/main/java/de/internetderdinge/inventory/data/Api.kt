@@ -4,6 +4,7 @@ import de.internetderdinge.inventory.L10n
 import de.internetderdinge.inventory.R
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.*
@@ -14,9 +15,17 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+
+// A response from the server or a TLS error is not a reason to request LAN access.
+internal fun isConnectionFailure(error: Throwable?) =
+    error is UnknownHostException || error is SocketException ||
+        error is SocketTimeoutException || error is TimeoutCancellationException
 
 class ApiError(val status: Int, message: String, val retryAfter: Long = 3, val retrySuggested: Boolean = false) : IOException(message) {
     val retryable get() = status in listOf(202, 408, 425, 429, 500, 502, 503, 504) || (status == 409 && retrySuggested)
@@ -62,7 +71,7 @@ class Api(val session: Session, val http: OkHttpClient = client) {
     }
     private suspend fun execute(request: Request): ApiReply = withContext(Dispatchers.IO) {
         http.newCall(request).await().use { response ->
-            val text = response.body?.string().orEmpty()
+            val text = response.body.string()
             val json = if (text.isBlank()) JSONObject() else runCatching { JSONObject(text) }.getOrElse { throw ApiError(response.code, L10n.text(R.string.ui_invalid_server_response_0_3d5006de, response.code)) }
             val retry = response.header("Retry-After")?.toLongOrNull() ?: 3L
             if (!response.isSuccessful) throw ApiError(response.code, json.s("error", L10n.text(R.string.ui_server_error_0_030d1351, response.code)), retry, response.header("Retry-After") != null)
@@ -75,8 +84,8 @@ class Api(val session: Session, val http: OkHttpClient = client) {
         val request = if (sameOrigin(root, url)) request(url).build() else Request.Builder().url(url).build()
         http.newCall(request).await().use {
             if (!it.isSuccessful) throw ApiError(it.code, L10n.text(R.string.ui_could_not_load_file_b950519f))
-            require((it.body?.contentLength() ?: 0) <= 50 * 1024 * 1024) { L10n.text(R.string.ui_file_is_too_large_dd4f5e53) }
-            val body = it.body ?: error(L10n.text(R.string.ui_empty_file_fc769b90))
+            val body = it.body
+            require(body.contentLength() <= 50 * 1024 * 1024) { L10n.text(R.string.ui_file_is_too_large_dd4f5e53) }
             val output = java.io.ByteArrayOutputStream()
             body.byteStream().use { input ->
                 val buffer = ByteArray(8192)

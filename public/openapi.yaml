@@ -241,7 +241,7 @@ paths:
     patch:
       tags: [Integrations]
       summary: Enable or disable WooCommerce order synchronization
-      description: Creates or removes signed order.created and order.updated webhooks in WooCommerce. Enabling requires a public HTTPS AUTH_URL and a Consumer Key with write access.
+      description: Creates or removes signed order.created and order.updated webhooks for the legacy SKU importer. Enabling an inactive connection requires WOOCOMMERCE_ALLOW_LEGACY_SYNC=true, a public HTTPS AUTH_URL and a Consumer Key with write access. The importer does not use preview drafts.
       security: [{ adminSession: [] }]
       requestBody:
         required: true
@@ -257,6 +257,7 @@ paths:
         "401": { description: An authenticated browser session is required }
         "403": { description: Browser session lacks webhooks.manage }
         "404": { description: No WooCommerce connection is configured }
+        "409": { description: Live import is blocked in preview mode }
         "422": { description: Invalid stock sync setting }
         "502": { description: WooCommerce webhook registration failed }
         "503": { description: Public callback URL or integration encryption is not configured }
@@ -346,13 +347,80 @@ paths:
         "404": { description: No WooCommerce connection is configured }
         "502": { description: WooCommerce rejected the request or returned an invalid response }
         "503": { description: Integration credential encryption is not configured }
+  /integrations/woocommerce/preview:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+    get:
+      tags: [Integrations]
+      summary: Read a WooCommerce stock preview without synchronizing
+      description: Requires an inactive connection and webhooks.manage, inventory.read and stock.read. Order scopes additionally require orders.read. Reads the catalog and independent inventory quantities with optional orders, refunds and prior applied quantities. The UI computes projections locally.
+      security: [{ adminSession: [] }]
+      parameters:
+        - in: query
+          name: scope
+          schema: { type: string, enum: [catalog, recent, order, issues], default: catalog }
+          description: Recent selects orders created in the last seven days. Issues selects orders with unresolved imports.
+        - in: query
+          name: orderId
+          description: Required only for the order scope
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Private uncached snapshot without shop credentials or customer addresses
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [connectionId, storeUrl, revision, draft, asOf, scope, catalog, items, orders]
+                properties:
+                  connectionId: { type: string, format: uuid }
+                  storeUrl: { type: string, format: uri }
+                  revision: { type: integer, minimum: 0 }
+                  draft:
+                    oneOf:
+                      - { $ref: "#/components/schemas/WooCommercePreviewDraft" }
+                      - { type: "null" }
+                  asOf: { type: string, format: date-time }
+                  scope: { type: string, enum: [catalog, recent, order, issues] }
+                  catalog: { type: array, items: { type: object } }
+                  items: { type: array, items: { type: object } }
+                  orders: { type: array, items: { type: object } }
+        "401": { description: An authenticated browser session is required }
+        "403": { description: Missing management or read permission }
+        "409": { description: Store missing, changed or already synchronizing }
+        "422": { description: Invalid scope or order ID }
+        "502": { description: Incomplete preview data }
+        "503": { description: Integration encryption is unavailable }
+    put:
+      tags: [Integrations]
+      summary: Save a preview configuration draft without applying any movements
+      security: [{ adminSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [connectionId, storeUrl, revision, draft]
+              properties:
+                connectionId: { type: string, format: uuid }
+                storeUrl: { type: string, format: uri }
+                revision: { type: integer, minimum: 0 }
+                draft: { $ref: "#/components/schemas/WooCommercePreviewDraft" }
+      responses:
+        "200": { description: The new draft revision }
+        "401": { description: An authenticated browser session is required }
+        "403": { description: Missing management or read permission }
+        "409": { description: Stale revision, invalid inventory item or store no longer in preview }
+        "422": { description: Invalid configuration }
   /integrations/woocommerce/sync:
     parameters:
       - { $ref: "#/components/parameters/OrganizationId" }
     post:
       tags: [Integrations]
       summary: Import recent WooCommerce orders, reconcile one order, or retry issues
-      description: Fetches canonical order and refund data from WooCommerce, projects the customer and sales order into Inventory, maps exact item or variant SKUs, and writes idempotent issue or return stock movements. Set window to last-7-days for a read-only WooCommerce import based on order creation time. Omitting both fields retries up to 20 recorded orders with issues.
+      description: Requires an active legacy sync. Fetches canonical order and refund data from WooCommerce, projects the customer and sales order into Inventory, maps exact SKUs and writes stock movements. The last-7-days window changes Inventory. Omitting both fields retries up to 20 orders with issues.
       security: [{ adminSession: [] }]
       requestBody:
         required: false
@@ -364,6 +432,7 @@ paths:
         "401": { description: An authenticated browser session is required }
         "403": { description: Browser session lacks webhooks.manage }
         "404": { description: No WooCommerce connection is configured }
+        "409": { description: Order import is disabled }
         "422": { description: Invalid order ID }
         "502": { description: WooCommerce order or refund retrieval failed }
   /integrations/woocommerce/webhook/{connectionId}:
@@ -4124,6 +4193,10 @@ paths:
       tags: [Purchasing]
       summary: List purchase orders and their open incoming quantities
       parameters:
+        - name: deliveries
+          in: query
+          description: Restrict to outstanding deliveries or overdue lines before applying the limit.
+          schema: { type: string, enum: [incoming, late] }
         - name: status
           in: query
           schema: { type: string, enum: [draft, ordered, partially-received, received, cancelled] }
@@ -4710,6 +4783,7 @@ paths:
     get:
       tags: [Insights]
       summary: Retrieve aggregate dashboard statistics
+      description: With orders.read, stats.deliveries includes open and overdue purchase order counts and the outstanding base quantity.
       responses:
         "200": { description: Statistics }
   /duplicates:
@@ -5060,6 +5134,127 @@ paths:
           description: Request exceeds the size limit.
         "422":
           description: Invalid input or raster data.
+  /label-printers/opengate:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    post:
+      tags: [Label printing]
+      summary: Issue a one-time PT-P710BT pairing code
+      description: Requires tokens.manage in a writable organization. Pair within ten minutes.
+      security: [{adminSession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 120}
+                location: {type: string, maxLength: 120}
+                tape: {type: number, enum: [3.5, 6, 9, 12, 18, 24], default: 24}
+      responses:
+        "201":
+          description: The pairing code is returned once.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, code, expiresAt]
+                properties:
+                  id: {type: string, format: uuid}
+                  code: {type: string, pattern: '^[A-F0-9]{20}$'}
+                  expiresAt: {type: string, format: date-time}
+        "403": {description: Permission denied}
+    delete:
+      tags: [Label printing]
+      summary: Withdraw a pending code without affecting an already paired printer
+      security: [{adminSession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              additionalProperties: false
+              properties:
+                id: {type: string, format: uuid}
+      responses:
+        "200": {description: No unused code remains for this printer}
+        "403": {description: Permission denied}
+  /label-print-agent/opengate/pair:
+    post:
+      tags: [Label printing]
+      summary: Exchange a one-time code for a device credential over HTTPS
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: {type: string, pattern: '^[A-F0-9]{20}$'}
+      responses:
+        "200":
+          description: Printer-specific agent credential
+          content:
+            text/plain:
+              schema: {type: string, pattern: '^iprt_[A-Za-z0-9_-]{43}$'}
+        "403": {description: Invalid or expired pairing code}
+  /label-print-agent/opengate:
+    post:
+      tags: [Label printing]
+      summary: Report USB state and claim at most one P-touch job when ready
+      security: [{printAgent: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [claimId, state]
+              additionalProperties: false
+              properties:
+                claimId: {type: string, format: uuid}
+                state: {type: string, enum: [ready, busy, unreachable, error]}
+      responses:
+        "200":
+          description: Job UUID and decimal byte count separated by one space
+          content:
+            text/plain:
+              schema: {type: string}
+        "204": {description: No work}
+        "401": {description: Credential revoked or invalid}
+  /label-print-agent/opengate/job:
+    post:
+      tags: [Label printing]
+      summary: Authorize one dispatch and download the binary P-touch job
+      description: Never retry a transfer. Report the result using /label-print-agent/ack.
+      security: [{printAgent: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, claimId]
+              additionalProperties: false
+              properties:
+                id: {type: string, format: uuid}
+                claimId: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Validated raster for a single series of up to 100 labels
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        "404": {description: Claim not found}
+        "409": {description: Job cancelled, expired or already started}
   /label-print-agent/control:
     post:
       tags:
@@ -5720,7 +5915,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: iprt_ token
-      description: Dedicated printer credential issued once by POST /label-printers. Only valid for agent claim and acknowledgement.
+      description: Printer-specific credential issued during registration or OpenGate pairing. Valid only for the assigned queue.
     bearerAuth:
       type: http
       scheme: bearer
@@ -5978,6 +6173,7 @@ components:
           enum:
             - bluetooth
             - system
+            - opengate
         state:
           type: string
           enum:
@@ -6023,6 +6219,8 @@ components:
         online:
           type: boolean
         enabled:
+          type: boolean
+        opengate:
           type: boolean
         agentVersion:
           type: integer
@@ -7198,6 +7396,32 @@ components:
           maxLength: 200
           pattern: '^cs_'
           writeOnly: true
+    WooCommercePreviewDraft:
+      type: object
+      additionalProperties: false
+      required: [mappings, safety, shipping]
+      properties:
+        mappings:
+          type: object
+          description: Product ID and variation ID separated by a colon. Zero denotes a simple product and a null value excludes the item.
+          additionalProperties: { type: [string, "null"], format: uuid }
+        safety:
+          type: object
+          additionalProperties: { type: integer, minimum: 0, maximum: 1000000 }
+        shipping:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            additionalProperties: false
+            required: [product, material, quantity, basis, minimum, maximum]
+            properties:
+              product: { type: string, format: uuid }
+              material: { type: string, format: uuid }
+              quantity: { type: integer, minimum: 1, maximum: 100000 }
+              basis: { type: string, enum: [unit, parcel, order] }
+              minimum: { type: integer, minimum: 1, maximum: 100000 }
+              maximum: { type: [integer, "null"], minimum: 1, maximum: 100000 }
     WooCommerceConnection:
       type: object
       additionalProperties: false
@@ -7211,6 +7435,7 @@ components:
           examples: [ck_1234…cdef]
         status: { type: string, enum: [connected, error] }
         syncEnabled: { type: boolean }
+        legacySyncAvailable: { type: boolean }
         lastCheckedAt: { type: [string, "null"], format: date-time }
         lastSuccessAt: { type: [string, "null"], format: date-time }
         lastError: { type: [string, "null"] }

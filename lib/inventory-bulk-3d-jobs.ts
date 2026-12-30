@@ -9,7 +9,10 @@ import { bulk3dDeadlineMs, bulk3dLifetimeMs, bulk3dStateSchema, type Bulk3dInput
 
 // Keep private jobs and the separately provisioned Python environment outside
 // the source tree; bundlers must not walk its executable symlinks or weights.
-const root = () => path.resolve(process.env.BULK_3D_DATA_PATH || path.join(homedir(), ".local/share/open-inventory/bulk-3d"));
+const root = () => {
+  const directory = process.env.BULK_3D_DATA_PATH || path.join(homedir(), ".local/share/open-inventory/bulk-3d");
+  return path.resolve(/* turbopackIgnore: true */ directory);
+};
 export function bulk3dRuntime() {
   const base = root();
   return {
@@ -85,7 +88,7 @@ export async function startBulk3dJob(id: string, owner: Bulk3dJobOwner, input: B
     const log = await open(path.join(dir, "worker.log"), "a", 0o600);
     try {
       await new Promise<void>((resolve, reject) => {
-        const child = spawn(r.python, [r.runner, dir, path.join(root(), "gpu.lock")], {
+        const child = spawn(/* turbopackIgnore: true */ r.python, [r.runner, dir, path.join(root(), "gpu.lock")], {
           detached: true, stdio: ["ignore", log.fd, log.fd],
           env: { ...process.env, PYTORCH_ENABLE_MPS_FALLBACK: "1", PYTHONUNBUFFERED: "1" },
         });
