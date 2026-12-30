@@ -1,4 +1,4 @@
-export const DEMO_SEED_VERSION = 8;
+export const DEMO_SEED_VERSION = 9;
 
 export const DEMO_ORGANIZATION = Object.freeze({
   id: "d3e00000-0000-4000-8000-000000000001",

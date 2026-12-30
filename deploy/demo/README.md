@@ -43,6 +43,11 @@ Validation after deployment:
 - Open `/demo/stock/forecast`: cable ties and screws have 90-day histories with
   receipts and withdrawals, measurable demand and useful replenishment forecasts.
   Tool histories show returns and maintenance without artificial consumption.
+- In `/demo/stock/stocktakes`, check the open K3 count, paused blind count and
+  approved screw correction. In `/demo/stock/lots`, check all five lot histories.
+  In `/demo/stock/maintenance`, check the four plans, meter threshold, successful
+  retest and multimeter hold. `node deploy/demo/smoke.mjs` checks the same
+  data and the write restrictions after deployment.
 - Open `/demo/stock/scan`, enter `VERB-KB-200-S`, quantity 100 and a purpose:
   preview shows 34 → 134 without changing the ledger. Confirmation is disabled.
 - Check unauthenticated and authenticated mutation requests return 403;

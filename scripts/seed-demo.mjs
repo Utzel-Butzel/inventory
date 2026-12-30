@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import postgres from "postgres";
+import { seedDemoStockOperations } from "./demo-stock-operations.mjs";
 
 import {
   DEMO_ACTOR,
@@ -833,6 +834,8 @@ async function seedDemo(transaction, configuration, preparedMedia) {
       )
     `;
   }
+
+  await seedDemoStockOperations(transaction, referenceTime);
 
   // Keep this as the final data mutation. A partially completed seed must never
   // advertise a writable public organization as a finished demo tenant.

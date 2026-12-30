@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { verifyStockOperations } from './verify-stock-operations.mjs';
 import { createHash } from 'node:crypto';
 import { DEMO_FAVORITE_RESOURCE_IDS, DEMO_LABEL_SETUPS, DEMO_LIST_VIEWS, DEMO_MEDIA, DEMO_ORGANIZATION, DEMO_RESOURCES, DEMO_SCAN_WORKFLOWS, DEMO_STOCK_MOVEMENTS, DEMO_STOCK_SETTINGS } from '../../scripts/demo-seed-manifest.mjs';
 
@@ -36,6 +37,10 @@ async function checkDenied(label) {
     ['POST', '/api/v1/organizations'],
     ['POST', '/api/v1/stock/action-chains/execute'],
     ['POST', '/api/v1/stock/scans/execute'],
+    ['POST', '/api/v1/stock/stocktakes'],
+    ['POST', '/api/v1/stock/lots'],
+    ['POST', '/api/v1/stock/maintenance'],
+    ['POST', '/api/v1/stock/maintenance/import-preview'],
     ['POST', '/api/v1/stock/scan-workflows'],
     ['POST', '/api/v1/label-setups'],
     ['PATCH', '/api/v1/label-workspace'],
@@ -46,7 +51,7 @@ async function checkDenied(label) {
     assert.equal(response.status, 403, `${label}: ${method} ${path}`);
     await response.arrayBuffer();
   }
-  console.log(`${label}: 15 write/upload/AI/worker requests blocked`);
+  console.log(`${label}: 19 write/upload/AI/worker requests blocked`);
 }
 
 const authOptions = await request('/api/v1/auth/options');
@@ -150,6 +155,7 @@ for (const expected of DEMO_LABEL_SETUPS) {
   }
 }
 console.log(`${labelSetups.length} label templates with dimensions and complete layouts verified`);
+await verifyStockOperations(request);
 const forecastResponse = await request('/api/v1/stock/forecast');
 assert.equal(forecastResponse.status, 200);
 const forecast = await forecastResponse.json();

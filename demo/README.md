@@ -18,6 +18,17 @@ from an older demo cannot remain public:
   pictures (cover, additional perspective, detail) and descriptive content,
   plus 68 dated item bookings over 95 days, serialized units,
   one active checkout, one maintenance case, one low-stock case, and one order
+- three stocktakes at `/demo/stock/stocktakes`. The open K3 count shows four
+  of five lines counted, with two cable ties missing pending review. A paused
+  blind tool count hides expected quantities. The completed screw cycle links
+  the approved correction from 128 to 126 to the existing stock movement.
+- five lots at `/demo/stock/lots` split the same 126 screws and 34 cable ties
+  by supplier, price and date. The histories show recipients, waste, expiry
+  and minimum stock without duplicating any stock bookings.
+- four plans at `/demo/stock/maintenance` with ten log entries. Compare both
+  drills at different service meter readings, follow the soldering station's
+  power supply replacement through retesting and inspect the multimeter's
+  failed reference measurement and active hold.
 - six label layouts: the original workshop label, compact tools (50 × 25 mm),
   parts with a photo (70 × 40 mm), shelves/bins (100 × 50 mm), serialized devices
   and a maintenance notice (both 62 × 35 mm); QR codes open the selected resource
